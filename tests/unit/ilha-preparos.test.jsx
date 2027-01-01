@@ -134,7 +134,7 @@ describe("preparos na ilha", () => {
   });
   it("Símbolo em mim aparece nos ativos", async () => {
     await mount(PlayerSymbol, base([{ name: "Symbolist", skills: [{ skillName: "Symbolism", currentLvl: 2 }], spells: [{ spellType: "symbol", symbols: [{ name: "symbol_despair" }], active: [] }] }]));
-    await click(/Preparar símbolo/);
+    await click(/^\s*Preparar/); // o encaixe vazio do altar
     await click(/Criar$/, island());
     expect(sheet.classes[0].spells[0].active).toHaveLength(1);
     expect(island().textContent).toContain("Ativos 1/3");

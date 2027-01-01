@@ -447,7 +447,7 @@ const USE_ICONS = { action: Zap, with: Layers, reaction: Undo2, outside: Compass
  * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
  * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
  */
-function SkillsByUse({ groups, t, onPrepare, player, setPlayer, onMove }) {
+function SkillsByUse({ groups, t, noTag = false, onPrepare, player, setPlayer, onMove }) {
   const [openId, setOpenId] = useState(null);
   const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
   const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
@@ -469,7 +469,7 @@ function SkillsByUse({ groups, t, onPrepare, player, setPlayer, onMove }) {
           ) : (
             <ul className="m-0 grid items-start gap-2 p-0 md:grid-cols-2">
               {by[u.id].map((x) => (
-                <SkillLine key={x.id} skill={x.skill} t={t} player={player} setPlayer={setPlayer} tag={x.tag} cls={x.group} active={x.id === openId} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onOpen={() => setOpenId(x.id)} />
+                <SkillLine key={x.id} skill={x.skill} t={t} player={player} setPlayer={setPlayer} tag={noTag ? null : x.tag} cls={x.group} active={x.id === openId} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onOpen={() => setOpenId(x.id)} />
               ))}
             </ul>
           )}
@@ -503,12 +503,43 @@ const readView = () => {
   }
 };
 
-/** Habilidades aprendidas (e Heroicas), agrupadas por classe, em lista ou em cartas. */
-export default function PlayerSkills({ player, setPlayer, isEditMode }) {
+/** Vitrine: os emblemas das classes em fila, da de maior nível para a de menor; clicar mostra só as habilidades dela. */
+function ClassShowcase({ player, selected, onSelect, t }) {
+  const list = (player.classes || []).map((c) => ({ c, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 })).sort((a, b) => b.lvl - a.lvl);
+  return (
+    <div role="group" aria-label="Classes" className="flex flex-wrap justify-center gap-x-1 gap-y-2">
+      {list.map(({ c, name, lvl }) => {
+        const on = selected === c.name;
+        return (
+          <button
+            key={c.name}
+            type="button"
+            aria-pressed={on}
+            onClick={() => onSelect(on ? "" : c.name)}
+            className={cn("group/cls flex w-28 flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center outline-none transition-[background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-muted" : "hover:bg-muted/50", selected && !on && "opacity-55 hover:opacity-100")}
+          >
+            <ClassBadge name={c.name} look={c.look} size="lg" level={lvl} mastered={lvl >= 10} className="size-16 transition-transform duration-200 group-hover/cls:-translate-y-1 group-active/cls:scale-95" />
+            <span className="w-full min-w-0">
+              <span className="block break-words text-sm font-semibold leading-tight">{name}</span>
+              <span className={cn("block text-xs", lvl >= 10 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lvl >= 10 ? "Dominada" : `Nível ${lvl}`}</span>
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/**
+ * Habilidades aprendidas (e Heroicas), agrupadas por classe, em lista ou em cartas.
+ * `showcase` (PC): a vitrine das classes em cima, que também filtra a lista; `onOpenClass` abre os detalhes da classe.
+ */
+export default function PlayerSkills({ player, setPlayer, isEditMode, showcase = false, onOpenClass }) {
   const canSelf = isEditMode && setPlayer ? setPlayer : undefined;
   const { t } = useTranslate();
   const [query, setQuery] = useState("");
   const [view, setView] = useState(readView);
+  const [picked, setPicked] = useState(""); // classe escolhida na vitrine
   const [prep, setPrep] = useState(null); // { skill, cls }: habilidade em preparo na ilha
   const prepare = canSelf ? (skill, cls) => setPrep({ skill, cls }) : undefined;
   const changeView = (v) => {
@@ -537,7 +568,10 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
   }, [player.classes, t]);
 
   const total = groups.reduce((n, g) => n + g.skills.length, 0);
-  if (total === 0) return null;
+  const classes = player.classes || [];
+  if (total === 0 && !(showcase && classes.length)) return null;
+  const shownIndex = showcase ? classes.findIndex((c) => c.name === picked) : -1;
+  const shownClass = classes[shownIndex];
 
   // Guarda na ficha o grupo escolhido para a habilidade (lista "Por uso").
   const moveUse = canSelf
@@ -556,20 +590,22 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
 
   const limits = new Set(groups.flatMap((g) => g.skills.map((s) => skillInfo(s, t).limit?.key)));
   const q = query.trim().toLowerCase();
+  const inClass = shownClass ? groups.filter((g) => g.key === shownClass.name) : groups;
   const filtered = q
-    ? groups
+    ? inClass
         .map((g) => ({
           ...g,
           skills: g.skills.filter((s) => (s.isHomebrew ? s.skillName : t(s.skillName)).toLowerCase().includes(q)),
         }))
         .filter((g) => g.skills.length)
-    : groups;
+    : inClass;
+  const spent = classes.reduce((n, c) => n + (parseInt(c.lvl, 10) || 0), 0);
 
   return (
     <SectionCard
       icon={Swords}
-      title="Habilidades"
-      subtitle={`${total} habilidade${total === 1 ? "" : "s"} · toque numa para ler`}
+      title={showcase ? "Classes e habilidades" : "Habilidades"}
+      subtitle={showcase ? `${spent} de ${player.lvl} ${Number(player.lvl) === 1 ? "nível distribuído" : "níveis distribuídos"} · ${total} habilidade${total === 1 ? "" : "s"}` : `${total} habilidade${total === 1 ? "" : "s"} · toque numa para ler`}
       action={
         <div className="flex items-center gap-2">
           {total > 6 && (
@@ -604,7 +640,15 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
     >
       {prep && <SkillPrep key={`${prep.cls}:${prep.skill.skillName}`} skill={prep.skill} info={skillInfo(prep.skill, t)} cls={prep.cls} player={player} setPlayer={canSelf} onClose={() => setPrep(null)} />}
       <div className="space-y-4">
-        {view === "use" && <SkillsByUse groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} />}
+        {showcase && <ClassShowcase player={player} selected={shownClass?.name || ""} onSelect={setPicked} t={t} />}
+        {shownClass && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b pb-3">
+            <h4 className="m-0 mr-auto text-lg font-bold leading-tight">{t(shownClass.name)} <span className="text-sm font-normal text-muted-foreground">nível {parseInt(shownClass.lvl, 10) || 0} de 10</span></h4>
+            {onOpenClass && <Button size="sm" variant="outline" onClick={() => onOpenClass(shownIndex)}>Detalhes da classe</Button>}
+            <Button size="sm" variant="ghost" onClick={() => setPicked("")}>Ver todas</Button>
+          </div>
+        )}
+        {view === "use" && <SkillsByUse noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} />}
         {view !== "use" && filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -625,7 +669,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
           </div>
         ))}
         {view === "list" && <LimitLegend keys={limits} />}
-        {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">Nada encontrado.</p>}
+        {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{q ? "Nada encontrado." : "Nenhuma habilidade aprendida nesta classe."}</p>}
       </div>
     </SectionCard>
   );

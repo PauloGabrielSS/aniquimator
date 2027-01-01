@@ -502,7 +502,7 @@ export default function PlayerEdit() {
   }
 
   // Cards que aparecem nos dois modos da Ficha (Personagem e Combate).
-  const skillsCard = <PlayerSkills key="skills" player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
+  const skillsCard = <PlayerSkills key="skills" showcase={desk} onOpenClass={setOpenClass} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
   const ritualsCard = (
     <PlayerRituals
       key="rituals"
@@ -679,7 +679,8 @@ export default function PlayerEdit() {
       <EditPlayerClasses player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
     ) : (
       <div className="tw flex flex-col gap-3">
-        <InfoClassesCard onOpen={setOpenClass} player={playerTemp} isEditMode={false} />
+        {/* No PC, a vitrine das classes já vem nas habilidades. */}
+        {!desk && <InfoClassesCard onOpen={setOpenClass} player={playerTemp} isEditMode={false} />}
         {skillsCard}
         <PlayerZeroPower player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         {companionPanel}
@@ -695,7 +696,7 @@ export default function PlayerEdit() {
       </>
     ) : (
       <div className="tw flex flex-col gap-3">
-        <PlayerSpells player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
+        <PlayerSpells book={desk} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         {desk ? loosePanels : (
           <>
             {ritualsCard}

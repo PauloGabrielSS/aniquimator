@@ -54,6 +54,7 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(cls)}</span>
               )}
               <ActiveSymbols
+                altar
                 learned={spell.symbols || []}
                 active={spell.active || []}
                 level={level}

@@ -1,7 +1,9 @@
 import React, { useMemo, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
 import { Flame, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { SPRING } from "@/lib/motion";
 import { SYMBOLS, symbolMeta } from "../../../libs/symbolSigils";
 import SymbolSigil from "./SymbolSigil";
 import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
@@ -267,11 +269,101 @@ function CreatePanel({ learned, active, limit, everyone, onDestroy, onCreate, on
 }
 
 /**
+ * Altar: um encaixe para cada símbolo que cabe (NP + 1). Os ativos brilham com o nome e quem carrega; clicar
+ * abre o efeito, o portador e o destruir. O primeiro encaixe vazio prepara outro símbolo.
+ */
+function Altar({ active, limit, everyone, editable, onChange, onDestroy, onNew }) {
+  const [open, setOpen] = useState(null);
+  const cur = active.find((a) => a.id === open);
+  const free = Math.max(0, limit - active.length);
+  const meta = cur && symbolMeta(cur);
+  const choice = cur && symbolChoiceLabel(cur);
+  const bearer = cur && bearerOf(cur, everyone);
+  return (
+    <div className="flex flex-col gap-3">
+      <ul className="m-0 grid list-none grid-cols-[repeat(auto-fit,minmax(6.25rem,1fr))] gap-x-2 gap-y-4 p-0 py-2">
+        <AnimatePresence initial={false}>
+          {active.map((a, i) => {
+            const m = symbolMeta(a);
+            const on = a.id === open;
+            const who = bearerOf(a, everyone);
+            const picked = symbolChoiceLabel(a);
+            return (
+              <motion.li key={a.id || i} layout initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ ...SPRING }} className="min-w-0">
+                <button
+                  type="button"
+                  aria-expanded={on}
+                  aria-label={`${m.prefix} ${m.title}${picked ? ` (${picked})` : ""}, em ${who?.name || a.target}: ver efeito`}
+                  onClick={() => setOpen(on ? null : a.id)}
+                  style={{ "--sigil": m.color, "--i": i }}
+                  className="group/slot flex w-full flex-col items-center gap-2 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className={cn("aq-sigil-glow rounded-full transition-transform duration-200 group-hover/slot:-translate-y-1 group-active/slot:scale-95", on && "ring-2 ring-[var(--sigil)] ring-offset-4 ring-offset-card", i >= limit && limit > 0 && "ring-2 ring-red-500")}>
+                    <SymbolSigil meta={m} choice={a.choice ?? null} size={68} />
+                  </span>
+                  <span className="w-full min-w-0">
+                    <span className="aq-sigil-title block truncate text-sm leading-tight">{m.title}</span>
+                    {picked && <span className="block truncate text-xs" style={{ color: `color-mix(in oklab, ${m.color} 70%, var(--foreground))` }}>{picked}</span>}
+                    <span className="mt-1 flex items-center justify-center gap-1.5 text-xs font-medium">
+                      {who?.img && <img src={who.img} alt="" className="size-5 shrink-0 rounded-full object-cover" />}
+                      <span className="truncate">{who?.name || a.target}</span>
+                    </span>
+                  </span>
+                </button>
+              </motion.li>
+            );
+          })}
+        </AnimatePresence>
+        {Array.from({ length: free }, (_, i) => (
+          <li key={`v${i}`} className="flex min-w-0 flex-col items-center gap-2">
+            {i === 0 && editable && onNew ? (
+              <button type="button" onClick={onNew} className="group/new flex flex-col items-center gap-2 rounded-xl text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                <span className="grid size-[68px] place-items-center rounded-full border-2 border-dashed border-primary/60 text-primary transition-[background-color,scale] group-hover/new:bg-primary/15 group-active/new:scale-95"><Plus className="size-6" /></span>
+                Preparar
+              </button>
+            ) : (
+              <span aria-hidden="true" className="size-[68px] rounded-full border-2 border-dashed border-border" />
+            )}
+          </li>
+        ))}
+      </ul>
+        {cur && (
+          <motion.section
+            key={cur.id}
+            aria-label={`${meta.prefix} ${meta.title}`}
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18 }}
+            className="aq-sigil-card rounded-xl p-4"
+            style={{ "--sigil": meta.color }}
+          >
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h4 className="m-0 mr-auto text-lg leading-tight"><span className="text-sm text-muted-foreground">{meta.prefix} </span><span className="aq-sigil-title">{meta.title}</span>{choice && <span className="ml-2 text-sm font-semibold">{choice}</span>}</h4>
+              <label className="flex items-center gap-2 text-sm text-muted-foreground">
+                {HOW.find((h) => h.id === cur.how)?.id === "enemy" ? "No inimigo" : "Com"}
+                {bearer && <BearerFace ally={bearer} />}
+                {editable ? (
+                  <input value={cur.target || ""} onChange={(e) => onChange(active.map((x) => (x.id === cur.id ? { ...x, target: e.target.value, targetId: undefined } : x)))} aria-label="Portador" className="h-9 w-36 rounded-lg border bg-background px-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40" />
+                ) : (
+                  <span className="font-medium text-foreground">{cur.target}</span>
+                )}
+              </label>
+              {editable && <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-600" onClick={() => (setOpen(null), onDestroy(cur))}><Trash2 /> Destruir</Button>}
+            </div>
+            <SymbolDescription sym={cur} className="mt-3 text-left text-sm text-foreground/85" />
+          </motion.section>
+        )}
+    </div>
+  );
+}
+
+/**
  * Símbolos ativos (criados em jogo): quantos estão ativos, o limite (NP + 1)
  * e a configuração de cada um (opção escolhida e em quem está).
+ * `altar`: os ativos em encaixes lado a lado, em vez da lista.
  * `onSpendIp` desconta os PI ao criar; `spend` = { useIp } quando o interruptor fica fora daqui.
  */
-export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend, groups }) {
+export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend, groups, altar = false }) {
   const [ownUseIp, setOwnUseIp] = useState(true);
   const pay = onSpendIp ? { on: spend ? spend.useIp : ownUseIp, set: spend ? null : setOwnUseIp, have: ip } : null;
   const everyone = useGroupAllies(selfId, null); // só para a foto: não depende das funções do grupo
@@ -309,7 +401,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
         <span className={cn("rounded-full px-2 py-0.5 text-xs font-bold tabular-nums", limit && active.length >= limit ? "bg-amber-500/20 text-amber-700 dark:text-amber-300" : "bg-primary/15 text-primary")}>
           {active.length} / {limit || "—"}
         </span>
-        {limit > 0 && (
+        {limit > 0 && !altar && (
           <div className="flex gap-1" aria-hidden>
             {Array.from({ length: Math.max(limit, active.length) }, (_, i) => (
               <span key={i} className={cn("size-2.5 rounded-full border border-primary", i < active.length && "bg-primary", i >= limit && "border-red-500 bg-red-500")} />
@@ -326,9 +418,12 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
                 Destruir todos
               </Button>
             )}
-            <Button size="sm" onClick={() => setCreating(true)} disabled={!learnedValid.length || creating}>
-              <Sparkles className="size-4" /> Preparar símbolo
-            </Button>
+            {/* No altar, o encaixe vazio já prepara; o botão fica para quando não há vaga (o novo substitui). */}
+            {(!altar || active.length >= limit) && (
+              <Button size="sm" variant={altar ? "outline" : "default"} onClick={() => setCreating(true)} disabled={!learnedValid.length || creating}>
+                <Sparkles className="size-4" /> Preparar símbolo
+              </Button>
+            )}
           </div>
         )}
       </div>
@@ -350,7 +445,9 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
       />
       {creating && <CreatePanel learned={learnedValid} active={active} limit={limit} everyone={everyone} onDestroy={destroy} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} groups={groups} fromName={fromName} pay={pay} />}
 
-      {active.length === 0 ? (
+      {altar && (active.length > 0 || limit > 0) ? (
+        <Altar active={active} limit={limit} everyone={everyone} editable={editable} onChange={set} onDestroy={destroy} onNew={learnedValid.length && !creating ? () => setCreating(true) : undefined} />
+      ) : active.length === 0 ? (
         !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>
       ) : (
         <ul className="flex flex-col gap-1.5">

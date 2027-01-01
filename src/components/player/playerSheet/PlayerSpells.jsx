@@ -15,6 +15,7 @@ import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import ShowToTable from "../../table/ShowToTable";
+import SpellBook from "./SpellBook";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
@@ -554,12 +555,14 @@ const FILTERS = [
   { id: "sup", label: "Suporte" },
 ];
 
-export default function PlayerSpells({ player, setPlayer, isEditMode }) {
+/** `book`: o grimório de duas páginas (`SpellBook`), no PC; senão, a lista de cartões. */
+export default function PlayerSpells({ player, setPlayer, isEditMode, book = false }) {
   const { t } = useTranslate();
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState("all");
   const [clsFilter, setClsFilter] = useState(""); // nome da classe; vazio = todas
   const [casting, setCasting] = useState(null);
+  const [page, setPage] = useState(null); // feitiço aberto no grimório
   const [useMp, setUseMp] = useState(true);
   const [useIp, setUseIp] = useState(true);
 
@@ -591,6 +594,43 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
   const mp = player.stats?.mp;
   const bonus = magicBonus(player);
   const can = isEditMode && !!setPlayer;
+
+  const actionOf = (s, cls) => {
+    const isCasting = casting === s._key;
+    // Cartão do feitiço para "Mostrar à mesa".
+    const card = () => ({
+      kind: "spell",
+      name: s.name || "Feitiço",
+      icon: s.icon || "",
+      by: player?.name || "",
+      cls: t(cls.name),
+      color: classColor(cls.name) || "",
+      offensive: !!s.isOffensive,
+      targets: Object.keys(spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t) || {}).filter((k) => spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t)[k]),
+      facts: [
+        ["PM", s.mp != null && s.mp !== "" ? `${s.mp}${s.maxTargets > 1 ? " × alvo" : ""}` : ""],
+        ["Alvo", s.targetDesc || ""],
+        ["Duração", s.duration || ""],
+        ["Teste", s.isOffensive && attributes[s.attr1] && attributes[s.attr2] ? `${attributes[s.attr1].shortcaps} + ${attributes[s.attr2].shortcaps}` : ""],
+      ].filter((f) => f[1]),
+      text: s.description || "",
+    });
+    return can && (
+      <span className="flex shrink-0 items-center gap-1">
+      <ShowToTable compact player={player} name={s.name || "o feitiço"} card={card} />
+      <Button data-ripple
+        size="sm"
+        variant={isCasting ? "secondary" : "outline"}
+        onClick={() => setCasting(isCasting ? null : s._key)}
+        style={{ "--aq-spell": spellColor(s, t) }}
+        className={cn("aq-spell shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
+      >
+        {isCasting ? <X className="size-4" /> : <Wand2 className="size-4" />} {isCasting ? "Fechar" : "Preparar"}
+      </Button>
+      </span>
+    );
+  };
+  const footerOf = (s) => casting === s._key && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;
 
   return (
     <div className="tw mt-3">
@@ -652,7 +692,21 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
             )}
           </div>
 
-          {groups.map(({ cls, spells }) => {
+          {book && (
+            <SpellBook
+              groups={groups.filter((g) => !clsFilter || g.cls.name === clsFilter).map((g) => ({ ...g, spells: g.spells.filter(match) })).filter((g) => g.spells.length)}
+              selected={page}
+              onSelect={(k) => {
+                setPage(k);
+                if (casting && casting !== k) setCasting(null);
+              }}
+              player={player}
+              attrs={currentAttributes(player)}
+              action={actionOf}
+              footer={(s) => casting === s._key && <div className="mt-3">{footerOf(s)}</div>}
+            />
+          )}
+          {!book && groups.map(({ cls, spells }) => {
             if (clsFilter && cls.name !== clsFilter) return null;
             const list = spells.filter(match);
             if (!list.length) return null;
@@ -666,40 +720,8 @@ export default function PlayerSpells({ player, setPlayer, isEditMode }) {
                   </p>
                 )}
                 {list.map((s) => {
-                  const isCasting = casting === s._key;
-                  // Cartão do feitiço para "Mostrar à mesa".
-                  const card = () => ({
-                    kind: "spell",
-                    name: s.name || "Feitiço",
-                    icon: s.icon || "",
-                    by: player?.name || "",
-                    cls: t(cls.name),
-                    color: classColor(cls.name) || "",
-                    offensive: !!s.isOffensive,
-                    targets: Object.keys(spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t) || {}).filter((k) => spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t)[k]),
-                    facts: [
-                      ["PM", s.mp != null && s.mp !== "" ? `${s.mp}${s.maxTargets > 1 ? " × alvo" : ""}` : ""],
-                      ["Alvo", s.targetDesc || ""],
-                      ["Duração", s.duration || ""],
-                      ["Teste", s.isOffensive && attributes[s.attr1] && attributes[s.attr2] ? `${attributes[s.attr1].shortcaps} + ${attributes[s.attr2].shortcaps}` : ""],
-                    ].filter((f) => f[1]),
-                    text: s.description || "",
-                  });
-                  const action = can && (
-                    <span className="flex shrink-0 items-center gap-1">
-                    <ShowToTable compact player={player} name={s.name || "o feitiço"} card={card} />
-                    <Button data-ripple
-                      size="sm"
-                      variant={isCasting ? "secondary" : "outline"}
-                      onClick={() => setCasting(isCasting ? null : s._key)}
-                      style={{ "--aq-spell": spellColor(s, t) }}
-                      className={cn("aq-spell shrink-0", s.isOffensive && !isCasting && "border-red-600/50 text-red-600 hover:bg-red-600/10 dark:text-red-400")}
-                    >
-                      {isCasting ? <X className="size-4" /> : <Wand2 className="size-4" />} {isCasting ? "Fechar" : "Preparar"}
-                    </Button>
-                    </span>
-                  );
-                  const footer = isCasting && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;
+                  const action = actionOf(s, cls);
+                  const footer = footerOf(s);
                   return s.spellType === "gamble" ? (
                     <GambleCard key={s._key} spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} />
                   ) : (
