@@ -5,7 +5,7 @@
 // um ponto em que a forma estreita e solta um pedaço, tamanhos desiguais e no máximo três tons. O ritmo varia como
 // no anime: golpe rápido (um desenho por quadro), impacto parado (o mesmo desenho por vários).
 // Efeito: { exp: [quanto cada desenho fica, em 1/24 s], hold?, tile? | size?, caps? (altura do pé, para arredondar as pontas), half? (quantos
-// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), layers: [[desenho, ...] por tom] }.
+// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), lit? (recebe luz), layers: [[desenho, ...] por tom] }.
 
 const TAU = Math.PI * 2;
 export const TILE = 240; // largura do ladrilho das bordas; o desenho emenda nele mesmo
@@ -61,32 +61,78 @@ function living(o, t, k) {
   };
   const low = 0.46, neck = 0.58;
   const top = u < 0.44 ? low + (1 - low) * step(u / 0.44) : u < 0.58 ? 1 - (1 - neck) * step((u - 0.44) / 0.14) : neck - (neck - low) * step((u - 0.58) / 0.42);
-  const root = along(at, 0, top * k.h, (q) => w * k.w * ((1 - q) ** (o.blunt ? 0.75 : 1.3) + 0.5 * (1 - q) ** 6), true);
+  const root = along(at, 0, top * k.h, (q) => w * k.w * ((1 - q) ** 1.3 + 0.5 * (1 - q) ** 6), true);
   const e = (u - 0.38) / 0.56; // vida da ponta que se solta
   const g = k.loose ? clamp(e) / k.loose : 0;
   if (!k.loose || e <= 0 || g >= 1) return root;
   const head = 0.98 + 0.56 * Math.max(0, u - 0.44) / wave, tail = neck - 0.1 + (head - neck) * g ** 1.7;
   const inset = (head - tail) * (1 - k.w) * 0.5;
-  const fat = Math.min(w * (o.blunt ? 0.44 : 0.3), len * 0.13) * k.w * step(e / 0.3) * (1 - g ** 2.2);
+  const fat = Math.min(w * 0.3, len * 0.13) * k.w * step(e / 0.3) * (1 - g ** 2.2);
   return fat < 0.35 ? root : root + along(at, tail + inset, head - inset * 1.4, (q) => fat * Math.sin(Math.PI * q ** 0.7) + 0.05, false);
+}
+
+/** Fita pelos pontos `pts`, com meia largura `half(k, i)`; `join` liga o contorno (reto ou curvo). */
+function strip(pts, half, join = poly) {
+  const L = [], Rr = [], n = pts.length - 1;
+  pts.forEach((q, i) => {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = Math.hypot(x, y) || 1, h = Math.max(0.1, half(i / n, i));
+    L.push([q[0] - (y / m) * h, q[1] + (x / m) * h]);
+    Rr.push([q[0] + (y / m) * h, q[1] - (x / m) * h]);
+  });
+  return join([...L, ...Rr.reverse()]);
 }
 
 const loop = (n, draw) => Array.from({ length: n }, (_, i) => draw(i / n, i));
 
-function flames({ seed, count, len, w, amp, wave = 1, turns = 1, blunt = 0, y = 40, n = 16, tones, floor }) {
+function flames({ seed, count, len, w, amp, wave = 1, turns = 1, y = 40, n = 16, tones, floor }) {
   const r = rng(seed);
   const size = [1, 0.55, 0.8, 0.42, 0.9, 0.6]; // grande, pequeno, médio… nunca em fila igual
   const big = (i) => (i === 0 || i === count - 1 ? 0.42 : size[i % 6]); // nas pontas, pequenas: o efeito acaba baixo
   const L = Array.from({ length: count }, (_, i) => ({
     x: Math.min(TILE - 22, Math.max(22, ((i + 0.5 + (r() - 0.5) * 0.55) * TILE) / count)), y, dir: Math.PI / 2 + (r() - 0.5) * 0.3, len: len * big(i) * (0.9 + r() * 0.25),
-    w: w * (0.75 + 0.35 * big(i)), amp, wave, turns: turns * (big(i) < 0.58 ? 2 : 1), phase: r() * TAU, life: (i * 0.381 + r() * 0.1) % 1, blunt,
+    w: w * (0.75 + 0.35 * big(i)), amp, wave, turns: turns * (big(i) < 0.58 ? 2 : 1), phase: r() * TAU, life: (i * 0.381 + r() * 0.1) % 1,
   }));
   return tones.map((k, j) => loop(n, (t) => L.map((o) => living(o, t, k)).join("") + `M0 ${y - floor[j]}V${y + 2}H${TILE}V${y - floor[j]}Z`));
 }
 
 const make = {};
 make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5], half: 12 });
-make.dark = () => ({ exp: Array(24).fill(3), tile: TILE, layers: flames({ seed: 41, count: 7, len: 58, w: 15, amp: 0.3, wave: 1.25, blunt: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.6, h: 0.66, loose: 0 }], floor: [7, 3] }), caps: [9, 5] });
+
+// Trevas: névoa baixa e pesada que rola devagar, com tentáculos que sobem, enrolam a ponta e rasgam pelas partes finas.
+// É matéria, não luz: um desenho só, e quem mostra escolhe os tons (`lit`: corpo quase preto, fio de cor do lado da luz).
+make.dark = () => {
+  const W = 528, N = 32, r = rng(19), size = [1, 0.55, 0.8, 0.42, 0.92, 0.6];
+  const clouds = Array.from({ length: 19 }, (_, i) => ({ x: ((i + 0.5) * W) / 19 + (r() - 0.5) * 12, s: 14 * size[i % 6] + 3, p: (i * 0.618) % 1 }));
+  const arms = [[70, 1, 1, 0], [188, -1, 0.62, 0.45], [292, 1, 0.86, 0.72], [392, -1, 1.05, 0.25], [470, 1, 0.58, 0.6]]; // x, lado, tamanho, atraso
+  const ball = (x, y, s) => smooth(Array.from({ length: 10 }, (_, i) => { const a = (-i / 10) * TAU; return [x + s * Math.cos(a), y + s * Math.sin(a)]; }));
+  const arm = ([x, side, k, late], t) => {
+    const u = (t + late) % 1, grow = ease(clamp(u / 0.5)), tear = clamp((u - 0.5) / 0.45), M = 22, pts = [[x, 40]];
+    for (let j = 1; j <= M; j++) {
+      const v = (j / M) * grow, curl = clamp((v - 0.5) / 0.5), a = -Math.PI / 2 + side * (v * 0.5 + curl * curl * 5.1 + 0.25 * Math.sin(TAU * u)), z = 3.6 * k * grow * (1 - curl * 0.38), p = pts[j - 1];
+      pts.push([p[0] + z * Math.cos(a), p[1] + z * Math.sin(a) - tear * 0.12]);
+    }
+    const w = pts.map((_, j) => { const q = j / M, v = q * grow; return k * step(grow * 1.7) * (8.6 * (1 - v) ** 1.05 + 2.6 * v * (q > 0.9 ? Math.sqrt((1 - q) / 0.1) : 1) + 0.4) - tear * (3.2 + 5 * v) * (0.7 + 0.5 * Math.sin(v * 15 + x)); });
+    let d = "", run = [];
+    const close = () => {
+      const g = run, n = g.length - 1;
+      run = [];
+      if (n < 2) return;
+      const tip = (z) => (z > 0.86 ? Math.sqrt(Math.max(0.02, (1 - z) / 0.14)) : 1);
+      d += strip(g.map((j) => pts[j]), (z) => w[g[Math.round(z * n)]] * (g[0] === 0 ? tip(z) : Math.sin(Math.PI * (0.06 + 0.88 * z)) ** 0.6), smooth);
+    };
+    w.forEach((h, j) => (h > 0.45 ? run.push(j) : close()));
+    close();
+    return d;
+  };
+  return {
+    exp: Array(N).fill(3), wide: W, caps: [8], lit: true,
+    layers: [loop(N, (t) => {
+      const floor = [[-2, 42], [-2, 35], ...Array.from({ length: 23 }, (_, j) => [j * 24, 34 + 1.6 * Math.sin(j * 1.3 + TAU * t) + 1.1 * Math.sin(j * 2.1 - TAU * t)]), [W + 2, 35], [W + 2, 42]].reverse();
+      const fog = clouds.map((c) => { const a = TAU * (t + c.p), q = Math.sin(a); return ball(c.x + 5 * Math.cos(a), 38 - c.s * (0.32 + 0.16 * q), c.s * (0.86 + 0.12 * q)); });
+      return smooth(floor) + fog.join("") + arms.map((a) => arm(a, t)).join("");
+    })],
+  };
+};
 
 // Gelo: cristais facetados que brotam em sequência e ficam.
 make.ice = () => {
@@ -132,15 +178,6 @@ make.poison = () => {
 // Raio: um por vez, em quatro tempos. As duas pontas acendem, ele aparece inteiro, quebra em fios no mesmo caminho e
 // some; depois, silêncio. Grosso nas dobras, fino entre elas. Ocupa a borda toda (`wide`), sem ladrilho.
 make.bolt = () => {
-  const strip = (pts, half) => {
-    const L = [], Rr = [], n = pts.length - 1;
-    pts.forEach((q, i) => {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = Math.hypot(x, y) || 1, h = half(i / n, i);
-      L.push([q[0] - (y / m) * h, q[1] + (x / m) * h]);
-      Rr.push([q[0] + (y / m) * h, q[1] - (x / m) * h]);
-    });
-    return poly([...L, ...Rr.reverse()]);
-  };
   const one = (seed, x0, x1, up) => {
     const r = rng(seed), turns = [], path = [], bend = new Set();
     for (let i = 0, x = x0, y = 40; x < x1; i++) {
@@ -242,7 +279,7 @@ export function celFx(name) {
 /** Tons de cada efeito, do fundo para a frente. */
 export const FX_TONES = {
   fire: ["#8f2f17", "#e2601f", "#f8bf45"],
-  dark: ["#3d2a66", "#6c48a6"],
+  dark: ["#ed153e"],
   ice: ["#9adbe8", "#4f9db3"],
   earth: ["#8a6440", "#bd9160"],
   poison: ["#5f9130", "#cdea88"],

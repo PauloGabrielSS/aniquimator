@@ -505,7 +505,8 @@ Itens do equipamento, classes e o laboratório de itens também aceitam vários 
 
 - **Um efeito contínuo por vez:** o último a aparecer se mexe e os outros esperam parados (`useTurn`). Fora da tela, o relógio para.
 - **Luz:** fogo e raio são a luz, então têm miolo claro e borda escura; o fogo ainda joga uma mancha chapada dentro da ilha (`CelPool`). O raio ocupa a borda inteira, um por vez: pontas, corpo, fios, silêncio.
-- **Fogo e trevas:** a ponta que se solta usa a mesma espinha e a mesma velocidade da língua, leva o miolo junto e é comida de baixo para cima; línguas pequenas tremulam no dobro do ritmo das grandes.
+- **Quem recebe luz:** as trevas são névoa pesada, com um fio de cor do lado da luz (alto, à esquerda) e a sombra do outro (`Lit`).
+- **Fogo:** a ponta que se solta usa a mesma espinha e a mesma velocidade da língua, leva o miolo junto e é comida de baixo para cima; línguas pequenas tremulam no dobro do ritmo das grandes.
 - **Parados** com as animações em Suaves ou Desligadas e em "Parar efeitos que se mexem"; raio e cortes também em "Sem flashes".
 - **Brilho só para avisar** (PV baixos, Crise, subir de nível, Arcano fundido). Decoração usa cor cheia: o símbolo escolhido ganha um aro solto (`.aq-seal-ring`), o recém-criado solta uma onda uma vez (`.aq-seal-wave`), e o reflexo dos acessórios só passa ao equipar.
 

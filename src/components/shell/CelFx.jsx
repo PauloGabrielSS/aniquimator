@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useReducedMotion } from "@/lib/motionPref";
 import { useA11y } from "@/lib/a11y";
@@ -16,6 +16,27 @@ const tonesOf = (name, color) => {
   if (FX_TONES[name].length === 1) return [color];
   return [mix(color, 58, "black"), color];
 };
+
+/**
+ * Um desenho que recebe luz do alto à esquerda: fio de cor na borda, corpo escuro e a sombra do outro lado. É o mesmo
+ * desenho três vezes, deslocado para longe da luz e recortado nele mesmo. `tone` ajusta cada cor (fundos fracos).
+ */
+function Lit({ d, color, transform, tone = (c) => c }) {
+  const id = useId();
+  const path = (extra) => <path data-l={0} d={d} {...extra} />;
+  return (
+    <g transform={transform}>
+      <clipPath id={`${id}a`}>{path()}</clipPath>
+      <clipPath id={`${id}b`}>{path({ transform: "translate(1.7 1.9)" })}</clipPath>
+      {path({ style: { fill: tone(color) } })}
+      <g clipPath={`url(#${id}a)`}>
+        {path({ transform: "translate(1.7 1.9)", style: { fill: tone(body(color)) } })}
+        <g clipPath={`url(#${id}b)`}>{path({ transform: "translate(6 6.5)", style: { fill: tone(mix(color, 18, "#0b0409")) } })}</g>
+      </g>
+    </g>
+  );
+}
+const body = (color) => mix(color, 44, "#14060f");
 
 // Um efeito contínuo por vez: o último a aparecer se mexe e os outros esperam parados (o fogo e a luz dele andam juntos).
 const queue = [];
@@ -102,7 +123,9 @@ export function CelEdge({ kind, color, width, className }) {
   const ahead = (i) => (i % 2) * (fx.half || 0);
   return (
     <svg ref={ref} aria-hidden="true" data-fx={name} width={width} height={42} className={cn("pointer-events-none block overflow-visible", className)}>
-      {fx.layers.map((l, j) => (
+      {fx.lit && <path d={hug(fx.caps[0], width)} style={{ fill: body(tones[0]) }} />}
+      {fx.lit && <Lit d={fx.layers[0][first]} color={tones[0]} transform={`scale(${(width / fx.wide).toFixed(4)} 1)`} />}
+      {!fx.lit && fx.layers.map((l, j) => (
         <g key={j} style={{ fill: tones[j] }}>
           <g transform={`scale(${(width / (fx.wide || n * STEP)).toFixed(4)} 1)`}>
             {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} data-o={ahead(i)} d={l[(first + ahead(i)) % l.length]} transform={i ? `translate(${i * STEP})` : undefined} />)}
@@ -152,12 +175,12 @@ export function CelCorner({ kind, color, beat, className }) {
   const fx = celFx(name);
   const count = fx.once || fx.exp.length; // o raio só toca o primeiro
   const rest = fx.hold ? fx.exp.length - 1 : CALM[name] ?? 2;
-  const plain = name === "physical" || name === "bolt"; // os outros ficam melhores espelhados, com o maior perto do meio
+  const plain = name === "physical" || fx.wide; // os outros ficam melhores espelhados, com o maior perto do meio
   const blocked = calm || still || (noflash && name in CALM);
   useEffect(() => {
     if (!beat || blocked) return undefined;
-    const layers = fx.layers.map((_, j) => ref.current.querySelector(`[data-l="${j}"]`));
-    const put = (i) => fx.layers.forEach((l, j) => layers[j].setAttribute("d", l[i]));
+    const layers = fx.layers.map((_, j) => ref.current.querySelectorAll(`[data-l="${j}"]`));
+    const put = (i) => fx.layers.forEach((l, j) => layers[j].forEach((p) => p.setAttribute("d", l[i])));
     // Começa e termina no desenho de descanso, para não saltar.
     const from = fx.hold ? 0 : rest;
     let c = 0;
@@ -175,7 +198,8 @@ export function CelCorner({ kind, color, beat, className }) {
     <span aria-hidden="true" data-fx={name} className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]", className)}>
       <svg ref={ref} width={TILE} height={42} className="absolute -bottom-1 max-w-none origin-bottom-left overflow-visible" style={{ left: "max(50%, 100% - 185px)", transform: "scale(1.55)" }}>
         <g transform={plain ? undefined : `translate(${TILE}) scale(-1 1)`}>
-          {fx.layers.map((l, j) => (
+          {fx.lit && <Lit d={fx.layers[0][rest]} color={color || FX_TONES[name][0]} tone={(c) => mix(c, 24, "var(--card)")} />}
+          {!fx.lit && fx.layers.map((l, j) => (
             <g key={j} style={{ fill: mix(tonesOf(name, color)[j], name === "physical" ? 24 : 20, "var(--card)") }}>
               <path data-l={j} d={l[rest]} />
               {fx.caps?.[j] && <path d={slope(fx.caps[j])} transform={`translate(${TILE}) scale(-1 1)`} />}
