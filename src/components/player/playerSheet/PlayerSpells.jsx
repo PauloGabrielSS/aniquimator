@@ -637,6 +637,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
       <SectionCard
         icon={Sparkles}
         title="Feitiços"
+        meter={{ value: mp?.current ?? 0, max: mp?.max ?? 0, color: "var(--aq-mp, #0284c7)" }}
         action={
           can && (
             <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">

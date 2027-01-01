@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useCardArt } from "@/components/shell/CardArt";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronsUp, Coins, Feather, Minus, Plus, Star, Trophy, UserRound } from "lucide-react";
 import ImagePicker from "../../shell/ImagePicker";
@@ -17,9 +18,11 @@ import { SPRING } from "@/lib/motion";
 /** Card com título no topo, no mesmo estilo dos outros painéis novos. */
 /**
  * Cartão de seção. Com `foldKey`, o título vira um botão que recolhe e abre o conteúdo,
- * e a escolha fica guardada neste aparelho.
+ * e a escolha fica guardada neste aparelho. `meter` ({ value, max, color }) enche a linha do pé do topo, só
+ * onde o topo tem o desenho ao fundo (shell/CardArt.jsx).
  */
-export function SectionCard({ icon: Icon, title, subtitle, action, children, className, foldKey }) {
+export function SectionCard({ icon: Icon, title, subtitle, action, children, className, foldKey, meter }) {
+  const art = useCardArt(Icon);
   const [open, setOpen] = useState(() => {
     if (!foldKey) return true;
     try {
@@ -39,11 +42,13 @@ export function SectionCard({ icon: Icon, title, subtitle, action, children, cla
     });
   const head = (
     <>
-      <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-        <Icon className="size-4" />
-      </span>
-      <div className="min-w-0 flex-1">
-        <h3 className="break-words text-base font-semibold leading-tight">{title}</h3>
+      {!art && (
+        <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <Icon className="size-4" />
+        </span>
+      )}
+      <div className={cn("min-w-0 flex-1", art?.text)}>
+        <h3 className={cn("break-words text-base font-semibold leading-tight", art?.title)}>{title}</h3>
         {subtitle && <p className="text-xs leading-snug text-foreground/70 sm:truncate">{subtitle}</p>}
       </div>
       {foldKey && <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />}
@@ -52,7 +57,8 @@ export function SectionCard({ icon: Icon, title, subtitle, action, children, cla
   return (
     <section data-slot="section-card" className={cn("tw overflow-hidden rounded-2xl border bg-card text-left text-card-foreground", className)}>
       {/* Em tela estreita as ações (busca, botões) descem para a linha de baixo em vez de espremer o título. */}
-      <header className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2 bg-primary/15 px-4 py-3 sm:px-5", open && "border-b border-primary/20")}>
+      <header style={art?.style} className={cn("flex flex-wrap items-center justify-between gap-x-3 gap-y-2 px-4 py-3 sm:px-5", art ? art.head : cn("bg-primary/15", open && "border-b border-primary/20"))}>
+        {art?.back(meter)}
         {foldKey ? (
           <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-[min(100%,12rem)] flex-1 items-center gap-2.5 rounded-lg text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
             {head}

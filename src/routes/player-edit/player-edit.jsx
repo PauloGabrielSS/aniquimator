@@ -826,7 +826,7 @@ export default function PlayerEdit() {
                 <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
                 <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} />
                 {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
-                <SheetPage ref={deskContent} color={places.find((o) => o.key === shownPlace)?.color}>
+                <SheetPage ref={deskContent} tab={places.find((o) => o.key === shownPlace)}>
                   <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
                     {protoContent()}
                   </SheetTabPanels>

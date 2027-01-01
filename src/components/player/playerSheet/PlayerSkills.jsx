@@ -609,6 +609,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
   return (
     <SectionCard
       icon={Swords}
+      meter={showcase ? { value: spent, max: Number(player.lvl) || 0 } : undefined}
       title={showcase ? "Classes e habilidades" : "Habilidades"}
       subtitle={showcase ? `${spent} de ${player.lvl} ${Number(player.lvl) === 1 ? "nível distribuído" : "níveis distribuídos"} · ${total} habilidade${total === 1 ? "" : "s"}` : `${total} habilidade${total === 1 ? "" : "s"} · toque numa para ler`}
       action={

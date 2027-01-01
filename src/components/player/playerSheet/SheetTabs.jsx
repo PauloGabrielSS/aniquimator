@@ -5,6 +5,8 @@ import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import { Backpack, BarChart3, GraduationCap, Info, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
 import { GiCrossedSwords, GiKnapsack, GiQuillInk, GiScrollUnfurled, GiSpellBook, GiVisoredHelm } from "react-icons/gi";
+import { CardArt } from "@/components/shell/CardArt";
+import { CARD_ART } from "@/libs/cardArt";
 import { cn } from "@/lib/utils";
 import { useLuxo } from "@/lib/look";
 import { SPRING } from "@/lib/motion";
@@ -176,7 +178,7 @@ export function SheetTabs({ value, onChange, below, badge, mode, onMode, menu })
 export const PLACES = [
   { key: "main", slug: "principal", label: "Principal", short: "Principal", icon: GiVisoredHelm },
   { key: "skills", slug: "habilidades", label: "Habilidades", short: "Habilid.", icon: GiCrossedSwords },
-  { key: "spells", slug: "feiticos", label: "Feitiços", short: "Feitiços", icon: GiSpellBook },
+  { key: "spells", slug: "feiticos", label: "Feitiços", short: "Feitiços", icon: GiSpellBook, art: "var(--aq-mp, #0284c7)" },
   { key: "gear", slug: "equipamentos", label: "Equipamentos", short: "Equip.", icon: GiKnapsack },
   { key: "info", slug: "informacoes", label: "Informações", short: "Infos", icon: GiScrollUnfurled },
   { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: GiQuillInk },
@@ -502,11 +504,13 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
   );
 }
 
-/** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. `color`: a da aba liberada aberta. */
-export function SheetPage({ children, color, ref }) {
+/** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. `tab`: a aba aberta, que dá a cor do papel
+ * (nas liberadas) e o desenho do topo dos cards (`art` troca só a cor do desenho). */
+export function SheetPage({ children, tab, ref }) {
+  const color = tab?.color;
   return (
     <div ref={ref} className="-mt-[17px] min-h-[calc(100dvh-16rem)] min-w-0 rounded-2xl border p-4 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
-      {children}
+      <CardArt icon={tab?.icon} color={tab?.art || color} art={CARD_ART}>{children}</CardArt>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useCardArt } from "@/components/shell/CardArt";
 import { removeAt } from "@/lib/undoRemove";
 import { Reorder, useDragControls } from "motion/react";
 import {
@@ -846,6 +847,7 @@ function DescToggle() {
  * dá para equipar, mudar quantidades e dar a aliados, mas não criar, editar nem remover.
  */
 export default function EquipmentInventory({ player, setPlayer, isEditMode, onAdd, onEdit, onDelete, onUpload, bag = false, locked = false }) {
+  const art = useCardArt(Package);
   const { t } = useTranslate();
   const [filter, setFilter] = useState("all");
   const [onlyEquipped, setOnlyEquipped] = useState(false);
@@ -936,12 +938,15 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
       {mine && <OffersPanel player={player} setPlayer={setPlayer} isEditMode={isEditMode} />}
       {/* Resumo */}
       <section data-slot="section-card" className="overflow-hidden rounded-2xl border bg-card">
-        <header className="flex items-center gap-2.5 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Swords className="size-4" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <h2 className="text-base font-semibold leading-tight">{bag ? "Mochila" : "Equipamento"}</h2>
+        <header style={art?.style} className={cn("flex items-center gap-2.5 px-4 py-3 sm:px-5", art ? art.head : "border-b border-primary/20 bg-primary/15")}>
+          {art?.back()}
+          {!art && (
+            <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+              <Swords className="size-4" />
+            </span>
+          )}
+          <div className={cn("min-w-0 flex-1", art?.text)}>
+            <h2 className={cn("text-base font-semibold leading-tight", art?.title)}>{bag ? "Mochila" : "Equipamento"}</h2>
             <p className="text-xs text-muted-foreground">{items.length} ite{items.length === 1 ? "m" : "ns"} · {equipped.length} equipado{equipped.length === 1 ? "" : "s"}</p>
           </div>
           <span className="flex items-center gap-1 rounded-full bg-amber-500/15 px-2.5 py-1 text-xs font-bold text-amber-800 dark:text-amber-300">

@@ -36,6 +36,7 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
       <SectionCard
         icon={Sparkles}
         title="Símbolos"
+        meter={{ value: totalActive, max: level ? level + 1 : 0 }}
         subtitle={`${totalActive} ativo${totalActive === 1 ? "" : "s"}`}
         action={
           <div className="flex shrink-0 items-center gap-1">

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import RollVerdict from "@/components/shell/RollVerdict";
 import OpportunityButton from "./Opportunity";
+import { useCardArt } from "@/components/shell/CardArt";
 import { shareRoll } from "@local-db/groups";
 import { FabulaReroll, bondsTotal, bondsText } from "./AttributeRoller";
 import { bondsOf } from "../../battle/CheckForm";
@@ -531,6 +532,7 @@ function BodySlots({ player, setPlayer, eq, card }) {
  * do corpo, com os livres à vista; sem ele, só as listas do que está em uso.
  */
 export default function EquipmentPanel({ player, setPlayer, isEditMode, title, hint, slots = false }) {
+  const art = useCardArt(Swords);
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const { doRoll, swapForm, evolve, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
@@ -547,13 +549,16 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode, title, h
 
   return (
     <section data-slot="equipment-panel" className="tw overflow-hidden rounded-2xl border bg-card text-card-foreground">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
+      <header style={art?.style} className={cn("flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-5", art ? art.head : "border-b border-primary/20 bg-primary/15")}>
+        {art?.back()}
         <div className="flex items-center gap-2.5">
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Swords className="size-4" />
-          </span>
-          <div>
-            <h2 className="text-base font-semibold leading-tight">{title || "Equipamento"}</h2>
+          {!art && (
+            <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+              <Swords className="size-4" />
+            </span>
+          )}
+          <div className={art?.text}>
+            <h2 className={cn("text-base font-semibold leading-tight", art?.title)}>{title || "Equipamento"}</h2>
             <p className="text-xs text-muted-foreground">{hint || "Itens equipados. Role ataques direto daqui; troque itens na aba Equipamento."}</p>
           </div>
         </div>

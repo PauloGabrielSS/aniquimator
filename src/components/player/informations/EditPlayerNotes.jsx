@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useCardArt } from "@/components/shell/CardArt";
 import { removeAt } from "@/lib/undoRemove";
 import { ArrowLeft, Clock3, NotebookPen, Pin, PinOff, Plus, Search, StickyNote, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -97,6 +98,7 @@ function ClockDialog({ open, onOpenChange, onAdd }) {
  * prévia em markdown e relógios de progresso.
  */
 export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
+  const art = useCardArt(NotebookPen);
   const notes = player.notes || [];
   const [sel, setSel] = useState(notes.length ? 0 : null);
   const [q, setQ] = useState("");
@@ -134,12 +136,15 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
 
   return (
     <section className="tw overflow-hidden rounded-2xl border bg-card">
-      <header className="flex items-center gap-2.5 border-b border-primary/20 bg-primary/15 px-4 py-3 sm:px-5">
-        <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-          <NotebookPen className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-base font-semibold leading-tight">Notas</h2>
+      <header style={art?.style} className={cn("flex items-center gap-2.5 px-4 py-3 sm:px-5", art ? art.head : "border-b border-primary/20 bg-primary/15")}>
+        {art?.back()}
+        {!art && (
+          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+            <NotebookPen className="size-4" />
+          </span>
+        )}
+        <div className={cn("min-w-0 flex-1", art?.text)}>
+          <h2 className={cn("text-base font-semibold leading-tight", art?.title)}>Notas</h2>
           <p className="text-xs text-muted-foreground">
             {notes.length} nota{notes.length === 1 ? "" : "s"} · {notes.reduce((s, n) => s + (n.clocks?.length || 0), 0)} relógio(s)
           </p>
