@@ -14,7 +14,6 @@ import SimulationBar, { SimulationOverlay } from "../../components/player/player
 import { useParams, useSearchParams } from "react-router-dom";
 import { useMyBattle, battlePath } from "@local-db/battles";
 import { ritualDisciplines } from "@/libs/ritualDisciplines";
-import { selfStatusList } from "@/libs/selfEffects";
 import { firestore, auth } from "../../firebase";
 import { useDocumentData } from "@local-db/hooks-firestore";
 import { doc, setDoc } from "@local-db/firestore";
@@ -35,7 +34,10 @@ import { ThemeChip } from "@/components/npc/NpcTheme";
 import { npcTheme } from "../../libs/npcTheme";
 import EditPlayerMusic from "../../components/player/informations/EditPlayerMusic";
 import EditPlayerClasses from "../../components/player/classes/EditPlayerClasses";
-import PlayerControls from "../../components/player/playerSheet/PlayerControls";
+import PlayerControls, { RestButton } from "../../components/player/playerSheet/PlayerControls";
+import SheetHome from "../../components/player/playerSheet/SheetHome";
+import SheetVitals from "../../components/player/playerSheet/SheetVitals";
+import SpecialCounters from "../../components/player/playerSheet/SpecialCounters";
 import CharacterOverview from "../../components/player/playerSheet/CharacterOverview";
 import EditPlayerSpells from "../../components/player/spells/EditPlayerSpells";
 import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEquipment";
@@ -103,7 +105,7 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { ArrowLeft, ArrowRight, BookOpen, ChevronsLeft, ChevronsRight, Pin, Sparkles, Swords, Zap, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { accessoryMax, withMaxStats } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -178,22 +180,6 @@ export default function PlayerEdit() {
     setSearch(next);
   };
   const [openClass, setOpenClass] = useState(null);
-  // Coluna da direita da Principal (efeitos, ações rápidas, notas): recolhe para a direita.
-  const [sideCollapsed, setSideCollapsed] = useState(() => {
-    try {
-      return localStorage.getItem("aniq.sideRail") === "closed";
-    } catch {
-      return false;
-    }
-  });
-  const setSide = (v) => {
-    setSideCollapsed(v);
-    try {
-      localStorage.setItem("aniq.sideRail", v ? "closed" : "open");
-    } catch {
-      /* só nesta página */
-    }
-  };
   // Configurações da ficha → termos do glossário sem sublinhado (o CSS lê o atributo no <html>,
   // para valer também nas janelas que abrem fora da ficha).
   const plainTerms = !!playerTemp?.sheetPrefs?.plainTerms;
@@ -445,6 +431,8 @@ export default function PlayerEdit() {
   const battleLayout = useSheetLayout("battle");
   // Celular: no Combate os Controles sobem para dentro do topo da ficha, sem rolar por Condições e Afinidades.
   const narrow = useMedia("(max-width: 639px)");
+  // Visual em abas no PC: a barra do alto tem os números, e a Principal é o SheetHome.
+  const desk = useMedia("(min-width: 1024px)") && tabsLayout;
   const infoLayout = useSheetLayout("info");
   // Visual em abas (ganchos antes do retorno de carregamento, para a ordem não mudar).
   // Feitiços só aparece quando há algo nele (ou com o cadeado aberto, para adicionar).
@@ -583,10 +571,9 @@ export default function PlayerEdit() {
 
   const PROTO = tabsLayout;
   const gap = <div style={{ height: 12 }} />;
-  const quick = <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={hasSpellsTab ? () => goPlace("spells") : undefined} highlight={myTurn} />;
+  const quick = <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={hasSpellsTab ? () => goPlace("spells") : undefined} highlight={myTurn} desk={desk} />;
   const effectsCard = (compact) => <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} compact={compact} />;
   const pinnedNotes = <InfoNotesCard pinnedOnly player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => goPlace("notes")} />;
-  const effectsCount = receivedEffects.length + (playerTemp ? selfStatusList(playerTemp).length : 0);
   const protoContent = () => {
     if (shownPlace === "main") return (
       <>
@@ -606,49 +593,34 @@ export default function PlayerEdit() {
             <MomentBar ref={moments} hideButtons player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />
           </div>
         )}
-        <div className={cn("tw grid gap-3", sideCollapsed ? "min-[1440px]:grid-cols-[minmax(0,1fr)_3rem]" : "min-[1440px]:grid-cols-[minmax(0,1fr)_300px]")}>
-          <div className="min-w-0">
-            <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} editing={!locked} onMaxChange={updateMaxStats} foldState />
-            {/* Abaixo de 1440 px: efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
-            <div className="min-[1440px]:hidden">
-              {effectsCard(true)}
-              <div className="mt-3">{quick}</div>
-              <div className="mt-3 empty:hidden">{pinnedNotes}</div>
+        {desk ? (
+          <div className="tw grid grid-cols-[minmax(0,1fr)_320px] items-start gap-4">
+            <div className="flex min-w-0 flex-col gap-4">
+              <SheetHome player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
+              {canEdit && !locked && (
+                <>
+                  <div className="rounded-2xl border bg-card p-5"><SpecialCounters player={playerTemp} setPlayer={setPlayerTemp} /></div>
+                  <StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} />
+                </>
+              )}
             </div>
+            <div className="sticky top-[calc(72px+var(--aniq-sheet-head,140px))] flex flex-col gap-4">
+              {quick}
+              <div className="empty:hidden">{pinnedNotes}</div>
+              {canEdit && <RestButton player={playerTemp} setPlayer={setPlayerTemp} className="h-10 w-full bg-card" />}
+            </div>
+          </div>
+        ) : (
+          <div className="tw min-w-0">
+            <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} editing={!locked} onMaxChange={updateMaxStats} foldState />
+            {/* Efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
+            {effectsCard(true)}
+            <div className="mt-3">{quick}</div>
+            <div className="mt-3 empty:hidden">{pinnedNotes}</div>
             {canEdit && <div className="mt-3"><PlayerControls player={playerTemp} setPlayer={setPlayerTemp} foldKey="aniq.fold.controls" /></div>}
             {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
           </div>
-          <div className="hidden self-start min-[1440px]:sticky min-[1440px]:top-[calc(72px+var(--aniq-sheet-head,140px))] min-[1440px]:block">
-            {sideCollapsed ? (
-              // Coluna recolhida à direita: um trilho com atalhos que abrem a coluna de novo.
-              <nav aria-label="Coluna recolhida" className="flex flex-col items-center gap-1 rounded-2xl border bg-card py-2 shadow-sm">
-                <button type="button" onClick={() => setSide(false)} aria-label="Abrir a coluna" title="Abrir a coluna" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><ChevronsLeft className="size-4" /></button>
-                <span className="my-1 h-px w-6 bg-border" />
-                {effectsCount > 0 && (
-                  <button type="button" onClick={() => setSide(false)} aria-label={`Efeitos ativos: ${effectsCount}`} title="Efeitos ativos" className="relative grid size-9 place-items-center rounded-lg text-primary hover:bg-primary/10">
-                    <Sparkles className="size-4" />
-                    <span className="absolute -right-0.5 -top-0.5 grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold text-primary-foreground">{effectsCount}</span>
-                  </button>
-                )}
-                <button type="button" onClick={() => setSide(false)} aria-label="Ações rápidas" title="Ações rápidas" className={cn("grid size-9 place-items-center rounded-lg hover:bg-primary/10", myTurn ? "aq-pulse bg-primary text-primary-foreground" : "text-primary")}><Zap className="size-4" /></button>
-                {(playerTemp.notes || []).some((n) => n.pinned) && (
-                  <button type="button" onClick={() => setSide(false)} aria-label="Notas fixadas" title="Notas fixadas" className="grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"><Pin className="size-4" /></button>
-                )}
-              </nav>
-            ) : (
-              <>
-                <div className="mb-2 flex justify-end">
-                  <button type="button" onClick={() => setSide(true)} className="inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground hover:bg-muted hover:text-foreground" title="Recolher a coluna para a direita">
-                    Recolher <ChevronsRight className="size-3.5" />
-                  </button>
-                </div>
-                <div className="[&>*:first-child]:mt-0">{effectsCard(true)}</div>
-                <div className="mt-3">{quick}</div>
-                <div className="mt-3 empty:hidden">{pinnedNotes}</div>
-              </>
-            )}
-          </div>
-        </div>
+        )}
       </>
     );
     // Habilidades: resumo das classes (clicável), habilidades, Poder Zero e companheiro.
@@ -689,7 +661,7 @@ export default function PlayerEdit() {
     // Informações: a história do personagem.
     if (shownPlace === "info") return locked ? (
       <div className="tw flex flex-col gap-3">
-        <InfoProfileCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <InfoProfileCard physical={desk} player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoBondsCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoQuirkCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
@@ -725,7 +697,8 @@ export default function PlayerEdit() {
         locked={locked}
         onLock={() => setLocked((v) => !v)}
         canLock={canEdit}
-        header={hideStats || !playerTemp ? null : <CharacterMiniStatus points player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
+        desk={desk && !hideStats}
+        header={hideStats || !playerTemp ? null : desk ? <SheetVitals player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} /> : <CharacterMiniStatus points player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
       />
       <SimulationBar show={simulation} onReset={resetSimulation} onExit={() => changeSimulation(false)} />

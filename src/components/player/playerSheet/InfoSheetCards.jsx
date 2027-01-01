@@ -1,3 +1,4 @@
+import { physicalParts } from "../../../libs/playerInfo";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle } from "lucide-react";
@@ -29,12 +30,15 @@ function Empty({ children }) {
  * A descrição livre do personagem. Identidade, tema, origem, idade, altura e peso
  * já aparecem no topo da ficha (CharacterOverview), então não se repetem aqui.
  */
-export function InfoProfileCard({ player, isEditMode, onEdit }) {
+/** `physical`: mostra idade, altura e peso (na Principal do PC eles não aparecem). */
+export function InfoProfileCard({ player, isEditMode, onEdit, physical = false }) {
+  const body = physical ? physicalParts(player.info || {}) : [];
   const info = player.info || {};
   const text = info.description?.trim();
-  if (!text && player.sheetPrefs?.hideEmpty) return null;
+  if (!text && !body.length && player.sheetPrefs?.hideEmpty) return null;
   return (
     <SectionCard icon={Fingerprint} title="Descrição" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
+      {body.length > 0 && <p className="m-0 mb-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">{body.map((x) => <span key={x}>{x}</span>)}</p>}
       {text ? <Markdown className="text-foreground/90">{info.description}</Markdown> : <Empty>Sem descrição.</Empty>}
     </SectionCard>
   );

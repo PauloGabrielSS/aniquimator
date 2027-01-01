@@ -179,7 +179,7 @@ export const PLACES = [
   { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: NotebookPen },
 ];
 
-export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES }) {
+export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES, desk = false }) {
   // Altura do cabeçalho fixo: as ações rápidas grudam logo abaixo dele.
   const headRef = useRef(null);
   const luxo = useLuxo();
@@ -213,8 +213,8 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
     <div className={cn("tw sticky z-[1000] mb-4", IS_EMBED ? "top-1" : "top-[60px]")}>
       <div ref={headRef} data-luxo="nav" className={cn("rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md", luxo && "dark")}>
         {/* Cabeçalho fixo: retrato e PV/PM/PI em todas as abas. */}
-        <div className="flex items-center gap-2 px-2 pt-2">
-          <div className="min-w-0 flex-1 [&>*]:!mb-0">{header}</div>
+        <div className={desk ? "flex items-center gap-2 pr-3" : "flex items-center gap-2 px-2 pt-2"}>
+          <div className={cn("min-w-0 flex-1", desk ? "self-stretch" : "[&>*]:!mb-0")}>{header}</div>
           {canLock && (
             <button type="button" onClick={onLock} aria-pressed={!locked} title={locked ? "Abrir para editar" : "Fechar a edição"}
               className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium", locked ? "text-muted-foreground hover:text-foreground" : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
@@ -224,7 +224,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
           )}
           {menu && <div className="flex shrink-0">{menu}</div>}
         </div>
-        <nav role="tablist" aria-label="Abas da ficha" className="hidden items-stretch border-t mt-2 px-1 md:flex">
+        <nav role="tablist" aria-label="Abas da ficha" className={cn("hidden items-stretch border-t px-1 md:flex", !desk && "mt-2")}>
           {places.map((o) => tab(o, false))}
         </nav>
         {!locked && (

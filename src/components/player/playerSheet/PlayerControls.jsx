@@ -49,6 +49,25 @@ function Step({ value, onClick, label }) {
   );
 }
 
+/** Descansar: vai direto, com Desfazer no aviso (só mexe nesta ficha). */
+export function RestButton({ player, setPlayer, ...rest }) {
+  const go = () => {
+    const before = player;
+    setPlayer((p) => applyMoment(p, "rest"));
+    toast("Descansou: PV e PM cheios, condições curadas e cena encerrada.", "success", 8000, { action: { label: "Desfazer", run: () => setPlayer((p) => undoMoment(p, before)) } });
+  };
+  return (
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="outline" onClick={go} {...rest}>
+          <BedDouble /> Descansar
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>Recupera todos os PV e PM e cura todas as condições (PI não voltam). Também encerra a cena e libera as habilidades de uma vez por descanso.</TooltipContent>
+    </Tooltip>
+  );
+}
+
 /** Painel de controles da ficha de batalha. */
 /** `bare`: sem a borda do card, para entrar dentro do topo da ficha (Combate no celular). */
 export default function PlayerControls({ player, setPlayer, bare = false, foldKey }) {
@@ -92,13 +111,6 @@ export default function PlayerControls({ player, setPlayer, bare = false, foldKe
       },
     }));
 
-  // Vai direto, com Desfazer no aviso (o descanso só mexe nesta ficha).
-  const rest = () => {
-    const before = player;
-    setPlayer((p) => applyMoment(p, "rest"));
-    toast("Descansou: PV e PM cheios, condições curadas e cena encerrada.", "success", 8000, { action: { label: "Desfazer", run: () => setPlayer((p) => undoMoment(p, before)) } });
-  };
-
 
   const changeZenit = (sign) => {
     const amount = parseInt(zenit, 10);
@@ -115,7 +127,7 @@ export default function PlayerControls({ player, setPlayer, bare = false, foldKe
     <section data-slot="player-controls" className={bare ? "tw border-t bg-card text-card-foreground" : "tw overflow-hidden rounded-2xl border bg-card text-card-foreground"}>
       <header className={cn("flex flex-wrap items-center justify-between gap-3 bg-primary/15 px-4 py-3 sm:px-5", open && "border-b border-primary/20")}>
         <div role={foldKey ? "button" : undefined} tabIndex={foldKey ? 0 : undefined} aria-expanded={foldKey ? open : undefined} onClick={foldKey ? toggleOpen : undefined} onKeyDown={foldKey ? (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggleOpen()) : undefined} className={cn("flex items-center gap-2.5", foldKey && "flex-1 cursor-pointer select-none rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring")}>
-          <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
+          <span className="grid size-8 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
             <Swords className="size-4" />
           </span>
           <div>
@@ -124,14 +136,7 @@ export default function PlayerControls({ player, setPlayer, bare = false, foldKe
           </div>
           {foldKey && <ChevronDown className={cn("ml-auto size-4 shrink-0 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />}
         </div>
-        <Tooltip>
-          <TooltipTrigger asChild>
-            <Button variant="outline" size="sm" onClick={rest}>
-              <BedDouble /> Descansar
-            </Button>
-          </TooltipTrigger>
-          <TooltipContent>Recupera todos os PV e PM e cura todas as condições (PI não voltam). Também encerra a cena e libera as habilidades de uma vez por descanso.</TooltipContent>
-        </Tooltip>
+        <RestButton player={player} setPlayer={setPlayer} size="sm" />
       </header>
 
       {open && <div className="divide-y">

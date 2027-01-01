@@ -89,7 +89,8 @@ function PotionPrep({ potion, player, setPlayer, active, cond, setCond, onUse, o
 }
 
 /** Botões das três poções: abrem o preparo na ilha antes de gastar os PI. */
-export default function PotionShop({ player, setPlayer, only }) {
+/** `row`: desenha cada poção numa linha (Ações rápidas), em vez do frasco. Recebe (poção, usar, faltam). */
+export default function PotionShop({ player, setPlayer, only, row }) {
   const [open, setOpen] = useState(null);
   const [cond, setCond] = useState(null);
   const ip = player.stats?.ip?.current || 0;
@@ -112,11 +113,13 @@ export default function PotionShop({ player, setPlayer, only }) {
 
   return (
     <>
+      {row ? POTIONS.map((p) => row(p, () => show(p.id), Math.max(0, p.cost - ip))) : (
       <div className="flex items-center gap-2">
         {POTIONS.filter((p) => !only || only.includes(p.id)).map((p) => (
           <PotionButton key={p.id} potion={p} disabled={ip < p.cost} onClick={() => show(p.id)} />
         ))}
       </div>
+      )}
 
       {potion && <PotionPrep key={potion.id} potion={potion} player={player} setPlayer={setPlayer} active={active} cond={cond} setCond={setCond} onUse={buy} onClose={() => setOpen(null)} />}
     </>

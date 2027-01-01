@@ -15,6 +15,7 @@ import { weaponIcon } from "@/libs/weaponIcons";
 import { useAttackRoll } from "./EquipmentPanel";
 import { CastPanel } from "./PlayerSpells";
 import { useAttributeTest } from "./CharacterOverview";
+import PotionShop, { PotionIcon } from "./PotionShop";
 
 /** Testes que dá para fixar: os pares mais usados em Fabula Ultima. */
 const TESTS = [
@@ -37,9 +38,10 @@ function allSpells(player) {
 /**
  * Ações rápidas da aba Principal (visual em abas): armas equipadas e o que a pessoa
  * fixou com a estrela (feitiços, itens e testes). Sem nada fixado, mostra os quatro
- * primeiros feitiços, com os ofensivos antes.
+ * primeiros feitiços, com os ofensivos antes. `desk` (Principal no PC): linhas sem caixa,
+ * sempre aberto e com as poções, que ali não têm os Controles.
  */
-export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false }) {
+export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false, desk = false }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const d = useMemo(() => derivePlayer(player), [player]);
@@ -47,13 +49,14 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
   const test = useAttributeTest(player, setPlayer, isEditMode, d);
   const [casting, setCasting] = useState(null);
   const [picking, setPicking] = useState(false);
-  const [open, setOpen] = useState(() => {
+  const [unfolded, setOpen] = useState(() => {
     try {
       return localStorage.getItem("aniq.quickActions") !== "closed";
     } catch {
       return true;
     }
   });
+  const open = desk || unfolded;
   const toggle = () =>
     setOpen((v) => {
       try {
@@ -90,20 +93,23 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
 
   // Todas as linhas na mesma grade: ícone, nome, custo e botão com a mesma largura.
   const luxo = useLuxo();
-  const row = "grid grid-cols-[1rem_minmax(0,1fr)_auto_6.25rem] items-center gap-2 rounded-lg border px-2.5 py-1.5";
+  const row = desk ? "grid min-h-12 grid-cols-[1.125rem_minmax(0,1fr)_auto_6.25rem] items-center gap-2.5 border-t py-1.5" : "grid grid-cols-[1rem_minmax(0,1fr)_auto_6.25rem] items-center gap-2 rounded-lg border px-2.5 py-1.5";
+  const named = cn("text-sm font-medium", desk ? "line-clamp-2 break-words leading-snug" : "truncate"); // no PC o nome quebra em vez de cortar
+  const Block = desk ? React.Fragment : Group;
+  const block = (title) => (desk ? {} : { title });
   const action = "w-full justify-center";
   const count = eq.weapons.length + shownSpells.length + shownItems.length + shownTests.length;
   const can = isEditMode && !!setPlayer;
 
   return (
-    <section data-luxo="panel" className={cn("tw overflow-hidden rounded-2xl border border-primary/30 bg-card transition-shadow", highlight && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
-      <div data-luxo="head" className={cn("flex items-center bg-primary/10", open && "border-b border-primary/20", luxo && "dark")}>
-        <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2.5 text-left hover:bg-primary/15">
+    <section data-luxo="panel" className={cn("tw overflow-hidden rounded-2xl border bg-card transition-shadow", !desk && "border-primary/30", highlight && "ring-2 ring-primary ring-offset-2 ring-offset-background")}>
+      <div data-luxo="head" className={cn("flex items-center", !desk && "bg-primary/10", !desk && open && "border-b border-primary/20", luxo && "dark")}>
+        {desk ? <h2 className="m-0 flex-1 px-4 pt-3 pb-2 text-base font-semibold">Ações rápidas</h2> : <button type="button" onClick={toggle} aria-expanded={open} className="flex min-w-0 flex-1 items-center gap-2 px-4 py-2.5 text-left hover:bg-primary/15">
           <Zap className="size-4 text-primary" />
           <h2 className="m-0 flex-1 text-sm font-semibold">Ações rápidas</h2>
           {!open && <span className="text-xs tabular-nums text-muted-foreground">{count}</span>}
           <ChevronDown className={cn("size-4 text-muted-foreground transition-transform duration-200", open && "rotate-180")} />
-        </button>
+        </button>}
         {can && open && (
           <button type="button" onClick={() => setPicking(true)} aria-label="Escolher as ações rápidas" title="Escolher as ações rápidas" className="mr-2 grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-primary/15 hover:text-foreground">
             <Settings2 className="size-4" />
@@ -113,31 +119,31 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
       <AnimatePresence initial={false}>
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="overflow-hidden">
-            <div className="flex flex-col gap-3 p-3">
-              <Group title="Armas equipadas">
-                {eq.weapons.length === 0 && <p className="m-0 text-sm text-muted-foreground">Nenhuma arma equipada.</p>}
+            <div className={desk ? "px-4 pb-2" : "flex flex-col gap-3 p-3"}>
+              <Block {...block("Armas equipadas")}>
+                {eq.weapons.length === 0 && <p className={cn("m-0 text-sm text-muted-foreground", desk && "border-t py-3")}>Nenhuma arma equipada.</p>}
                 {eq.weapons.map((w, i) => {
                   const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
                   return (
                     <div key={`${w.name}-${i}`} data-luxo="row" className={row}>
                       <Icon className="size-4 text-primary" />
-                      <span className="truncate text-sm font-medium" title={t(w.name)}>{t(w.name)}</span>
+                      <span className={named} title={t(w.name)}>{t(w.name)}</span>
                       <span />
                       {can ? <Button size="sm" className={action} onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}><Dices /> Rolar</Button> : <span />}
                     </div>
                   );
                 })}
-              </Group>
+              </Block>
               {shownSpells.length > 0 && (
-                <Group title="Feitiços">
+                <Block {...block("Feitiços")}>
                   {shownSpells.map((s) => {
                     const cost = spellMp(s, player).mp;
                     const short = cost > mpNow;
                     return (
-                      <div key={s._key} data-luxo="row" className="overflow-hidden rounded-lg border">
+                      <div key={s._key} data-luxo="row" className={desk ? "border-t" : "overflow-hidden rounded-lg border"}>
                         <div className={cn(row, "rounded-none border-0", luxo && "grid-cols-[2.25rem_minmax(0,1fr)_auto_6.25rem]")}>
                           {luxo ? <SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-7 rounded-lg" glyph="size-4" /> : <Sparkles className={cn("size-4", s.isOffensive ? "text-rose-600" : "text-sky-600")} />}
-                          <span className="truncate text-sm font-medium" title={t(s.name || s.spellName)}>{t(s.name || s.spellName)}</span>
+                          <span className={named} title={t(s.name || s.spellName)}>{t(s.name || s.spellName)}</span>
                           <span className="text-right text-xs tabular-nums text-muted-foreground">{cost} PM</span>
                           {can ? (
                             <Button size="sm" className={cn(action, short && "text-amber-700 dark:text-amber-300")} variant={casting === s._key ? "secondary" : "outline"} onClick={() => setCasting(casting === s._key ? null : s._key)} title={short ? `Faltam ${cost - mpNow} PM` : undefined}>
@@ -149,36 +155,46 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                       </div>
                     );
                   })}
-                </Group>
+                </Block>
               )}
               {shownItems.length > 0 && (
-                <Group title="Itens">
+                <Block {...block("Itens")}>
                   {shownItems.map((it, i) => {
                     const qty = Number(it.quantity ?? 1);
                     return (
                       <div key={`${it.name}-${i}`} data-luxo="row" className={row}>
                         <FlaskConical className="size-4 text-emerald-600" />
-                        <span className="truncate text-sm font-medium" title={it.name}>{it.name}</span>
+                        <span className={named} title={it.name}>{it.name}</span>
                         <span className="text-right text-xs tabular-nums text-muted-foreground">×{qty}</span>
                         {can ? <Button size="sm" variant="outline" className={action} disabled={qty <= 0} onClick={() => consumeItem(it)}>Usar</Button> : <span />}
                       </div>
                     );
                   })}
-                </Group>
+                </Block>
               )}
               {shownTests.length > 0 && (
-                <Group title="Testes">
+                <Block {...block("Testes")}>
                   {shownTests.map((x) => (
                     <div key={testKey(x)} data-luxo="row" className={row}>
                       <Dices className="size-4 text-primary" />
-                      <span className="truncate text-sm font-medium">{x[0] === x[1] ? `${x[0]} dobrado` : x.join(" + ")}</span>
+                      <span className={named}>{x[0] === x[1] ? `${x[0]} dobrado` : x.join(" + ")}</span>
                       <span className="text-right text-xs tabular-nums text-muted-foreground">d{test.sizes[x[0]]}+d{test.sizes[x[1]]}</span>
                       {can ? <Button size="sm" variant="outline" className={action} onClick={() => test.setSelection(x)}>Testar</Button> : <span />}
                     </div>
                   ))}
-                </Group>
+                </Block>
               )}
-              {onMore && <Button variant="ghost" size="sm" className="self-start" onClick={onMore}>Ver todos os feitiços</Button>}
+              {desk && can && (
+                <PotionShop player={player} setPlayer={setPlayer} row={(p, use, short) => (
+                  <div key={p.id} data-luxo="row" className={row}>
+                    <PotionIcon color={p.color} className="size-5" />
+                    <span className={named} title={p.effect}>{p.name}</span>
+                    <span className="text-right text-xs tabular-nums text-muted-foreground">{p.cost} PI</span>
+                    <Button size="sm" variant="outline" className={action} disabled={short > 0} onClick={use}>{short ? `Faltam ${short}` : "Usar"}</Button>
+                  </div>
+                )} />
+              )}
+              {onMore && !desk && <Button variant="ghost" size="sm" className="self-start" onClick={onMore}>Ver todos os feitiços</Button>}
             </div>
           </motion.div>
         )}

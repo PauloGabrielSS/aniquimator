@@ -277,7 +277,7 @@ export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.
 export const counterColor = (key) => counterLook(key)?.color || "var(--brand)";
 
 /** Emblema da moldura no canto do retrato grande da ficha. */
-function frameEmblem(frame) {
+export function frameEmblem(frame) {
   const fr = frameOf(frame);
   const E = fr && emblemIcon(fr.emblem);
   if (!E) return null;
@@ -423,27 +423,37 @@ export function selfStatusItems(list) {
   });
 }
 
+export const crisisStatusItem = () => ({ key: "crisis", icon: STATUS_ICON.crisis, label: "Em crise", cls: "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } });
+/** Condições marcadas (itens de `CONDITIONS`). */
+export const conditionStatusItems = (active) =>
+  active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40", raw: { type: "condition", data: c } }));
+/** Atributos aumentados ou diminuídos à mão ou por efeito. */
+export const boostStatusItems = (statuses) =>
+  activeBoosts(statuses).map((b) => ({
+    key: b.key,
+    icon: b.up ? STATUS_ICON.up : STATUS_ICON.down,
+    label: b.name,
+    raw: { type: "boost", data: b },
+    hint: b.up ? "Dado do atributo maior (máx. d12)." : "Dado do atributo menor (mín. d6).",
+    cls: b.up
+      ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
+      : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/40",
+  }));
+/** Efeitos que vieram da mesa. */
+export const groupStatusItems = (effects) =>
+  effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } }));
+
 /** `inline`: sem o título "Status", para caber na linha dos selos do topo (Combate enxuto). */
 export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid, inline = false, hideEmpty = false, row = false }) {
   const [openKey, setOpenKey] = useState(null);
-  const boosts = activeBoosts(statuses);
   const arcanum = arcanumStatusItem(player);
   const items = [
-    ...(crisis ? [{ key: "crisis", icon: STATUS_ICON.crisis, label: "Em crise", cls: "bg-red-500/15 text-red-700 dark:text-red-400 border-red-500/40", raw: { type: "crisis" } }] : []),
-    ...active.map((c) => ({ key: c.key, icon: CONDITION_ICON[c.key], label: c.name, hint: c.effect, cls: "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/40", raw: { type: "condition", data: c } })),
-    ...boosts.map((b) => ({
-      key: b.key,
-      icon: b.up ? STATUS_ICON.up : STATUS_ICON.down,
-      label: b.name,
-      raw: { type: "boost", data: b },
-      hint: b.up ? "Dado do atributo maior (máx. d12)." : "Dado do atributo menor (mín. d6).",
-      cls: b.up
-        ? "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/40"
-        : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/40",
-    })),
+    ...(crisis ? [crisisStatusItem()] : []),
+    ...conditionStatusItems(active),
+    ...boostStatusItems(statuses),
     ...(arcanum ? [arcanum] : []),
     ...selfItems,
-    ...effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } })),
+    ...groupStatusItems(effects),
     ...affinities,
   ];
   // Na faixa do visual em abas, sem nada ativo o Status some (não deixa espaço em branco).
@@ -508,7 +518,16 @@ export function Hint({ children, title, lines, side = "top", className }) {
   );
 }
 
-function Tile({ label, value, sub, icon: Icon, tone, className, badge, ref, ...rest }) {
+/** `inline`: numa linha só (ícone, nome e valor), para as defesas da Principal no PC. */
+function Tile({ label, value, sub, icon: Icon, tone, className, badge, inline = false, ref, ...rest }) {
+  if (inline)
+    return (
+      <div ref={ref} tabIndex={0} {...rest} className={cn("flex cursor-help items-center gap-2 rounded-lg px-2 py-1 outline-none transition-[background-color,scale] hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
+        {Icon && <Icon className="size-4 text-muted-foreground" />}
+        <span className="text-sm">{label}</span>
+        <b className={cn("text-lg leading-none tabular-nums", tone)}>{value}</b>
+      </div>
+    );
   return (
     <div
       ref={ref}
@@ -655,6 +674,185 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
   return { selection, toggleAttr, sizes, ui, doRoll, setSelection };
 }
 
+/** Cantos ornamentados da edição de luxo. */
+export const LuxoCorners = () => [["left-1.5 top-1.5", ""], ["right-1.5 top-1.5", "scaleX(-1)"], ["bottom-1.5 left-1.5", "scaleY(-1)"], ["bottom-1.5 right-1.5", "scale(-1)"]].map(([at, transform]) => (
+        <span key={at} aria-hidden="true" data-luxo="canto" className={at} style={{ transform }} />
+      ));
+
+/** As seis condições, para marcar e desmarcar. */
+export function ConditionGrid({ player, setPlayer, isEditMode, d, className }) {
+  const statuses = player.statuses || {};
+  const immunities = player.immunities || {};
+  const toggle = (key) => {
+    if (!isEditMode || immunities[key]) return;
+    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: !p.statuses?.[key] } }));
+  };
+
+  return (
+        <div className={cn("grid gap-2", className)}>
+          {CONDITIONS.map((c) => {
+            const Icon = CONDITION_ICON[c.key];
+            const on = !!statuses[c.key];
+            const immune = !!immunities[c.key];
+            const affected = c.attrs.map((s) => {
+              const a = d.attrs[s];
+              return `${a.name}: d${a.base} → d${a.current}`;
+            });
+            return (
+              <Hint
+                key={c.key}
+                title={`${c.name}${immune ? " (imune)" : on ? " — ativa" : ""}`}
+                lines={[c.effect, ...(on ? affected : []), immune ? "Você é imune a esta condição." : isEditMode ? (on ? "Clique para remover." : "Clique para aplicar.") : "", isEditMode ? (immune ? "Segure (ou Shift + clique) para voltar ao normal." : "Segure (ou Shift + clique) para ficar imune.") : ""]}
+              >
+                <ConditionButton
+                  editable={isEditMode}
+                  immune={immune}
+                  onToggle={() => toggle(c.key)}
+                  onImmune={() => toggleImmunity(setPlayer, c.key)}
+                  aria-pressed={on}
+                  className={cn(
+                    "relative flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,scale] active:scale-[0.97]",
+                    on
+                      ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    immune && "opacity-60",
+                    !isEditMode && "cursor-default"
+                  )}
+                >
+                  <motion.span
+                    animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
+                    transition={{ duration: 0.245 }}
+                    className="flex"
+                  >
+                    {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}
+                  </motion.span>
+                  {/* Nome inteiro em cima e os atributos afetados embaixo: nada de "Abal…" nas colunas estreitas. */}
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="break-words font-medium">{c.name}</span>
+                    {!immune && <span className={cn("text-[0.625rem] font-semibold tracking-wide", on ? "text-rose-600/80 dark:text-rose-300/80" : "text-muted-foreground/70")}>{c.attrs.join(" · ")}</span>}
+                  </span>
+                  {on && (
+                    <span className="relative hidden size-2 shrink-0 sm:flex">
+                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
+                      <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
+                    </span>
+                  )}
+                  {immune && <span className="text-[0.625rem] font-semibold uppercase">Imune</span>}
+                </ConditionButton>
+              </Hint>
+            );
+          })}
+        </div>
+  );
+}
+
+/** As nove afinidades de dano; clicar escolhe. */
+export function AffinityGrid({ player, setPlayer, isEditMode, effects, className }) {
+  const breakdown = affinityBreakdown(player, effects);
+  const setAffinity = (type, value) =>
+    setPlayer((p) => {
+      const affinities = { ...(p.affinities || {}) };
+      if (value) affinities[type] = value;
+      else delete affinities[type];
+      return { ...p, affinities };
+    });
+  return (
+        <div className={cn("grid gap-1.5", className)}>
+          {typeList.map((type) => {
+            const current = player.affinities?.[type] || "";
+            const found = breakdown[type];
+            const aff = AFFINITY[found?.v];
+            const gained = !!found?.sources.some((x) => x.from !== "Ficha");
+            const tile = (
+              <button
+                type="button"
+                aria-disabled={!isEditMode || !!player.locks?.affinities}
+                className={cn(
+                  "relative flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+                  isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
+                  aff ? aff.tone : "text-muted-foreground"
+                )}
+              >
+                <span className="flex scale-90">
+                  <TypeIcon type={type} disabled={!aff} />
+                </span>
+                {aff ? aff.label : <span className="opacity-40">—</span>}
+                {gained && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-teal-500" />}
+              </button>
+            );
+            const hint = {
+              title: <TypeName type={type} />,
+              lines: [
+                aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro.",
+                found ? `Origem: ${originText(found.sources)}.` : "",
+                isEditMode ? (player.locks?.affinities ? "Travado em Estatísticas." : "Clique para mudar.") : "",
+              ],
+            };
+            if (!isEditMode || player.locks?.affinities) {
+              return (
+                <Hint key={type} {...hint}>
+                  {tile}
+                </Hint>
+              );
+            }
+            return (
+              <DropdownMenu key={type}>
+                <Hint {...hint}>
+                  <DropdownMenuTrigger asChild>{tile}</DropdownMenuTrigger>
+                </Hint>
+                <DropdownMenuContent align="center" className="tw w-56">
+                  <DropdownMenuLabel className="flex items-center gap-1.5">
+                    <span className="flex scale-90">
+                      <TypeIcon type={type} />
+                    </span>
+                    <TypeName type={type} />
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuRadioGroup value={current} onValueChange={(v) => setAffinity(type, v)}>
+                    <DropdownMenuRadioItem value="">
+                      <span className="w-6 text-xs font-bold text-muted-foreground">—</span>
+                      <span>Normal</span>
+                    </DropdownMenuRadioItem>
+                    {Object.entries(AFFINITY).map(([key, a]) => (
+                      <DropdownMenuRadioItem key={key} value={key}>
+                        <span className={cn("w-6 rounded text-center text-xs font-bold", a.tone)}>{a.label}</span>
+                        <span className="flex flex-col leading-tight">
+                          {a.name}
+                          <span className="text-[0.6875rem] text-muted-foreground">{a.effect}</span>
+                        </span>
+                      </DropdownMenuRadioItem>
+                    ))}
+                  </DropdownMenuRadioGroup>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            );
+          })}
+        </div>
+  );
+}
+
+/** Trocar o retrato. */
+export function PhotoDialog({ open, onOpenChange, player, setPlayer }) {
+  return (
+      <Dialog open={open} onOpenChange={onOpenChange}>
+        <DialogContent className="tw sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>Imagem de {player.name || "personagem"}</DialogTitle>
+            <DialogDescription>Envie um arquivo (ele é reduzido e comprimido) ou use um link.</DialogDescription>
+          </DialogHeader>
+          <ImagePicker
+            preset="portrait"
+            value={player.info?.imgurl || ""}
+            onChange={(url) => {
+              setPlayer((p) => ({ ...p, info: { ...p.info, imgurl: url } }));
+              onOpenChange(false);
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+  );
+}
+
 /**
  * Painel inicial da ficha: foto, identidade, atributos, defesas, barras de
  * PV/PM/PI animadas, pontos especiais, condições e afinidades.
@@ -665,29 +863,15 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
  */
 export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange, foldState = false }) {
   const luxo = useLuxo();
-  const breakdown = affinityBreakdown(player, effects);
   const { t } = useTranslate();
   const d = useMemo(() => derivePlayer(player), [player]);
 
   const [photoOpen, setPhotoOpen] = useState(false);
   const { selection, toggleAttr, sizes, ui: attrTest } = useAttributeTest(player, setPlayer, isEditMode, d);
 
-  const setAffinity = (type, value) =>
-    setPlayer((p) => {
-      const affinities = { ...(p.affinities || {}) };
-      if (value) affinities[type] = value;
-      else delete affinities[type];
-      return { ...p, affinities };
-    });
   const counters = playerCounters(player);
   const statuses = player.statuses || {};
-  const immunities = player.immunities || {};
   const active = CONDITIONS.filter((c) => statuses[c.key]);
-
-  const toggle = (key) => {
-    if (!isEditMode || immunities[key]) return;
-    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: !p.statuses?.[key] } }));
-  };
 
   const hp = player.stats?.hp || { current: 0, max: 0 };
   const mp = player.stats?.mp || { current: 0, max: 0 };
@@ -734,9 +918,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       data-slot="character-overview"
       className={cn("tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground", luxo && "dark")}
     >
-      {luxo && [["left-1.5 top-1.5", ""], ["right-1.5 top-1.5", "scaleX(-1)"], ["bottom-1.5 left-1.5", "scaleY(-1)"], ["bottom-1.5 right-1.5", "scale(-1)"]].map(([at, transform]) => (
-        <span key={at} aria-hidden="true" data-luxo="canto" className={at} style={{ transform }} />
-      ))}
+      {luxo && <LuxoCorners />}
       {info.banner && (
         // Capa da ficha (Informações > Capa da ficha): uma faixa que some no card.
         <div aria-hidden="true" className="relative h-24 overflow-hidden sm:h-32">
@@ -990,60 +1172,7 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         </div>
         {/* Grade regular: 3 por linha (2 no celular estreito, 6 em tela larga), sem uma sobrando sozinha.
             Os quatro de um atributo vêm antes dos dois que pegam dois atributos. */}
-        <div className="grid grid-cols-2 gap-2 min-[480px]:grid-cols-3 2xl:grid-cols-6">
-          {CONDITIONS.map((c) => {
-            const Icon = CONDITION_ICON[c.key];
-            const on = !!statuses[c.key];
-            const immune = !!immunities[c.key];
-            const affected = c.attrs.map((s) => {
-              const a = d.attrs[s];
-              return `${a.name}: d${a.base} → d${a.current}`;
-            });
-            return (
-              <Hint
-                key={c.key}
-                title={`${c.name}${immune ? " (imune)" : on ? " — ativa" : ""}`}
-                lines={[c.effect, ...(on ? affected : []), immune ? "Você é imune a esta condição." : isEditMode ? (on ? "Clique para remover." : "Clique para aplicar.") : "", isEditMode ? (immune ? "Segure (ou Shift + clique) para voltar ao normal." : "Segure (ou Shift + clique) para ficar imune.") : ""]}
-              >
-                <ConditionButton
-                  editable={isEditMode}
-                  immune={immune}
-                  onToggle={() => toggle(c.key)}
-                  onImmune={() => toggleImmunity(setPlayer, c.key)}
-                  aria-pressed={on}
-                  className={cn(
-                    "relative flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition-[color,background-color,border-color,scale] active:scale-[0.97]",
-                    on
-                      ? "border-rose-500/50 bg-rose-500/10 text-rose-700 dark:text-rose-300"
-                      : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                    immune && "opacity-60",
-                    !isEditMode && "cursor-default"
-                  )}
-                >
-                  <motion.span
-                    animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }}
-                    transition={{ duration: 0.245 }}
-                    className="flex"
-                  >
-                    {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={Icon} cond={c.key} on={on} className="size-4" />}
-                  </motion.span>
-                  {/* Nome inteiro em cima e os atributos afetados embaixo: nada de "Abal…" nas colunas estreitas. */}
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="break-words font-medium">{c.name}</span>
-                    {!immune && <span className={cn("text-[0.625rem] font-semibold tracking-wide", on ? "text-rose-600/80 dark:text-rose-300/80" : "text-muted-foreground/70")}>{c.attrs.join(" · ")}</span>}
-                  </span>
-                  {on && (
-                    <span className="relative hidden size-2 shrink-0 sm:flex">
-                      <span className="absolute inline-flex size-full animate-ping rounded-full bg-rose-500 opacity-60" />
-                      <span className="relative inline-flex size-2 rounded-full bg-rose-500" />
-                    </span>
-                  )}
-                  {immune && <span className="text-[0.625rem] font-semibold uppercase">Imune</span>}
-                </ConditionButton>
-              </Hint>
-            );
-          })}
-        </div>
+        <ConditionGrid player={player} setPlayer={setPlayer} isEditMode={isEditMode} d={d} className="grid-cols-2 min-[480px]:grid-cols-3 2xl:grid-cols-6" />
 
         <BoostControls statuses={statuses} isEditMode={isEditMode} setPlayer={setPlayer} />
       </div>
@@ -1051,97 +1180,12 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
       {/* ---------- Afinidades ---------- */}
       <div className="border-t px-4 py-3 sm:px-5">
         <h3 data-luxo="title" className="mb-2 text-sm font-semibold">Afinidades</h3>
-        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-9">
-          {typeList.map((type) => {
-            const current = player.affinities?.[type] || "";
-            const found = breakdown[type];
-            const aff = AFFINITY[found?.v];
-            const gained = !!found?.sources.some((x) => x.from !== "Ficha");
-            const tile = (
-              <button
-                type="button"
-                aria-disabled={!isEditMode || !!player.locks?.affinities}
-                className={cn(
-                  "relative flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
-                  isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
-                  aff ? aff.tone : "text-muted-foreground"
-                )}
-              >
-                <span className="flex scale-90">
-                  <TypeIcon type={type} disabled={!aff} />
-                </span>
-                {aff ? aff.label : <span className="opacity-40">—</span>}
-                {gained && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-teal-500" />}
-              </button>
-            );
-            const hint = {
-              title: <TypeName type={type} />,
-              lines: [
-                aff ? `${aff.name}: ${aff.effect}.` : "Normal: sofre o dano inteiro.",
-                found ? `Origem: ${originText(found.sources)}.` : "",
-                isEditMode ? (player.locks?.affinities ? "Travado em Estatísticas." : "Clique para mudar.") : "",
-              ],
-            };
-            if (!isEditMode || player.locks?.affinities) {
-              return (
-                <Hint key={type} {...hint}>
-                  {tile}
-                </Hint>
-              );
-            }
-            return (
-              <DropdownMenu key={type}>
-                <Hint {...hint}>
-                  <DropdownMenuTrigger asChild>{tile}</DropdownMenuTrigger>
-                </Hint>
-                <DropdownMenuContent align="center" className="tw w-56">
-                  <DropdownMenuLabel className="flex items-center gap-1.5">
-                    <span className="flex scale-90">
-                      <TypeIcon type={type} />
-                    </span>
-                    <TypeName type={type} />
-                  </DropdownMenuLabel>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuRadioGroup value={current} onValueChange={(v) => setAffinity(type, v)}>
-                    <DropdownMenuRadioItem value="">
-                      <span className="w-6 text-xs font-bold text-muted-foreground">—</span>
-                      <span>Normal</span>
-                    </DropdownMenuRadioItem>
-                    {Object.entries(AFFINITY).map(([key, a]) => (
-                      <DropdownMenuRadioItem key={key} value={key}>
-                        <span className={cn("w-6 rounded text-center text-xs font-bold", a.tone)}>{a.label}</span>
-                        <span className="flex flex-col leading-tight">
-                          {a.name}
-                          <span className="text-[0.6875rem] text-muted-foreground">{a.effect}</span>
-                        </span>
-                      </DropdownMenuRadioItem>
-                    ))}
-                  </DropdownMenuRadioGroup>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            );
-          })}
-        </div>
+        <AffinityGrid player={player} setPlayer={setPlayer} isEditMode={isEditMode} effects={effects} className="grid-cols-3 sm:grid-cols-9" />
       </div>
       </>
       )}
 
-      <Dialog open={photoOpen} onOpenChange={setPhotoOpen}>
-        <DialogContent className="tw sm:max-w-lg">
-          <DialogHeader>
-            <DialogTitle>Imagem de {player.name || "personagem"}</DialogTitle>
-            <DialogDescription>Envie um arquivo (ele é reduzido e comprimido) ou use um link.</DialogDescription>
-          </DialogHeader>
-          <ImagePicker
-            preset="portrait"
-            value={info.imgurl || ""}
-            onChange={(url) => {
-              setPlayer((p) => ({ ...p, info: { ...p.info, imgurl: url } }));
-              setPhotoOpen(false);
-            }}
-          />
-        </DialogContent>
-      </Dialog>
+      <PhotoDialog open={photoOpen} onOpenChange={setPhotoOpen} player={player} setPlayer={setPlayer} />
 
       {attrTest}
     </section>
@@ -1211,7 +1255,8 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
   );
 }
 
-export function AttrTiles({ d, selection = [], onToggle, onStep }) {
+/** `band`: os quatro numa faixa só, com o nome inteiro; o dado de origem fica na dica. */
+export function AttrTiles({ d, selection = [], onToggle, onStep, band = false }) {
   return ATTRS.map((a) => {
     const at = d.attrs[a.short];
     if (onStep) {
@@ -1256,10 +1301,11 @@ export function AttrTiles({ d, selection = [], onToggle, onStep }) {
           }}
           className={cn(
             "relative cursor-pointer select-none active:scale-[0.97]",
+            band && "rounded-none border-0 border-r bg-transparent py-2.5 first:rounded-l-xl last:rounded-r-xl last:border-r-0 [&>span:nth-last-child(1)]:text-2xl",
             count > 0 && "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent"
           )}
           badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
-          label={a.short}
+          label={band ? a.name : a.short}
           value={
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
               d{at.current}
@@ -1270,7 +1316,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep }) {
               ) : null}
             </motion.span>
           }
-          sub={changed ? <span className="line-through">d{at.base}</span> : null}
+          sub={changed && !band ? <span className="line-through">d{at.base}</span> : null}
           tone={at.current < at.base ? "text-rose-700 dark:text-rose-400" : at.current > at.base ? "text-emerald-700 dark:text-emerald-400" : ""}
         />
       </Hint>
@@ -1279,7 +1325,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep }) {
 }
 
 /** Iniciativa clicável: rola DES + AST + bônus de iniciativa (Livro Básico, conflitos). */
-function InitiativeTile({ d, sizes, player }) {
+function InitiativeTile({ d, sizes, player, band }) {
   const [open, setOpen] = useState(false);
   const [res, setRes] = useState(null);
   const mod = d.init.value || 0;
@@ -1307,7 +1353,8 @@ function InitiativeTile({ d, sizes, player }) {
       <Hint title={`Iniciativa: ${mod > 0 ? "+" : ""}${mod} · clique para rolar`} lines={d.init.parts}>
         <PopoverTrigger asChild>
           <Tile
-            label="INIC"
+            inline={band}
+            label={band ? "Iniciativa" : "INIC"}
             icon={Zap}
             value={(mod > 0 ? "+" : "") + mod}
             role="button"
@@ -1353,21 +1400,21 @@ function InitiativeTile({ d, sizes, player }) {
   );
 }
 
-export function DefenseTiles({ d, sizes, player }) {
+export function DefenseTiles({ d, sizes, player, band = false }) {
   return (
     <>
       <DefenseCard kind="def" value={d.def.value} parts={d.def.parts}>{(btn) => (
       <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile label="DEF" icon={Shield} value={d.def.value} {...btn} />
+        <Tile inline={band} label={band ? "Defesa" : "DEF"} icon={Shield} value={d.def.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       <DefenseCard kind="mdef" value={d.mdef.value} parts={d.mdef.parts}>{(btn) => (
       <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile label="DEF M." icon={Sparkles} value={d.mdef.value} {...btn} />
+        <Tile inline={band} label={band ? "Defesa Mágica" : "DEF M."} icon={Sparkles} value={d.mdef.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       {sizes && player ? (
-        <InitiativeTile d={d} sizes={sizes} player={player} />
+        <InitiativeTile d={d} sizes={sizes} player={player} band={band} />
       ) : (
         <Hint title={`Iniciativa: ${d.init.value > 0 ? "+" : ""}${d.init.value}`} lines={d.init.parts}>
           <Tile label="INIC" icon={Zap} value={(d.init.value > 0 ? "+" : "") + d.init.value} />

@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { toastUndo } from "@/lib/undoRemove";
 import { Info, Minus, Plus, RotateCcw, Sparkles, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
@@ -29,7 +30,8 @@ import { classResources, clampCounter, playerCounters } from "../../../libs/clas
  * Pontos especiais (Comércio, Túmulo, Alma…) no painel de controles.
  * Os da ficha aparecem sozinhos; outros podem ser adicionados à mão.
  */
-export default function SpecialCounters({ player, setPlayer, isEditMode = true }) {
+/** `stacked`: um por linha, para o balão da barra do alto. */
+export default function SpecialCounters({ player, setPlayer, isEditMode = true, stacked = false }) {
   const counters = playerCounters(player);
   const [customOpen, setCustomOpen] = useState(false);
   const [customName, setCustomName] = useState("");
@@ -130,7 +132,7 @@ export default function SpecialCounters({ player, setPlayer, isEditMode = true }
         </p>
       )}
 
-      <div className="grid gap-2 md:grid-cols-2">
+      <div className={cn("grid gap-2", !stacked && "md:grid-cols-2")}>
         {counters.map((c) => {
           const CIcon = counterIcon(player, c.key);
           const color = counterColor(c.key);

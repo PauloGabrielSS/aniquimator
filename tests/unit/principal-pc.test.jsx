@@ -1,0 +1,95 @@
+// @vitest-environment happy-dom
+import React, { act, useState } from "react";
+import { createRoot } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
+import { expect, it, vi } from "vitest";
+import { TooltipProvider } from "../../src/components/ui/tooltip";
+import { newPlayer } from "../../src/libs/newPlayer";
+
+vi.mock("@local-db/groups", async (real) => ({ ...(await real()), useGroups: () => ({ groups: [], loaded: true }) }));
+const { default: SheetHome } = await import("../../src/components/player/playerSheet/SheetHome");
+const { default: SheetVitals } = await import("../../src/components/player/playerSheet/SheetVitals");
+const { default: QuickActions } = await import("../../src/components/player/playerSheet/QuickActions");
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+Element.prototype.animate = () => ({ finished: Promise.resolve(), cancel() {}, finish() {}, addEventListener() {} });
+let now;
+function Sheet({ start, can = true, editing = false }) {
+  const [p, setP] = useState(start);
+  now = p;
+  const set = can ? setP : undefined;
+  return (
+    <>
+      <SheetVitals player={p} setPlayer={set} />
+      <SheetHome player={p} setPlayer={set} isEditMode={can} editing={editing} />
+      <QuickActions desk player={p} setPlayer={set} isEditMode={can} />
+    </>
+  );
+}
+const put = async (props) => {
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  await act(async () => root.render(<TooltipProvider><MemoryRouter><Sheet {...props} /></MemoryRouter></TooltipProvider>));
+  return { box, close: () => act(async () => (root.unmount(), box.remove())) };
+};
+const hero = () => {
+  const p = newPlayer({ uid: "u", name: "Kaito" });
+  return { ...p, id: "c", name: "Kaito", lvl: 30, statuses: { slow: true }, affinities: { fire: "im" }, info: { ...p.info, identity: "Espadachim", theme: "Vingança", origin: "Altária", fabulapoints: 3, zenit: 500, exp: 7 }, stats: { hp: { current: 40, max: 95 }, mp: { current: 60, max: 80 }, ip: { current: 4, max: 6 } } };
+};
+const by = (root, label) => root.querySelector(`[aria-label="${label}"]`);
+const click = (b) => act(async () => b.click());
+const text = (root, t) => [...root.querySelectorAll("button")].find((b) => b.textContent.trim() === t);
+
+it("a barra do alto é o único lugar dos números e ajusta PV, Fabula e zênites no balão", async () => {
+  const { box, close } = await put({ start: hero() });
+  const vitals = by(box, "Estado do personagem");
+  expect(vitals.textContent).toContain("40/ 95");
+  expect(box.querySelector('[data-slot="character-overview"]').textContent).not.toMatch(/Zênites|\/ 95|Fabula/);
+  await click(by(box, "Pontos de Vida: 40 de 95. Ajustar"));
+  await click(by(document, "Tirar 10 PV"));
+  expect(now.stats.hp.current).toBe(30);
+  await click(text(by(document, "Ajustar Pontos de Vida"), "Cheio"));
+  expect(now.stats.hp.current).toBe(95);
+  await click(by(box, "3 Pontos de Fabula. Ajustar"));
+  await click(by(document, "Somar 1 Ponto de Fabula"));
+  expect(now.info.fabulapoints).toBe(4);
+  await click(by(box, "500 zênites. Ganhar ou gastar"));
+  const input = by(document, "Valor em zênites");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(input, "120");
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click(text(by(document, "Ganhar ou gastar zênites"), "Gastar"));
+  expect(now.info.zenit).toBe(380);
+  await close();
+});
+
+it("o Estado mostra só o que vale, tira no × e põe pelo Adicionar", async () => {
+  const { box, close } = await put({ start: hero() });
+  const state = () => by(box, "Estado");
+  expect(state().textContent).toContain("Lento");
+  expect(state().textContent).toMatch(/Imun/);
+  expect(state().textContent).not.toContain("Atordoado");
+  await click(by(box, "Tirar Lento"));
+  expect(now.statuses.slow).toBe(false);
+  expect(state().textContent).not.toContain("Condições");
+  await click(text(box, "Adicionar"));
+  const add = by(document, "Mudar o estado");
+  await click([...add.querySelectorAll("button")].find((b) => b.textContent.includes("Atordoado")));
+  expect(now.statuses.dazed).toBe(true);
+  await click(by(add, "Aumentar VIG"));
+  expect(now.statuses.migUp).toBe(1);
+  expect(state().textContent).toContain("VIG");
+  await close();
+});
+
+it("as poções ficam nas Ações rápidas, e quem só vê a ficha não tem botões de ajuste", async () => {
+  const a = await put({ start: hero() });
+  for (const p of ["Elixir", "Remédio", "Tônico"]) expect(a.box.textContent).toContain(p);
+  await a.close();
+  const b = await put({ start: hero(), can: false });
+  expect(by(b.box, "Estado do personagem").querySelector("button")).toBeNull();
+  expect(text(b.box, "Adicionar")).toBeUndefined();
+  expect(by(b.box, "Tirar Lento")).toBeNull();
+  await b.close();
+});

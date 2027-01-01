@@ -510,11 +510,12 @@ function GambleCard({ spell, action, footer, size }) {
   const [open, setOpen] = useState(false);
   return (
     <article className="tw relative isolate mb-2 rounded-xl border border-l-[3px] border-l-purple-500 bg-background/40 px-3 py-2.5">
-      <div className="flex items-center gap-3">
+      {/* No celular, custo e botões descem para a linha de baixo. */}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="grid size-10 shrink-0 place-items-center rounded-lg bg-purple-500/15 text-purple-600 dark:text-purple-300">
           <Dices className="size-5" />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0 flex-1 basis-[calc(100%-3.5rem)] sm:basis-0">
           <div className="truncate font-bold">{spell.spellName || spell.name || "Aposta"}</div>
           <div className="flex flex-wrap gap-1 text-[0.6875rem] text-muted-foreground">
             <span className="rounded-md bg-purple-500/12 px-1.5 py-0.5 font-semibold text-purple-700 dark:text-purple-300">Aposta</span>
@@ -526,6 +527,7 @@ function GambleCard({ spell, action, footer, size }) {
             <span className="rounded-md bg-muted/70 px-1.5 py-0.5">{(spell.targets || []).length} resultados</span>
           </div>
         </div>
+        <div className="ml-auto flex items-center gap-3">
         <span className="flex shrink-0 flex-col items-center rounded-lg bg-sky-500/12 px-2.5 py-1 text-sky-700 dark:text-sky-300">
           <span className="text-lg font-bold leading-none tabular-nums">{spell.mp}<span className="text-xs">×D</span></span>
           <span className="text-[0.625rem] font-semibold uppercase">PM</span>
@@ -534,6 +536,7 @@ function GambleCard({ spell, action, footer, size }) {
         <button type="button" onClick={() => setOpen((v) => !v)} className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-muted" aria-label="Ver tabela">
           <ChevronDown className={cn("size-4 transition-transform", open && "rotate-180")} />
         </button>
+        </div>
       </div>
       {open && (
         <div className="mt-2 border-t border-dashed pt-2">
