@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Eye, EyeOff, ImagePlus, Map as MapIcon, MapPin, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { ImagePlus, Plus, Trash2 } from "lucide-react";
 import { HoldButton } from "@/components/ui/fx-buttons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,10 +11,12 @@ import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { PRESETS, compressImage } from "@/lib/compressImage";
 import { addMap, removeMap, setMap, useTable } from "@local-db/table";
-import { KIND, MapStage } from "./MapViewer";
+import { useMedia } from "@/hooks/useMedia";
+import { MapStage } from "./MapViewer";
+import PlaceCard from "./PlaceCard";
 
-// Locais da campanha: um cartão por lugar, com nome e descrição. O mapa só abre
-// quando a pessoa entra no local.
+// Locais da campanha: um cartão por lugar (PlaceCard), com um recorte do mapa. O mapa inteiro
+// só abre quando a pessoa entra no local.
 
 function PlaceForm({ gid, place, onClose, onDone }) {
   const [name, setName] = useState(place?.name || "");
@@ -77,39 +79,6 @@ function PlaceForm({ gid, place, onClose, onDone }) {
   );
 }
 
-const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-
-function PlaceCard({ place, master, onOpen, onEdit, onReveal }) {
-  const markers = place.markers || [];
-  const kinds = Object.keys(KIND).map((k) => [k, markers.filter((m) => m.kind === k).length]).filter(([, n]) => n);
-  return (
-    <article className={cn("flex min-w-0 flex-col gap-2 rounded-2xl border bg-card p-4", master && !place.revealed && "border-dashed")}>
-      <header className="flex items-start gap-2">
-        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-primary/12 text-primary"><MapPin className="size-5" /></span>
-        <h3 className="m-0 min-w-0 flex-1 self-center text-base font-semibold break-words">{place.name}</h3>
-        {master && (
-          <>
-            <Button size="icon-sm" variant="ghost" aria-label={place.revealed ? "Esconder dos jogadores" : "Revelar aos jogadores"} title={place.revealed ? "Revelado: clique para esconder" : "Escondido: clique para revelar"} onClick={onReveal}>{place.revealed ? <Eye /> : <EyeOff />}</Button>
-            <Button size="icon-sm" variant="ghost" aria-label={`Editar ${place.name}`} title="Editar" onClick={onEdit}><Pencil /></Button>
-          </>
-        )}
-      </header>
-      <p className={cn("m-0 line-clamp-4 flex-1 text-sm break-words whitespace-pre-line", !place.desc && "text-muted-foreground")}>{place.desc || "Sem descrição."}</p>
-      <div className="flex flex-wrap items-center gap-1.5 text-xs">
-        {place.party && <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 font-semibold text-white"><Users className="size-3" /> Grupo aqui</span>}
-        {kinds.map(([k, n]) => {
-          const { Icon, label, bg } = KIND[k];
-          return <span key={k} title={`${label}: ${n}`} className="inline-flex items-center gap-1 rounded-full border py-0.5 pr-2 pl-0.5"><span className={cn("grid size-4 place-items-center rounded-full text-white", bg)}><Icon className="size-2.5" /></span>{n}</span>;
-        })}
-        {markers.length > 0 && <span className="text-muted-foreground">{plural(markers.length, "marcador", "marcadores")}</span>}
-      </div>
-      <Button variant={place.image ? "default" : "outline"} onClick={onOpen}>
-        <MapIcon /> {place.image ? "Abrir mapa" : "Ver local"}
-      </Button>
-    </article>
-  );
-}
-
 export default function WorldMaps({ group, onOpenPage }) {
   const gid = group.id;
   const master = !!group.isOwner;
@@ -117,6 +86,7 @@ export default function WorldMaps({ group, onOpenPage }) {
   const places = t.maps || [];
   const pages = t.wiki || [];
   const [params, setParams] = useSearchParams();
+  const wide = useMedia("(min-width: 48rem)");
   const open = places.find((m) => m.id === params.get("mapa"));
   const [form, setForm] = useState(null); // {} novo, ou o local
   const show = (id) => {
@@ -139,8 +109,8 @@ export default function WorldMaps({ group, onOpenPage }) {
           {master && <Button onClick={() => setForm({})}><Plus /> Novo local</Button>}
         </div>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(17rem,100%),1fr))] gap-3">
-        {places.map((p) => <PlaceCard key={p.id} place={p} master={master} onOpen={() => show(p.id)} onEdit={() => setForm(p)} onReveal={() => reveal(p)} />)}
+      <div className={cn("grid", wide ? "grid-cols-[repeat(auto-fill,minmax(19rem,1fr))] gap-5" : "gap-4")}>
+        {places.map((p) => <PlaceCard key={p.id} place={p} master={master} wide={wide} onOpen={() => show(p.id)} onEdit={() => setForm(p)} onReveal={() => reveal(p)} />)}
       </div>
 
       {open && (

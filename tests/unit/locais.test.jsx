@@ -21,9 +21,9 @@ test("o local vira cartão e o mapa só abre ao entrar", () => {
   act(() => root.render(<MemoryRouter><WorldMaps group={{ id: "g", isOwner: true }} /></MemoryRouter>));
   expect(el.textContent).toContain("Porto Velho");
   expect(el.textContent).toContain("Cidade no mar.");
-  expect(el.textContent).toContain("Grupo aqui");
+  expect(el.textContent).toContain("O grupo está aqui");
   expect(document.querySelector('img[alt="Porto Velho"]')).toBeNull();
-  act(() => [...el.querySelectorAll("button")].find((b) => b.textContent.includes("Abrir mapa")).click());
+  act(() => el.querySelector('[aria-label="Abrir o mapa de Porto Velho"]').click());
   expect(document.querySelector('img[alt="Porto Velho"]')).not.toBeNull();
   expect(document.querySelector('[aria-label="Aproximar"]')).not.toBeNull();
 });
