@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { frameShadow } from "@/libs/charLook";
+import { ClassBadge } from "@/libs/classIcons";
 import { STATUS_ICON } from "@/libs/statusIcons";
 import { SPRING } from "@/lib/motion";
 import { useLuxo } from "@/lib/look";
@@ -38,6 +39,32 @@ function Level({ player, setPlayer, can }) {
         <motion.span className="block h-full rounded-full bg-amber-500" initial={false} animate={{ width: `${maxed ? 100 : Math.min(100, exp * 10)}%` }} transition={{ ...SPRING }} />
       </span>
     </ExpCard>
+  );
+}
+
+/**
+ * Classes embaixo do retrato, na largura dele. Até três, em linhas com o nome; de quatro em diante, só os
+ * emblemas, quatro por linha: as sete que cabem no nível 50 (quatro dominadas e três em andamento) ocupam duas linhas.
+ */
+function Classes({ player, onOpen }) {
+  const { t } = useTranslate();
+  const list = (player.classes || []).map((c, i) => ({ c, i, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 }));
+  if (!list.length) return null;
+  const rows = list.length <= 3;
+  return (
+    <ul aria-label="Classes" className={cn("m-0 mt-3 grid list-none p-0", rows ? "gap-0.5" : "grid-cols-4 justify-items-center gap-x-1 gap-y-2")}>
+      {list.map(({ c, i, name, lvl }) => (
+        <li key={`${c.name}-${i}`} className="min-w-0">
+          <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side={rows ? "left" : "top"}>
+            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className={cn("rounded-lg outline-none transition-[background-color,scale] focus-visible:ring-2 focus-visible:ring-ring enabled:active:scale-[0.97]", rows ? "flex h-8 w-full items-center gap-2 px-1 text-left enabled:hover:bg-muted" : "relative block")}>
+              <ClassBadge name={c.name} look={c.look} size={rows ? "sm" : "md"} mastered={lvl >= 10} className={rows ? "size-6 rounded-md" : undefined} />
+              {rows && <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>}
+              <span className={rows ? "shrink-0 text-xs font-semibold tabular-nums text-muted-foreground" : "absolute -bottom-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full border bg-card px-0.5 text-[0.625rem] font-bold leading-none tabular-nums"}>{lvl}</span>
+            </button>
+          </Hint>
+        </li>
+      ))}
+    </ul>
   );
 }
 
@@ -129,7 +156,7 @@ function State({ player, setPlayer, can, effects, uid, d }) {
   );
 }
 
-export default function SheetHome({ player, setPlayer, isEditMode, effects = [], uid, music = null, editing = false, onMaxChange }) {
+export default function SheetHome({ player, setPlayer, isEditMode, effects = [], uid, music = null, editing = false, onMaxChange, onOpenClass }) {
   const { t } = useTranslate();
   const luxo = useLuxo();
   const can = isEditMode && !!setPlayer;
@@ -176,6 +203,7 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
                 )}
               </AnimatePresence>
             </div>
+            <Classes player={player} onOpen={onOpenClass} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">

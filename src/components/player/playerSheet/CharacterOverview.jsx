@@ -1,7 +1,7 @@
 import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
-import { ChevronDown as Down, ChevronUp as Up, ShieldHalf, Shirt } from "lucide-react";
+import { ChevronDown as Down, ChevronUp as Up, Shirt } from "lucide-react";
 import { DieShape } from "@/components/DieShape";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
@@ -524,12 +524,13 @@ export function Hint({ children, title, lines, side = "top", className }) {
 function Tile({ label, value, sub, icon: Icon, tone, className, badge, aside, inline = false, ref, ...rest }) {
   if (inline)
     return (
-      <div ref={ref} tabIndex={0} {...rest} className={cn("flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
-        {Icon && <Icon className="size-6 shrink-0 text-primary" />}
+      <div ref={ref} tabIndex={0} {...rest} className={cn("relative flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
+        {Icon && <Icon className="size-6 shrink-0 fill-current text-primary" />}
         <span className="flex min-w-0 flex-col gap-1">
           <b className={cn("text-2xl leading-none tabular-nums", tone)}>{value}</b>
-          <span className="text-xs leading-tight text-muted-foreground">{label}</span>
+          <span className="whitespace-nowrap text-xs leading-tight text-muted-foreground">{label}</span>
         </span>
+        {/* No canto, fora do fluxo: o nome não quebra e os números ficam na mesma altura. */}
         {aside}
       </div>
     );
@@ -1310,7 +1311,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
             count > 0 && "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent"
           )}
           badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
-          label={band ? <>{a.name} <DieShape size={at.current} className="size-4 text-primary opacity-50" /></> : a.short}
+          label={band ? <>{a.name} <DieShape size={at.current} className="size-2.5 text-primary opacity-40" /></> : a.short}
           value={
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="relative inline-block">
               {/* O dado de antes fica ao lado, fora do fluxo: o cartão não cresce e o dado atual segue no centro. */}
@@ -1412,8 +1413,8 @@ function InitiativeTile({ d, sizes, player, band, aside }) {
 function DefenseAside({ gear = [], delta, natural }) {
   if (!gear.length && !delta) return null;
   return (
-    <span className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground/60">
-      {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-3.5" strokeWidth={1.75} /></span>)}
+    <span className="absolute right-3 top-3 flex items-center gap-1 text-muted-foreground/60">
+      {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-3.5 fill-current" /></span>)}
       {delta !== 0 && (
         // Só a seta: o número fica na dica, e as parcelas nos detalhes do cartão.
         <span role="img" aria-label={`${delta > 0 ? "Acima" : "Abaixo"} do natural: ${Math.abs(delta)}`} title={`${Math.abs(delta)} ${delta > 0 ? "acima" : "abaixo"} de ${natural}`} className={delta > 0 ? "text-emerald-700/80 dark:text-emerald-400/70" : "text-rose-700/80 dark:text-rose-400/70"}>
@@ -1428,7 +1429,7 @@ export function DefenseTiles({ d, sizes, player, band = false }) {
   // Só nos cartões do PC (`band`): armadura e escudos em uso, e a diferença para o dado do atributo sem nada.
   const worn = (list, Icon) => (band ? (player?.[list] || []).filter((x) => x?.isEquipped).map((x) => ({ Icon, name: x.name || "sem nome" })) : []);
   const armor = worn("armor", Shirt);
-  const gear = [...armor, ...worn("shields", ShieldHalf)];
+  const gear = [...armor, ...worn("shields", Shield)];
   const penalty = band ? (player?.armor || []).some((x) => x?.isEquipped && (Number(x.init) || Number(x.initModifier))) : false;
   const aside = (value, attr, name) => (band ? <DefenseAside gear={gear} delta={value - d.attrs[attr].base} natural={`${d.attrs[attr].base}, o dado de ${name}`} /> : null);
   return (

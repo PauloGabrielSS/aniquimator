@@ -123,3 +123,16 @@ it("as defesas mostram a armadura em uso e se o total está acima ou abaixo do n
   expect(by(home, "Abaixo do natural: 1")).toBeTruthy();
   await close();
 });
+
+it("embaixo do retrato cabem as sete classes do nível 50, só com o emblema e o nível", async () => {
+  const names = ["Arcanist", "Chimerist", "Darkblade", "Elementalist", "Entropist", "Fury", "Guardian"];
+  const classes = names.map((name, i) => ({ name, lvl: i < 4 ? 10 : 3, skills: [], spells: [] }));
+  const few = await put({ start: { ...hero(), classes: classes.slice(0, 2) }, can: false });
+  expect(by(few.box, "Classes").textContent).toMatch(/Arcanista?/);
+  await few.close();
+  const all = await put({ start: { ...hero(), lvl: 50, classes }, can: false });
+  const list = by(all.box, "Classes");
+  expect(list.children.length).toBe(7);
+  expect(list.textContent).toBe("10101010333");
+  await all.close();
+});

@@ -784,7 +784,7 @@ export default function PlayerEdit() {
             {notices}
             <div className={cn("tw grid items-start gap-4", mini ? "grid-cols-[minmax(0,1fr)_56px]" : "grid-cols-[minmax(0,1fr)_320px]")}>
               <div className="flex min-w-0 flex-col gap-4">
-                <SheetHome player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
+                <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
                 <SheetPlaces ref={placesRef} place={shownPlace} onPlace={goPlace} places={places} />
                 {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
                 <div ref={deskContent} className="min-h-[calc(100dvh-16rem)] min-w-0">
