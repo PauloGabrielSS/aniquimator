@@ -42,24 +42,23 @@ function Level({ player, setPlayer, can }) {
   );
 }
 
-/**
- * Classes embaixo do retrato, na largura dele. Até três, em linhas com o nome; de quatro em diante, só os
- * emblemas, quatro por linha: as sete que cabem no nível 50 (quatro dominadas e três em andamento) ocupam duas linhas.
- */
+// Tamanho do emblema pela quantidade de classes: as sete do nível 50 (quatro dominadas e três em andamento)
+// cabem numa linha só, na largura do retrato (11rem).
+const EMBLEM = { 5: "size-8", 6: "size-[1.625rem]", 7: "size-[1.375rem]" };
+
+/** Classes embaixo do retrato, numa linha só de emblemas; o nome e o nível ficam na dica, e clicar abre a classe. */
 function Classes({ player, onOpen }) {
   const { t } = useTranslate();
   const list = (player.classes || []).map((c, i) => ({ c, i, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 }));
   if (!list.length) return null;
-  const rows = list.length <= 3;
+  const n = list.length;
   return (
-    <ul aria-label="Classes" className={cn("m-0 mt-3 grid list-none p-0", rows ? "gap-0.5" : "grid-cols-4 justify-items-center gap-x-1 gap-y-2")}>
+    <ul aria-label="Classes" className={cn("m-0 mt-3 flex list-none p-0", n > 7 ? "flex-wrap gap-1" : n > 3 ? "justify-between" : "gap-2")}>
       {list.map(({ c, i, name, lvl }) => (
-        <li key={`${c.name}-${i}`} className="min-w-0">
-          <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side={rows ? "left" : "top"}>
-            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className={cn("rounded-lg outline-none transition-[background-color,scale] focus-visible:ring-2 focus-visible:ring-ring enabled:active:scale-[0.97]", rows ? "flex h-8 w-full items-center gap-2 px-1 text-left enabled:hover:bg-muted" : "flex flex-col items-center gap-0.5")}>
-              <ClassBadge name={c.name} look={c.look} size={rows ? "sm" : "md"} level={lvl} mastered={lvl >= 10} />
-              {rows && <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>}
-              <span className={rows ? "shrink-0 text-xs font-semibold tabular-nums text-muted-foreground" : cn("text-[0.6875rem] font-semibold leading-none tabular-nums", lvl >= 10 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lvl}</span>
+        <li key={`${c.name}-${i}`} className="flex">
+          <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side="bottom">
+            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className="rounded-full outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring enabled:hover:scale-110 enabled:active:scale-95">
+              <ClassBadge name={c.name} look={c.look} size="md" level={lvl} mastered={lvl >= 10} className={EMBLEM[Math.min(n, 7)]} />
             </button>
           </Hint>
         </li>

@@ -165,7 +165,6 @@ export function ClassBadge({ name: key, look, size = "md", mastered = false, lev
   const name = look?.icon || key;
   const color = look?.color || classColor(name);
   const dims = { xs: "size-4", sm: "size-7", md: "size-10", lg: "size-14" }[size];
-  const icon = { xs: "size-2.5", sm: "size-4", md: "size-[22px]", lg: "size-8" }[size];
   const lvl = Number(level);
   const steps = size !== "xs" && !mastered && Number.isFinite(lvl);
   return (
@@ -179,7 +178,7 @@ export function ClassBadge({ name: key, look, size = "md", mastered = false, lev
         {!mastered && !steps && <circle cx="32" cy="32" r="29" stroke="currentColor" />}
         {steps && RING.map((d, i) => <path key={i} d={d} stroke="currentColor" opacity={i < lvl ? 1 : 0.2} style={{ transition: "opacity 300ms ease" }} />)}
       </svg>
-      <ClassIcon name={name} iconClassName={cn("relative", icon)} />
+      <ClassIcon name={name} iconClassName="relative size-[57%]" />
     </span>
   );
 }
