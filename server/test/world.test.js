@@ -85,7 +85,16 @@ test("wiki e mapas: jogadores veem só o revelado", async () => {
   await call("mestre", "DELETE", `${T}/wiki/${a.id}`);
   const mestre = (await call("mestre", "GET", T)).table;
   assert.equal(mestre.maps[0].markers[0].pageId, null);
-  assert.equal((await call("mestre", "POST", `${T}/maps`, { name: "Sem imagem" })).status, 400);
+  // Local sem mapa vale; a descrição vai junto e o mapa pode entrar depois.
+  const s = await call("mestre", "POST", `${T}/maps`, { name: "Sem imagem", desc: "Um porto." });
+  assert.equal(s.status, 200);
+  const porto = async () => (await call("mestre", "GET", T)).table.maps.find((x) => x.id === s.id);
+  assert.deepEqual([(await porto()).image, (await porto()).desc], [null, "Um porto."]);
+  await call("mestre", "PATCH", `${T}/maps/${s.id}`, { image: PNG });
+  assert.match((await porto()).image, /\/api\/img\/tablepic\//);
+  await call("mestre", "PATCH", `${T}/maps/${s.id}`, { image: null });
+  assert.equal((await porto()).image, null);
+  assert.equal((await call("mestre", "PATCH", `${T}/maps/${s.id}`, { desc: "x".repeat(1001) })).status, 400);
   close();
 });
 

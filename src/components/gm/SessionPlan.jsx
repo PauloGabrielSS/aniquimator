@@ -197,8 +197,7 @@ function SceneHandouts({ scene, group, table, editing, set }) {
   );
 }
 
-function Scene({ scene, index, count, open, now, onOpen, set, onMove, onRemove, onFinish, onNow, ctx }) {
-  const [editing, setEditing] = useState(() => !scene.notes && !scene.npcs?.length);
+function Scene({ scene, index, count, open, now, editing, onOpen, set, onMove, onRemove, onFinish, onNow, ctx }) {
   const bits = [scene.npcs?.length && `${scene.npcs.reduce((t, x) => t + (x.n || 1), 0)} NPC${scene.npcs.reduce((t, x) => t + (x.n || 1), 0) > 1 ? "s" : ""}`, scene.encounterId && ctx.encounters.some((e) => e.id === scene.encounterId) && "combate", scene.clocks?.length && `${scene.clocks.length} relógio${scene.clocks.length > 1 ? "s" : ""}`, scene.handouts?.length && "para mostrar", scene.treasure && "tesouro"].filter(Boolean);
   const props = { scene, editing, set, ...ctx };
   return (
@@ -215,16 +214,16 @@ function Scene({ scene, index, count, open, now, onOpen, set, onMove, onRemove, 
       </div>
       {open && (
         <div className="flex flex-col gap-5 border-t px-3.5 py-4">
-          <div className="-mb-1 flex flex-wrap items-center gap-1.5">
-            <Button size="sm" variant={editing ? "default" : "outline"} aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? <><Check /> Pronto</> : <><Pencil /> Editar cena</>}</Button>
-            {editing && (
-              <>
-                <Button size="icon-sm" variant="ghost" disabled={!index} aria-label="Subir a cena" title="Subir a cena" onClick={() => onMove(-1)}><ArrowUp /></Button>
-                <Button size="icon-sm" variant="ghost" disabled={index === count - 1} aria-label="Descer a cena" title="Descer a cena" onClick={() => onMove(1)}><ArrowDown /></Button>
-                <Button size="icon-sm" variant="ghost" disabled={count === 1} aria-label="Excluir a cena" title="Excluir a cena" className="hover:text-destructive" onClick={onRemove}><Trash2 /></Button>
-              </>
-            )}
-          </div>
+          {editing && (
+            <div className="-mb-1 flex flex-wrap items-center gap-1.5">
+              <Button size="icon-sm" variant="ghost" disabled={!index} aria-label="Subir a cena" title="Subir a cena" onClick={() => onMove(-1)}><ArrowUp /></Button>
+              <Button size="icon-sm" variant="ghost" disabled={index === count - 1} aria-label="Descer a cena" title="Descer a cena" onClick={() => onMove(1)}><ArrowDown /></Button>
+              <Button size="icon-sm" variant="ghost" disabled={count === 1} aria-label="Excluir a cena" title="Excluir a cena" className="hover:text-destructive" onClick={onRemove}><Trash2 /></Button>
+            </div>
+          )}
+          {!editing && !scene.notes && !scene.npcs?.length && !scene.encounterId && !scene.clocks?.length && !scene.handouts?.length && !scene.treasure && (
+            <p className="m-0 text-sm text-muted-foreground">Cena vazia. Use “Editar roteiro” para preencher.</p>
+          )}
           <div className={cn("grid grid-cols-1 gap-5", (editing || scene.notes) && "lg:grid-cols-2 lg:gap-8")}>
           {editing ? (
             <div className="flex flex-col gap-3">
@@ -267,8 +266,9 @@ function Scene({ scene, index, count, open, now, onOpen, set, onMove, onRemove, 
 }
 
 /** Um roteiro aberto: as cenas em ordem, com a atual em destaque. */
-function Session({ s, gm, npcs, encounters, groups, fixedGroup, onClose }) {
+function Session({ s, gm, npcs, encounters, groups, fixedGroup, startEditing, onClose }) {
   const { pathname } = useLocation();
+  const [editing, setEditing] = useState(startEditing); // roteiro abre para ler
   const scenes = scenesOf(s);
   const now = currentScene(s);
   const [openId, setOpenId] = useState(now?.id);
@@ -306,18 +306,27 @@ function Session({ s, gm, npcs, encounters, groups, fixedGroup, onClose }) {
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-end gap-3 rounded-2xl border bg-card p-3">
-        <label className="block min-w-52 flex-1 space-y-1 text-sm font-medium">Nome do roteiro
-          <Lazy value={s.name} maxLength={80} onSave={(name) => name.trim() && update({ name: name.trim() })} />
-        </label>
-        {!fixedGroup && GROUPS_AVAILABLE && (
-          <label className="block w-full space-y-1 text-sm font-medium sm:w-56">Mesa
-            <NativeSelect value={s.groupId || ""} onChange={(groupId) => update({ groupId })}>
-              <option value="">Nenhum</option>
-              {groups.filter((g) => g.isOwner).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
-            </NativeSelect>
-          </label>
+        {editing ? (
+          <>
+            <label className="block min-w-52 flex-1 space-y-1 text-sm font-medium">Nome do roteiro
+              <Lazy value={s.name} maxLength={80} onSave={(name) => name.trim() && update({ name: name.trim() })} />
+            </label>
+            {!fixedGroup && GROUPS_AVAILABLE && (
+              <label className="block w-full space-y-1 text-sm font-medium sm:w-56">Mesa
+                <NativeSelect value={s.groupId || ""} onChange={(groupId) => update({ groupId })}>
+                  <option value="">Nenhum</option>
+                  {groups.filter((g) => g.isOwner).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </NativeSelect>
+              </label>
+            )}
+          </>
+        ) : (
+          <div className="min-w-52 flex-1">
+            <h3 className="m-0 text-lg font-semibold break-words">{s.name}</h3>
+            <span className="text-sm text-muted-foreground">{[!fixedGroup && group?.name, `${done} de ${scenes.length} cenas feitas`].filter(Boolean).join(" · ")}</span>
+          </div>
         )}
-        <span className="flex h-9 items-center text-sm text-muted-foreground">{done} de {scenes.length} cenas feitas</span>
+        <Button variant={editing ? "default" : "outline"} aria-pressed={editing} onClick={() => setEditing(!editing)}>{editing ? <><Check /> Pronto</> : <><Pencil /> Editar roteiro</>}</Button>
         {onClose && <Button variant="ghost" onClick={onClose}>Ver todos</Button>}
       </div>
       <ol className="m-0 flex flex-col gap-2 p-0">
@@ -329,6 +338,7 @@ function Session({ s, gm, npcs, encounters, groups, fixedGroup, onClose }) {
             count={scenes.length}
             open={openId === x.id}
             now={now?.id === x.id}
+            editing={editing}
             onOpen={() => setOpenId(openId === x.id ? null : x.id)}
             set={(patch) => setScene(x.id, patch)}
             onMove={(by) => move(i, by)}
@@ -339,7 +349,7 @@ function Session({ s, gm, npcs, encounters, groups, fixedGroup, onClose }) {
           />
         ))}
       </ol>
-      {scenes.length < MAX_SCENES && <Button variant="outline" className="self-start" onClick={add}><Plus /> Cena</Button>}
+      {editing && scenes.length < MAX_SCENES && <Button variant="outline" className="self-start" onClick={add}><Plus /> Cena</Button>}
     </div>
   );
 }
@@ -358,14 +368,26 @@ export default function SessionPlan({ groupId }) {
   const list = gm.docs.filter((d) => d.kind === "session" && (!groupId || d.groupId === groupId)).sort((a, b) => b.createdAt - a.createdAt);
   const [openId, setOpenId] = useState(null);
   const [name, setName] = useState("");
+  const [fresh, setFresh] = useState(null); // recém-criado: já abre editando
   const open = list.find((s) => s.id === openId);
   const create = async (e) => {
-    e.preventDefault();
+    e?.preventDefault();
     const ref = await gm.add(newSession(name.trim() || `Sessão ${list.length + 1}`, groupId || ""));
     setName("");
-    if (ref?.id) setOpenId(ref.id);
+    if (ref?.id) (setFresh(ref.id), setOpenId(ref.id));
   };
-  if (open) return <Session key={open.id} s={open} gm={gm} npcs={npcs} encounters={encounters} groups={groups || []} fixedGroup={!!groupId} onClose={() => setOpenId(null)} />;
+  if (open)
+    return (
+      <div className="flex flex-col gap-2">
+        <nav aria-label="Roteiros" className="flex flex-wrap items-center gap-1.5">
+          {list.map((s) => (
+            <button key={s.id} type="button" aria-current={s.id === open.id} onClick={() => (setFresh(null), setOpenId(s.id))} className={cn("max-w-56 truncate rounded-full border px-3 py-1 text-sm", s.id === open.id ? "border-primary bg-primary/12 font-semibold text-primary" : "hover:bg-muted")}>{s.name}</button>
+          ))}
+          <Button size="sm" variant="ghost" onClick={create}><Plus /> Novo roteiro</Button>
+        </nav>
+        <Session key={open.id} s={open} gm={gm} npcs={npcs} encounters={encounters} groups={groups || []} fixedGroup={!!groupId} startEditing={fresh === open.id} onClose={() => setOpenId(null)} />
+      </div>
+    );
   return (
     <div className="flex flex-col gap-3">
       <form onSubmit={create} className="flex flex-wrap gap-2">
@@ -381,7 +403,7 @@ export default function SessionPlan({ groupId }) {
             const g = (groups || []).find((x) => x.id === s.groupId);
             return (
               <li key={s.id} className="flex list-none items-center gap-1 rounded-2xl border bg-card p-2">
-                <button type="button" onClick={() => setOpenId(s.id)} className="min-w-0 flex-1 rounded-xl px-2 py-1.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
+                <button type="button" onClick={() => (setFresh(null), setOpenId(s.id))} className="min-w-0 flex-1 rounded-xl px-2 py-1.5 text-left outline-none hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring">
                   <span className="block break-words text-sm font-semibold">{s.name}</span>
                   <span className="block text-xs text-muted-foreground">{[!groupId && g?.name, done === scenes.length ? "Concluído" : `${done} de ${scenes.length} cenas`, done < scenes.length && now?.title && `agora: ${now.title}`].filter(Boolean).join(" · ")}</span>
                 </button>

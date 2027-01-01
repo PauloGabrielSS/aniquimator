@@ -9,7 +9,7 @@ export const SECTIONS = [
   { id: "grupo", label: "Membros e ajustes", tabs: ["membros", "info", "ajustes"] },
 ] as const;
 
-export const TAB_LABEL: Record<string, string> = { roteiro: "Roteiro", combates: "Combates", npcs: "NPCs", lojas: "Lojas", bau: "Baú", wiki: "Wiki", mapas: "Mapas", lacos: "Laços", classes: "Classes", diario: "Diário", membros: "Membros", info: "Informações", ajustes: "Ajustes" };
+export const TAB_LABEL: Record<string, string> = { roteiro: "Roteiro", combates: "Combates", npcs: "NPCs", lojas: "Lojas", bau: "Baú", wiki: "Wiki", mapas: "Locais", lacos: "Laços", classes: "Classes", diario: "Diário", membros: "Membros", info: "Informações", ajustes: "Ajustes" };
 
 /** Aba pedida no endereço. O antigo Painel do mestre virou a própria Mesa: links e abas guardadas continuam valendo. */
 export const askedTab = (aba: string | null) => (!aba || aba === "painel" ? "mesa" : aba);

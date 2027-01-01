@@ -1659,7 +1659,7 @@ export function createApp({ store, groups, chat, offers, history, journal, class
         const wiki = what === "wiki";
         let ok;
         if (method === "POST" && !item) ok = await step(wiki ? tables.addPage(gid, body, image) : tables.addMap(gid, body, image));
-        else if (method === "PATCH" && item) ok = await step(wiki ? tables.setPage(gid, item, body, image) : tables.setMap(gid, item, body));
+        else if (method === "PATCH" && item) ok = await step(wiki ? tables.setPage(gid, item, body, image) : tables.setMap(gid, item, body, image));
         else if (method === "DELETE" && item) ok = await step(wiki ? tables.removePage(gid, item) : tables.removeMap(gid, item));
         else throw httpError(404, "Rota não encontrada.");
         if (!ok) throw httpError(404, "Isso não existe mais. A lista foi atualizada.");

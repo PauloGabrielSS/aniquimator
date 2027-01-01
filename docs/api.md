@@ -125,7 +125,7 @@ Todas exigem ser membro do grupo; "mestre" indica as que exigem ser o dono.
 | GET, POST, DELETE | `/api/groups/:id/watch` | mestre | Link de espectador: `{ token }` |
 | GET | `/s/:token` · `/w/:token` | sem login | Página HTML só com a prévia do link (Open Graph: título, descrição e retrato da ficha pública, ou nome da mesa do link de espectador) e redirecionamento para `#/ficha/:token` ou `#/assistir/:token` no site (`ALLOWED_ORIGIN`). Os links que o site copia usam estes endereços |
 | GET | `/api/public/watch/:token` | sem login | `{ name, chars, battle, table: { clocks, handouts }, v }` como um jogador vê, sem ocultos, pedidos nem golpes; `?v=` devolve `{ same }`. Responde da memória; o resumo da mesa é lido de novo só quando algum grupo muda (ou a cada 5 min) |
-| POST, PATCH, DELETE | `/api/groups/:id/table/wiki[/:id]` · `/maps[/:id]` | mestre | Páginas e mapas. `image` (data URL) junto; em página, `null` tira a imagem. Em mapa, `markers` é a lista inteira. POST devolve `{ id, table }` |
+| POST, PATCH, DELETE | `/api/groups/:id/table/wiki[/:id]` · `/maps[/:id]` | mestre | Páginas e locais. `image` (data URL) junto, e `null` tira a imagem. Em local, `markers` é a lista inteira. POST devolve `{ id, table }` |
 | POST, PATCH, DELETE · POST, PATCH, DELETE · PUT · POST, DELETE | `/api/groups/:id/table/shops[/:id]` · `/goods[/:id]` · `/next` · `/call` | mestre | Lojas, mercadorias (`shopId` ao criar), próxima sessão e teste pedido |
 | POST | `/api/groups/:id/table/buy` · `/rsvp` · `/roll` | membro | Compra (só com ficha sua no grupo), presença e rolagem do teste pedido |
 | GET | `/api/groups/:id/rewards?since=` | mestre | Recompensas entregues, para o resumo da sessão |

@@ -6,7 +6,7 @@
 
 import { createHash, randomBytes } from "node:crypto";
 
-export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80, text: 4000, shops: 12, goods: 40, goodBytes: 6000, sales: 40, note: 300, chestItems: 100, chestLog: 60, pages: 150, pageText: 8000, maps: 12, markers: 80, label: 60 };
+export const TABLE_LIMITS = { clocks: 12, clockName: 40, handouts: 30, title: 80, text: 4000, shops: 12, goods: 40, goodBytes: 6000, sales: 40, note: 300, chestItems: 100, chestLog: 60, pages: 150, pageText: 8000, maps: 30, markers: 80, label: 60, placeDesc: 1000, markerNote: 300 };
 export const PAGE_KINDS = ["place", "faction", "person", "item", "other"];
 export const MARKER_KINDS = ["place", "danger", "treasure", "person", "other"];
 const CALL_MS = 30 * 60 * 1000; // pedido de teste esquecido aberto some sozinho
@@ -100,11 +100,13 @@ export function cleanPage(body, was = {}) {
 }
 
 const pos = (v) => Math.round(Math.max(0, Math.min(1, Number(v) || 0)) * 10000) / 10000;
-/** Mapa: nome, se os jogadores veem, onde está o grupo e os marcadores (lista inteira). */
+/** Local: nome, descrição, se os jogadores veem, onde está o grupo e os marcadores (lista inteira). */
 export function cleanMap(body, was = {}) {
   const b = body && typeof body === "object" ? body : {};
   const name = line(b.name ?? was.name, TABLE_LIMITS.title);
-  if (!name) throw new Error("Dê um nome ao mapa.");
+  if (!name) throw new Error("Dê um nome ao local.");
+  const desc = String(b.desc ?? was.desc ?? "").replace(/\r\n/g, "\n").trim();
+  if (desc.length > TABLE_LIMITS.placeDesc) throw new Error(`A descrição pode ter até ${TABLE_LIMITS.placeDesc} caracteres.`);
   const party = b.party === null ? null : b.party && typeof b.party === "object" ? { x: pos(b.party.x), y: pos(b.party.y) } : was.party || null;
   const raw = Array.isArray(b.markers) ? b.markers : was.markers || [];
   if (raw.length > TABLE_LIMITS.markers) throw new Error(`Cabem até ${TABLE_LIMITS.markers} marcadores num mapa.`);
@@ -115,9 +117,10 @@ export function cleanMap(body, was = {}) {
     label: line(m?.label, TABLE_LIMITS.label) || "Marcador",
     kind: MARKER_KINDS.includes(m?.kind) ? m.kind : "place",
     pageId: typeof m?.pageId === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(m.pageId) ? m.pageId : null,
+    note: String(m?.note ?? "").trim().slice(0, TABLE_LIMITS.markerNote),
     revealed: m?.revealed === true,
   }));
-  return { name, revealed: typeof b.revealed === "boolean" ? b.revealed : !!was.revealed, party, markers };
+  return { name, desc, revealed: typeof b.revealed === "boolean" ? b.revealed : !!was.revealed, party, markers };
 }
 
 /** Item que vai para o baú: do inventário de uma ficha ou criado pelo mestre. */
@@ -685,19 +688,24 @@ export function createTables(pool, now = Date.now) {
       inOrder(gid, async () => {
         await load();
         const { maps } = of(gid);
-        if (!image) throw new Error("Escolha a imagem do mapa.");
-        if (maps.length >= TABLE_LIMITS.maps) throw new Error(`Cabem até ${TABLE_LIMITS.maps} mapas. Exclua algum.`);
-        const m = { id: newId("a"), ...cleanMap(body), pic: await savePic(gid, image), at: now() };
+        if (maps.length >= TABLE_LIMITS.maps) throw new Error(`Cabem até ${TABLE_LIMITS.maps} locais. Exclua algum.`);
+        const m = { id: newId("a"), ...cleanMap(body), pic: image ? await savePic(gid, image) : null, at: now() };
         await saveWorld(gid, { maps: [...maps, m] });
         return m.id;
       }),
-    setMap: (gid, id, body) =>
+    setMap: (gid, id, body, image) =>
       inOrder(gid, async () => {
         await load();
         const { maps } = of(gid);
         const was = maps.find((m) => m.id === id);
         if (!was) return false;
-        await saveWorld(gid, { maps: maps.map((m) => (m === was ? { ...was, ...cleanMap(body, was) } : m)) });
+        const clean = cleanMap(body, was); // confere antes de mexer na imagem
+        let pic = was.pic || null;
+        if (image !== undefined) {
+          await dropPic(gid, pic);
+          pic = image ? await savePic(gid, image) : null;
+        }
+        await saveWorld(gid, { maps: maps.map((m) => (m === was ? { ...was, ...clean, pic } : m)) });
         return true;
       }),
     removeMap: (gid, id) =>
