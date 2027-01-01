@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Flame, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { SPRING } from "@/lib/motion";
 import { SYMBOLS, symbolMeta } from "../../../libs/symbolSigils";
 import SymbolSigil from "./SymbolSigil";
+import SymbolCircle, { LearnedSymbols } from "./SymbolCircle";
 import { SymbolDescription, SymbolTitle, symbolChoiceLabel } from "./SpellSymbolistSymbolsModal";
 import SpendToggle from "../../shell/SpendToggle";
 import AllyPicker, { useGroupAllies, applyToAllies } from "../playerSheet/AllyPicker";
@@ -83,13 +84,17 @@ function ActiveStrip({ active, limit, everyone, leaving = [], onDestroy, classNa
   );
 }
 
-function CreatePanel({ learned, active, limit, everyone, onDestroy, onCreate, onCancel, selfId, groups, fromName, pay }) {
+function CreatePanel({ start, learned, active, limit, everyone, onDestroy, onCreate, onCancel, selfId, groups, fromName, pay }) {
   const panel = useRef(null);
   useOnlyOne(true, onCancel);
+  // Aberto lá de baixo, pelos aprendidos: a página sobe até o painel.
+  useEffect(() => {
+    if (start) panel.current?.scrollIntoView?.({ block: "center", behavior: "smooth" });
+  }, [start]);
   const { t } = useTranslate();
   const allies = useGroupAllies(selfId);
   const [allyIds, setAllyIds] = useState([]);
-  const [name, setName] = useState(learned[0]?.name);
+  const [name, setName] = useState(start?.name || learned[0]?.name);
   const [choice, setChoice] = useState(null);
   const [mode, setMode] = useState("gain");
   const [how, setHow] = useState("self");
@@ -268,11 +273,65 @@ function CreatePanel({ learned, active, limit, everyone, onDestroy, onCreate, on
   );
 }
 
+/** Quem carrega o símbolo: a foto do aliado e o nome, que pode ser trocado. */
+function BearerField({ cur, bearer, editable, onName, className }) {
+  return (
+    <label className={cn("flex items-center gap-2 text-sm text-muted-foreground", className)}>
+      {cur.how === "enemy" ? "No inimigo" : "Com"}
+      {bearer && <BearerFace ally={bearer} />}
+      {editable ? (
+        <input value={cur.target || ""} onChange={(e) => onName(cur, e.target.value)} aria-label="Portador" className="h-9 w-36 rounded-lg border bg-background px-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40" />
+      ) : (
+        <span className="font-medium text-foreground">{cur.target}</span>
+      )}
+    </label>
+  );
+}
+
+/** Largura de um elemento (0 enquanto não foi medido). */
+function useWidth() {
+  const ref = useRef(null);
+  const [width, setWidth] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, width];
+}
+
+/** Com espaço, o Grande círculo; no celular, ou com mais de nove encaixes, a fila de encaixes. */
+function SymbolSlots({ active, limit, everyone, editable, onChange, onDestroy, onNew }) {
+  const [ref, width] = useWidth();
+  const rename = (a, target) => onChange(active.map((x) => (x.id === a.id ? { ...x, target, targetId: undefined } : x)));
+  const row = (width > 0 && width < 620) || Math.max(limit, active.length) > 9;
+  return (
+    <div ref={ref}>
+      {row ? (
+        <Altar active={active} limit={limit} everyone={everyone} editable={editable} rename={rename} onDestroy={onDestroy} onNew={onNew} />
+      ) : (
+        <SymbolCircle
+          active={active}
+          limit={limit}
+          editable={editable}
+          portrait={(a) => ({ name: bearerOf(a, everyone)?.name || a.target, img: bearerOf(a, everyone)?.img })}
+          bearer={(a) => <BearerField cur={a} bearer={bearerOf(a, everyone)} editable={editable} onName={rename} className="text-xs [&_input]:h-8 [&_input]:w-28 [&_input]:text-[0.8125rem]" />}
+          onDestroy={onDestroy}
+          onNew={onNew}
+        />
+      )}
+    </div>
+  );
+}
+
 /**
  * Altar: um encaixe para cada símbolo que cabe (NP + 1). Os ativos brilham com o nome e quem carrega; clicar
  * abre o efeito, o portador e o destruir. O primeiro encaixe vazio prepara outro símbolo.
  */
-function Altar({ active, limit, everyone, editable, onChange, onDestroy, onNew }) {
+function Altar({ active, limit, everyone, editable, rename, onDestroy, onNew }) {
   const [open, setOpen] = useState(null);
   const cur = active.find((a) => a.id === open);
   const free = Math.max(0, limit - active.length);
@@ -317,7 +376,7 @@ function Altar({ active, limit, everyone, editable, onChange, onDestroy, onNew }
         {Array.from({ length: free }, (_, i) => (
           <li key={`v${i}`} className="flex min-w-0 flex-col items-center gap-2">
             {i === 0 && editable && onNew ? (
-              <button type="button" onClick={onNew} className="group/new flex flex-col items-center gap-2 rounded-xl text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <button type="button" onClick={() => onNew()} className="group/new flex flex-col items-center gap-2 rounded-xl text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring">
                 <span className="grid size-[68px] place-items-center rounded-full border-2 border-dashed border-primary/60 text-primary transition-[background-color,scale] group-hover/new:bg-primary/15 group-active/new:scale-95"><Plus className="size-6" /></span>
                 Preparar
               </button>
@@ -339,15 +398,7 @@ function Altar({ active, limit, everyone, editable, onChange, onDestroy, onNew }
           >
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <h4 className="m-0 mr-auto text-lg leading-tight"><span className="text-sm text-muted-foreground">{meta.prefix} </span><span className="aq-sigil-title">{meta.title}</span>{choice && <span className="ml-2 text-sm font-semibold">{choice}</span>}</h4>
-              <label className="flex items-center gap-2 text-sm text-muted-foreground">
-                {HOW.find((h) => h.id === cur.how)?.id === "enemy" ? "No inimigo" : "Com"}
-                {bearer && <BearerFace ally={bearer} />}
-                {editable ? (
-                  <input value={cur.target || ""} onChange={(e) => onChange(active.map((x) => (x.id === cur.id ? { ...x, target: e.target.value, targetId: undefined } : x)))} aria-label="Portador" className="h-9 w-36 rounded-lg border bg-background px-2.5 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/40" />
-                ) : (
-                  <span className="font-medium text-foreground">{cur.target}</span>
-                )}
-              </label>
+              <BearerField cur={cur} bearer={bearer} editable={editable} onName={rename} />
               {editable && <Button size="sm" variant="ghost" className="text-muted-foreground hover:text-red-600" onClick={() => (setOpen(null), onDestroy(cur))}><Trash2 /> Destruir</Button>}
             </div>
             <SymbolDescription sym={cur} className="mt-3 text-left text-sm text-foreground/85" />
@@ -360,7 +411,7 @@ function Altar({ active, limit, everyone, editable, onChange, onDestroy, onNew }
 /**
  * Símbolos ativos (criados em jogo): quantos estão ativos, o limite (NP + 1)
  * e a configuração de cada um (opção escolhida e em quem está).
- * `altar`: os ativos em encaixes lado a lado, em vez da lista.
+ * `altar`: os ativos no Grande círculo (em fila, quando é estreito), com os aprendidos embaixo, em vez da lista.
  * `onSpendIp` desconta os PI ao criar; `spend` = { useIp } quando o interruptor fica fora daqui.
  */
 export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend, groups, altar = false }) {
@@ -443,10 +494,10 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
           </>
         ) : null}
       />
-      {creating && <CreatePanel learned={learnedValid} active={active} limit={limit} everyone={everyone} onDestroy={destroy} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} groups={groups} fromName={fromName} pay={pay} />}
+      {creating && <CreatePanel key={creating.name || "novo"} start={creating.name ? creating : null} learned={learnedValid} active={active} limit={limit} everyone={everyone} onDestroy={destroy} onCreate={add} onCancel={() => setCreating(false)} selfId={selfId} groups={groups} fromName={fromName} pay={pay} />}
 
       {altar && (active.length > 0 || limit > 0) ? (
-        <Altar active={active} limit={limit} everyone={everyone} editable={editable} onChange={set} onDestroy={destroy} onNew={learnedValid.length && !creating ? () => setCreating(true) : undefined} />
+        <SymbolSlots active={active} limit={limit} everyone={everyone} editable={editable} onChange={set} onDestroy={destroy} onNew={learnedValid.length && !creating ? () => setCreating(true) : undefined} />
       ) : active.length === 0 ? (
         !creating && <p className="rounded-lg border border-dashed p-3 text-center text-xs text-muted-foreground">Nenhum símbolo ativo.</p>
       ) : (
@@ -507,6 +558,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
           })}
         </ul>
       )}
+      {altar && learned.length > 0 && <LearnedSymbols symbols={learned} active={active} onPrepare={editable && limit > 0 ? setCreating : undefined} />}
     </div>
   );
 }

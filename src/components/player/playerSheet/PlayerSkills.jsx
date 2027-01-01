@@ -340,48 +340,52 @@ function SkillPanel({ open, onOpenChange, skill, info, tag, cls, onPrepare, play
   );
 }
 
-/** Linha da lista "Por uso": nome, estrelas, alvos, uma frase do que faz e a classe. Tocar abre a janela. */
+/** Cor da classe (dourada nas Heroicas), para pintar o card; `ink` é ela clareada ou escurecida para o texto. */
+const paint = (skill, cls) => ({ "--cls": skill.heroic ? "#d9a11c" : classColor(cls) || "var(--primary)" });
+const INK = "text-[color-mix(in_oklab,var(--cls)_82%,black)] dark:text-[color-mix(in_oklab,var(--cls)_52%,white)]";
+
+/** Card da visão "Por uso", pintado na cor da classe, com o desenho num losango. Clicar abre a janela. */
 function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, active }) {
   const info = skillInfo(skill, t);
   const { name, limit, desc, targets } = info;
   const used = isUsed(player, skill);
   const line = oneLine(desc);
+  const prepares = !!onPrepare && canPrepare(skill, desc);
   return (
     <li
-      // Ao passar o mouse, a borda ganha a cor da classe (dourada nas Heroicas).
-      style={{ "--cls": skill.heroic ? "#d97706" : classColor(cls) || "var(--primary)" }}
-      className={cn("overflow-hidden rounded-xl border bg-background/40 transition-colors hover:border-[var(--cls)] hover:bg-muted/50 has-[button:focus-visible]:border-[var(--cls)] has-[button:focus-visible]:bg-muted/50", active && "border-[var(--cls)] bg-muted/40")}
+      style={paint(skill, cls)}
+      className={cn(
+        "flex flex-col overflow-hidden rounded-xl border border-[color-mix(in_oklab,var(--cls)_42%,var(--border))] bg-[linear-gradient(100deg,color-mix(in_oklab,var(--cls)_30%,var(--card)),color-mix(in_oklab,var(--cls)_9%,var(--card))_65%)] transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)] dark:bg-[linear-gradient(100deg,color-mix(in_oklab,var(--cls)_46%,var(--card)),color-mix(in_oklab,var(--cls)_13%,var(--card))_65%)]",
+        active && "border-[var(--cls)]"
+      )}
     >
-      <div className="flex items-start gap-1 pr-2">
-        <button
-          type="button"
-          aria-haspopup="dialog"
-          onClick={onOpen}
-          className={cn("flex min-w-0 flex-1 items-start gap-3 px-3 py-2.5 text-left outline-none", used && "opacity-50 grayscale")}
-        >
-          <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg", skill.heroic ? "bg-amber-500/15" : "bg-primary/10")}>
-            <SkillGlyph skill={skill} className="size-[18px]" />
+      <button type="button" aria-haspopup="dialog" onClick={onOpen} className={cn("flex min-w-0 flex-1 items-start gap-4 py-3 pl-4 pr-3 text-left outline-none", used && "opacity-50 grayscale")}>
+        <span className="my-1.5 grid size-9 shrink-0 rotate-45 place-items-center rounded-lg border-2 border-[color-mix(in_oklab,var(--cls)_80%,white)] bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))]">
+          <SkillGlyph skill={skill} className={cn("size-[22px] -rotate-45", INK)} />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+            <span className="min-w-0 text-[0.9375rem] font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
+            {limit?.key && <span className="shrink-0 text-[0.6875rem] font-semibold text-amber-700 dark:text-amber-300">{shortLimit(limit.key)}</span>}
           </span>
-          <span className="min-w-0 flex-1">
-            <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-              <span className="min-w-0 text-sm font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
-              {!skill.heroic && <LevelPips value={skill.currentLvl} max={skill.maxLvl} />}
-              <TargetBadges targets={targets} />
-              {limit?.key && <span className="shrink-0 rounded-full bg-amber-500/15 px-1.5 py-px text-[0.625rem] font-semibold text-amber-800 dark:text-amber-300">{shortLimit(limit.key)}</span>}
-            </span>
-            {line && <span className="mt-0.5 line-clamp-2 text-xs leading-snug text-muted-foreground">{line}</span>}
+          <span className={cn("mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-medium", INK)}>
+            {skill.heroic ? <span className="flex items-center gap-1"><Crown className="size-3" /> Heroica</span> : <SkillStars current={skill.currentLvl} max={Math.min(10, skill.maxLvl || skill.currentLvl || 1)} size="size-3.5" plain />}
+            {!skill.heroic && tag && <span>{tag}</span>}
+            <TargetBadges targets={targets} />
           </span>
-          <ClassTag skill={skill} tag={tag} cls={cls} className="mt-0.5 hidden sm:flex" />
-        </button>
-        <span className="flex gap-1 pt-2.5">
-          {onPrepare && canPrepare(skill, desc) && (
-            <Button size="sm" variant="outline" className="h-7 px-2 text-xs" aria-label={`Preparar ${name}`} onClick={() => onPrepare(skill)}>
-              <Zap className="size-3" /> <span className="max-sm:sr-only">Preparar</span>
+          {line && <span className="mt-1 line-clamp-2 text-[0.8125rem] leading-snug text-foreground/75">{line}</span>}
+        </span>
+      </button>
+      {(prepares || canTrack(limit)) && (
+        <span className="flex flex-wrap justify-end gap-1.5 px-3 pb-2.5">
+          {prepares && (
+            <Button size="sm" variant="outline" className="h-7 bg-background/50 px-2.5 text-xs" aria-label={`Preparar ${name}`} onClick={() => onPrepare(skill)}>
+              <Zap className="size-3" /> Preparar
             </Button>
           )}
           <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} />
         </span>
-      </div>
+      )}
     </li>
   );
 }
@@ -419,7 +423,7 @@ function MoveUse({ skill, desc, onMove, className = "mt-3" }) {
 /** As passivas viram uma faixa de nomes; tocar num nome abre a janela da habilidade. */
 function PassiveStrip({ items, t, onOpen }) {
   return (
-    <div className="flex flex-wrap gap-1.5 rounded-xl border bg-muted/30 p-2">
+    <div className="flex flex-wrap gap-2">
       {items.map((x) => {
         const { name } = skillInfo(x.skill, t);
         return (
@@ -429,9 +433,10 @@ function PassiveStrip({ items, t, onOpen }) {
             aria-haspopup="dialog"
             onClick={() => onOpen(x.id)}
             title={x.tag || "Heroica"}
-            className="flex items-center gap-1.5 rounded-full border bg-background/60 px-2.5 py-1 text-xs font-medium text-foreground/85 outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-ring"
+            style={paint(x.skill, x.group)}
+            className="flex items-center gap-1.5 rounded-full border border-[color-mix(in_oklab,var(--cls)_42%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_20%,var(--card))] px-3 py-1.5 text-xs font-medium outline-none transition-colors hover:border-[var(--cls)] focus-visible:ring-2 focus-visible:ring-ring dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]"
           >
-            <SkillGlyph skill={x.skill} className="size-3.5" />
+            <SkillGlyph skill={x.skill} className={cn("size-4", INK)} />
             {name}
             {!x.skill.heroic && x.skill.maxLvl > 1 && <span className="tabular-nums text-muted-foreground">{x.skill.currentLvl}</span>}
           </button>
@@ -467,7 +472,7 @@ function SkillsByUse({ groups, t, noTag = false, onPrepare, player, setPlayer, o
           {u.id === "passive" ? (
             <PassiveStrip items={by[u.id]} t={t} onOpen={setOpenId} />
           ) : (
-            <ul className="m-0 grid items-start gap-2 p-0 md:grid-cols-2">
+            <ul className="m-0 grid gap-2.5 p-0 md:grid-cols-2">
               {by[u.id].map((x) => (
                 <SkillLine key={x.id} skill={x.skill} t={t} player={player} setPlayer={setPlayer} tag={noTag ? null : x.tag} cls={x.group} active={x.id === openId} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onOpen={() => setOpenId(x.id)} />
               ))}

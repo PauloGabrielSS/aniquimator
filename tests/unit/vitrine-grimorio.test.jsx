@@ -49,15 +49,28 @@ it("a vitrine mostra a dominada primeiro, e escolher uma classe filtra as habili
   await close();
 });
 
-it("o altar tem um encaixe por símbolo possível; o ativo abre e destrói, o vazio prepara", async () => {
+it("o grande círculo tem um encaixe por símbolo possível, com o ativo aberto no meio", async () => {
   const { box, close } = await put(PlayerSymbol);
-  const altar = box.querySelector("ul");
-  expect(altar.children.length).toBe(3); // NP 2 + 1
-  await click(altar.querySelector("button[aria-expanded]"));
+  const circle = box.querySelector('ul[aria-label="Encaixes"]');
+  expect(circle.children.length).toBe(3); // NP 2 + 1
+  expect(circle.querySelectorAll("button").length).toBe(2); // o ativo e o primeiro vazio
   expect(box.querySelector('[aria-label="Portador"]').value).toBe("Ayla");
-  await click(button(altar, "Preparar"));
+  await click(circle.querySelector('[aria-label="Preparar símbolo"]'));
   expect(box.textContent).toContain("Preparar símbolo · ação Inventário");
   await click(button(box, "Destruir"));
+  expect(now.classes[1].spells[0].active).toEqual([]);
+  expect(box.textContent).toContain("Nenhum símbolo ativo");
+  await close();
+});
+
+it("os aprendidos ficam abertos embaixo, e o + prepara aquele símbolo", async () => {
+  const { box, close } = await put(PlayerSymbol);
+  const list = box.querySelector('[aria-label="Símbolos aprendidos"]');
+  expect(list.querySelectorAll("li").length).toBe(2);
+  expect(list.querySelector("li").textContent).toContain("em Ayla");
+  await click(list.querySelector(`[aria-label="Preparar ${SYMBOLS[two].title}"]`));
+  const pick = [...box.querySelectorAll("button")].find((b) => b.textContent === SYMBOLS[two].title && b.style.background);
+  expect(pick).toBeTruthy();
   await close();
 });
 

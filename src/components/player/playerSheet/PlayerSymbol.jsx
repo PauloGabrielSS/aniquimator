@@ -1,17 +1,14 @@
 import React, { useState } from "react";
-import { ChevronDown, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Sparkles } from "lucide-react";
 import SpendToggle from "../../shell/SpendToggle";
 import ClassHelp from "./ClassHelp";
 import { SectionCard } from "../informations/EditPlayerBasics";
-import SymbolSeals from "../spells/SymbolSeals";
 import ActiveSymbols, { symbolismLevel } from "../spells/ActiveSymbols";
 import { useTranslate } from "../../../translation/translate";
 
 /** Símbolos do Simbolista na ficha: ativos (com configuração) e aprendidos. */
 export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const [showLearned, setShowLearned] = useState(false);
   const [useIp, setUseIp] = useState(true);
   const can = !!isEditMode && !!setPlayer;
   const ip = player.stats?.ip?.current ?? 0;
@@ -67,19 +64,6 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
                 spend={{ useIp }}
                 onChange={(active) => update(cls, idx, active)}
               />
-              {(spell.symbols || []).length > 0 && (
-                <div className="flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowLearned((v) => !v)}
-                    className="flex items-center gap-1 self-start text-xs font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
-                  >
-                    Aprendidos ({spell.symbols.length})
-                    <ChevronDown className={cn("size-3.5 transition-transform", showLearned && "rotate-180")} />
-                  </button>
-                  {showLearned && <SymbolSeals symbols={spell.symbols} size={104} compact />}
-                </div>
-              )}
             </div>
           ))}
         </div>
