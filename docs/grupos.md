@@ -95,6 +95,12 @@ As playlists do personagem (`spotify` e `youtube` da ficha) vão no resumo como 
 
 A emoção do personagem (`mood`) também vai pelo `charstate` (campo `m` do resumo) e aparece mesmo com os status escondidos. A dos NPCs da mesa vem da ficha do NPC na lista da mesa; quando muda, a API troca a chave dos grupos e as mesas se atualizam.
 
+### Cura automática
+
+Quando um feitiço, poção, mistura, iguaria, arcano, carta ou habilidade **imediata** cura um valor certo, os PV/PM entram sozinhos: em quem usou, na hora; nos aliados com ficha, como uma oferta `heal` (`{ name, hp, mp }`) que o site do dono aceita e aplica pelos avisos ([`Alerts.tsx`](../src/components/shell/Alerts.tsx)), com a ficha aberta ou não. Nos dois casos há **Desfazer**. Cura com mais de 6 h não é aplicada. NPCs continuam recebendo só o efeito.
+
+A leitura do texto está em [`src/libs/healing.js`](../src/libs/healing.js): gatilhos ("quando", "no fim do turno"), "em crise", "metade" e escolhas ("PV ou PM") ficam manuais. Bônus de itens e habilidades (+5 PV) e condições removidas também são manuais. A API exige a função `applyEffects` do grupo.
+
 Os efeitos que o personagem aplica em si mesmo são outra coisa. Eles ficam na própria ficha (`selfEffects`, e símbolos, danças e terioformas ativos em `classes[].spells`) e viram ícones pelo `charstate`.
 
 ## Momentos

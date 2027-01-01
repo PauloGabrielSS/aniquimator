@@ -71,7 +71,7 @@ export default function DeckPlay({ player, setPlayer, picks, sets, maxCards, nea
     const names = targets.map((x) => x.name).join(", ");
     try {
       if (at.foeAim) await tellMaster(at.fight, player, `${set.name}: ${brief}`, at.foes);
-      else await applyToTargets({ allies, ids: at.ids, setPlayer, kind: "other", effect: { title: set.name, text: text.slice(0, 780), duration: "Instantânea", fromName: player?.name || "Carteador" } });
+      else await applyToTargets({ allies, ids: at.ids, setPlayer, from: player, kind: "other", effect: { title: set.name, text: text.slice(0, 780), duration: "Instantânea", fromName: player?.name || "Carteador" } });
       setPlayed({ ...base, status: at.foeAim ? `Enviado ao mestre: ${names}` : `Em ${names}` });
     } catch (e) {
       toast.error(e.message);

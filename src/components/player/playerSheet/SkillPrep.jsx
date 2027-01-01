@@ -34,7 +34,7 @@ export default function SkillPrep({ skill, info, cls, player, setPlayer, onClose
       text={desc}
       costs={cost ? [{ stat: cost.stat, n: spend }] : []}
       pay={pay}
-      allies={targets.self || targets.ally ? { self: targets.self, max: targets.ally ? undefined : 1, label: "Efeito em", kind: "skill", effect: { title: skill.heroic || !skill.currentLvl ? name : `${name} (NH ${skill.currentLvl})`, text: desc, duration } } : undefined}
+      allies={targets.self || targets.ally ? { self: targets.self, max: targets.ally ? undefined : 1, label: "Efeito em", kind: "skill", effect: { title: skill.heroic || !skill.currentLvl ? name : `${name} (NH ${skill.currentLvl})`, text: desc, duration, sl: Number(skill.currentLvl) || 0 } } : undefined}
       foes={targets.enemy ? 30 : 0}
       foeNote={`${name}: ${desc || ""}`}
       hint={used ? "Já usada" : limit?.key ? LIMITS[limit.key] : ""}

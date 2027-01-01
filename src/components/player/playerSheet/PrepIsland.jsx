@@ -90,7 +90,7 @@ export default function PrepIsland({
       if (onPay) onPay(bill);
       else setPlayer((p) => ({ ...p, stats: bill.reduce((s, c) => ({ ...s, [c.stat]: { ...s[c.stat], current: Math.max(0, (s[c.stat]?.current || 0) - c.n) } }), p.stats) }));
     }
-    if (al?.effect && picked.length) applyToTargets({ allies: people, ids: picked.map((x) => x.id), setPlayer, kind: al.kind || "other", effect: { fromName: player.name || "Aliado", ...al.effect, text: String(al.effect.text || "").replace(/\*\*|[【】]/g, "").slice(0, 780) } });
+    if (al?.effect && picked.length) applyToTargets({ allies: people, ids: picked.map((x) => x.id), setPlayer, from: player, kind: al.kind || "other", effect: { fromName: player.name || "Aliado", ...al.effect, text: String(al.effect.text || "").replace(/\*\*|[【】]/g, "").slice(0, 780) } });
     const ctx = { ids: picked.map((x) => x.id), picked, marked, count };
     const body = typeof done === "function" ? done(ctx) : done;
     onUse?.(ctx);

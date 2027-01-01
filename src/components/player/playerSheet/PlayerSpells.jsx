@@ -198,6 +198,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         allies,
         ids: allyIds,
         setPlayer,
+        from: player,
         kind: "spell",
         effect: {
           title: choosing && dtype ? choiceTitle(spell.name, dtype) : spell.name || "Feitiço",

@@ -27,7 +27,7 @@ function durationOf(text) {
 /** Aplica a poção em quem foi escolhido e anota no histórico. */
 export async function sendMix({ mix, ids, allies, player, setPlayer, note = "" }) {
   const text = `${plain(mix.target)} ${plain(mix.effect)}${note}`.trim();
-  const sent = await applyToTargets({ allies, ids, setPlayer, kind: "other", effect: { title: `Poção ${mix.mix}`, text: text.slice(0, 780), duration: durationOf(text), fromName: player.name || "Inventor" } });
+  const sent = await applyToTargets({ allies, ids, setPlayer, from: player, kind: "other", effect: { title: `Poção ${mix.mix}`, text: text.slice(0, 780), duration: durationOf(text), fromName: player.name || "Inventor" } });
   const others = ids.filter((x) => x !== SELF_ID);
   const names = [...(ids.includes(SELF_ID) ? ["você"] : []), ...(sent === others.length ? allies.filter((a) => others.includes(a.id)).map((a) => a.name) : [])];
   markSent(setPlayer, mix.id, names);

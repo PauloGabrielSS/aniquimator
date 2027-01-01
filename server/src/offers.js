@@ -58,7 +58,7 @@ export function createOffers(pool) {
 
     async create(o) {
       const now = Date.now();
-      const { rows: pend } = await q(`SELECT count(*)::int AS n FROM item_offers WHERE from_uid = $1 AND status = 'pending'`, [o.fromUid]);
+      const { rows: pend } = await q(`SELECT count(*)::int AS n FROM item_offers WHERE from_uid = $1 AND status = 'pending' AND kind <> 'heal'`, [o.fromUid]);
       if (pend[0].n >= OFFER_LIMITS.maxPending) return { error: "Muitas ofertas pendentes. Espere responderem." };
       const { rows } = await q(
         `INSERT INTO item_offers (group_id, from_char, from_uid, from_name, to_char, to_uid, to_name, kind, item, amount, status, created_at, updated_at)
@@ -90,7 +90,7 @@ export function createOffers(pool) {
       const key = `uid:${uid}`;
       if (cache.has(key)) return cache.get(key);
       const { rows } = await q(`SELECT * FROM item_offers WHERE to_uid = $1 AND status = 'pending' ORDER BY id DESC LIMIT 20`, [uid]);
-      const list = rows.map(row).map((o) => ({ id: o.id, groupId: o.groupId, fromName: o.fromName, toChar: o.toChar, toName: o.toName, kind: o.kind, name: o.item?.name || null, amount: o.amount }));
+      const list = rows.map(row).map((o) => ({ id: o.id, groupId: o.groupId, fromName: o.fromName, toChar: o.toChar, toName: o.toName, kind: o.kind, name: o.item?.name || null, amount: o.amount, ...(o.kind === "heal" && { hp: o.item?.hp, mp: o.item?.mp, at: o.createdAt }) }));
       if (cache.size > 2000) cache.clear();
       cache.set(key, list);
       return list;

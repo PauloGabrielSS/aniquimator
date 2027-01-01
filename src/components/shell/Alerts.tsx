@@ -6,7 +6,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "motion/react";
 import { Clapperboard, Gift, Inbox, Link2, MessageCircle, Sparkles, UserPlus, X } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { auth } from "@/firebase";
+import { auth, firestore } from "@/firebase";
+import { doc, getDoc, updateDoc } from "@local-db/firestore";
+import { actOnOffer } from "@local-db/offers";
+import { applyHeal, healLabel } from "@/libs/healing";
+import { toast } from "./toast";
 import { useAuthState } from "@local-db/hooks-auth";
 import { battleKey, useBattle, useLiveBattles } from "@local-db/battles";
 import { chatKey, openChatWindow, useChatDock } from "@local-db/chatDock";
@@ -16,6 +20,39 @@ import { closeAlert, firstTime, holdAlert, popAlert, releaseAlert, useAlerts } f
 const TONE = { primary: "bg-primary text-primary-foreground", combat: "bg-emerald-600 text-white", gift: "bg-amber-500 text-black" };
 const MOMENT: Record<string, string> = { scene: "Fim da cena", rest: "Descanso", session: "Fim da sessão" };
 const first = (name?: string) => (name || "Alguém").split(" ")[0];
+
+const healed = new Set<number>();
+const HEAL_TTL = 6 * 3600 * 1000;
+
+/** Cura que um aliado mandou: entra sozinha nos PV/PM, uma vez só (o aceite na API é atômico). */
+export async function receiveHeal(o: any) {
+  if (healed.has(o.id)) return;
+  healed.add(o.id);
+  try {
+    await actOnOffer(o.id, "accept", o.toChar);
+  } catch (e: any) {
+    if (!e?.status) healed.delete(o.id); // sem rede: tenta na próxima consulta
+    return;
+  }
+  // Cura de outro dia não vale mais.
+  if (Date.now() - (o.at || 0) > HEAL_TTL) return;
+  const ref = doc(firestore, "player-personal", o.toChar);
+  const read = async () => ((await getDoc(ref)) as any).data()?.stats;
+  try {
+    const { stats, gain } = applyHeal(await read(), o) as any;
+    const from = `${o.fromName || "Um aliado"} · ${o.name || "Cura"}`;
+    const who = o.toName || "seu personagem";
+    if (!gain.hp && !gain.mp) return void toast(`${from}: ${who} já está com o máximo`);
+    await updateDoc(ref, Object.fromEntries(Object.keys(gain).map((k) => [`stats.${k}.current`, stats[k].current])));
+    const undo = async () => {
+      const now = await read();
+      await updateDoc(ref, Object.fromEntries(Object.entries(gain).map(([k, n]) => [`stats.${k}.current`, Math.max(0, now[k].current - (n as number))])));
+    };
+    toast(`${from}: ${who} recuperou ${healLabel(gain)}`, "success", 10000, { action: { label: "Desfazer", run: () => void undo() } });
+  } catch {
+    toast.error(`Não deu para aplicar a cura de ${o.fromName || "um aliado"}: ajuste os PV na ficha.`);
+  }
+}
 
 /** Pedidos dos jogadores quando o mestre está em outra tela. */
 function MasterRequests({ groupId, encounterId, group }: { groupId: string; encounterId: string; group: any }) {
@@ -91,6 +128,7 @@ function Watch({ uid }: { uid: string }) {
   React.useEffect(() => {
     if (!feed.loaded || feed.uid !== uid) return;
     feed.gifts.forEach((o: any) => {
+      if (o.kind === "heal") return void receiveHeal(o);
       if (!firstTime(`gift:${o.id}`) || pathname === `/pc-gallery/${o.toChar}`) return; // a própria ficha já avisa
       const what = o.kind === "zenit" ? `${o.amount} zênites` : o.name || "um item";
       popAlert({

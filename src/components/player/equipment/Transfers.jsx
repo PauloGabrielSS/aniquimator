@@ -34,7 +34,8 @@ export function useAutoOffers(player, setPlayer, enabled) {
   useEffect(() => {
     if (!enabled || !player?.id) return;
     offers.forEach((o) => {
-      if (done.current.has(o.id)) return;
+      // Curas entram pelos avisos do site (Alerts), com ou sem a ficha aberta.
+      if (o.kind === "heal" || done.current.has(o.id)) return;
       if (o.kind === "zenit" && o.toChar === player.id && o.status === "pending") {
         done.current.add(o.id);
         actOnOffer(o.id, "accept", player.id)
@@ -65,8 +66,8 @@ export function OffersPanel({ player, setPlayer, isEditMode }) {
   const offers = useCharOffers(player?.id, isEditMode);
   const [busy, setBusy] = useState(null);
   if (!isEditMode) return null;
-  const incoming = offers.filter((o) => o.toChar === player.id && o.status === "pending" && o.kind !== "zenit");
-  const outgoing = offers.filter((o) => o.fromChar === player.id && o.status === "pending");
+  const incoming = offers.filter((o) => o.toChar === player.id && o.status === "pending" && o.kind !== "zenit" && o.kind !== "heal");
+  const outgoing = offers.filter((o) => o.fromChar === player.id && o.status === "pending" && o.kind !== "heal");
   if (!incoming.length && !outgoing.length) return null;
 
   const act = async (o, action) => {

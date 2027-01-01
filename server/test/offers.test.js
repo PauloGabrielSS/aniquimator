@@ -104,3 +104,11 @@ test("presentes pendentes: só os da pessoa, em resumo, e a lista se renova", as
   rows = [];
   assert.deepEqual(await offers.forUser("u2"), []);
 });
+
+test("cura: só números entre 0 e 9999, e não pode ser vazia", async () => {
+  const { handler, made } = deps();
+  const send = (item) => call(handler, "POST", "/api/groups/g1/offers", "t1", { fromCharId: "a", toCharId: "b", kind: "heal", item });
+  assert.equal((await send({ name: "Cura", hp: -3 })).status, 400);
+  assert.equal((await send({ name: "Cura", hp: 40, mp: 99999, extra: "x" })).status, 201);
+  assert.deepEqual(made[0].item, { name: "Cura", hp: 40, mp: 9999 });
+});

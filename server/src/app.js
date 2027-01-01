@@ -1002,16 +1002,20 @@ export function createApp({ store, groups, chat, offers, history, journal, class
       if (!from || from.owner_uid !== user.uid) throw httpError(403, "Esse personagem não é seu ou não está na mesa.");
       if (!to) throw httpError(404, "O outro personagem não está na mesa.");
       const kind = String(body.kind || "");
-      const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item", "zenit"];
+      const KINDS = ["weapon", "custom", "armor", "shield", "accessory", "item", "zenit", "heal"];
       if (!KINDS.includes(kind)) throw httpError(400, "Tipo inválido.");
-      if (group.owner_uid !== user.uid && !fullFeatures(group.features)[kind === "zenit" ? "giveZenit" : "giveItems"]) {
-        throw httpError(403, kind === "zenit" ? "O mestre desligou a troca de zênites nesta mesa." : "O mestre desligou a entrega de itens nesta mesa.");
+      if (group.owner_uid !== user.uid && !fullFeatures(group.features)[kind === "zenit" ? "giveZenit" : kind === "heal" ? "applyEffects" : "giveItems"]) {
+        throw httpError(403, kind === "zenit" ? "O mestre desligou a troca de zênites nesta mesa." : kind === "heal" ? "O mestre desligou os efeitos entre personagens nesta mesa." : "O mestre desligou a entrega de itens nesta mesa.");
       }
       let item = null;
       let amount = null;
       if (kind === "zenit") {
         amount = Math.floor(Number(body.amount));
         if (!Number.isFinite(amount) || amount <= 0 || amount > OFFER_LIMITS.maxZenit) throw httpError(400, "Quantidade de zênites inválida.");
+      } else if (kind === "heal") {
+        const pts = (v) => Math.min(9999, Math.max(0, Math.floor(Number(v) || 0)));
+        item = { name: String(body.item?.name || "Cura").slice(0, 80), hp: pts(body.item?.hp), mp: pts(body.item?.mp) };
+        if (!item.hp && !item.mp) throw httpError(400, "Cura vazia.");
       } else {
         item = body.item && typeof body.item === "object" ? body.item : null;
         if (!item || JSON.stringify(item).length > OFFER_LIMITS.itemBytes) throw httpError(400, "Item inválido.");

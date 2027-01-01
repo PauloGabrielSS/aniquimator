@@ -8,16 +8,33 @@ import { cn } from "@/lib/utils";
 import { useGroups, addGroupEffect, groupAllows } from "@local-db/groups";
 import { toast } from "@/components/shell/toast";
 import { addSelfEffect } from "../../../libs/selfEffects";
+import { applyHeal, healFrom, healLabel, onlyHeals } from "../../../libs/healing";
+import { createOffer } from "@local-db/offers";
 
 export const SELF_ID = "__self";
 
 /** Aplica em mim (se escolhido) e nos aliados escolhidos. */
-export async function applyToTargets({ allies, ids, effect, setPlayer, kind }) {
+export async function applyToTargets({ allies, ids, effect, setPlayer, kind, from }) {
   if (ids.includes(SELF_ID) && setPlayer) {
-    addSelfEffect(setPlayer, { ...effect, kind });
-    if (ids.length === 1) toast.success(`${effect.title} aplicado em você`);
+    const heal = healOf(effect, from);
+    if (heal) healSelf(setPlayer, from, effect.title, heal);
+    if (!heal || !onlyHeals(effect.text)) {
+      addSelfEffect(setPlayer, { ...effect, kind });
+      if (ids.length === 1) toast.success(`${effect.title} aplicado em você`);
+    }
   }
-  return applyToAllies(allies, ids.filter((x) => x !== SELF_ID), effect);
+  return applyToAllies(allies, ids.filter((x) => x !== SELF_ID), effect, from);
+}
+
+/** A cura de um efeito imediato; quem tem duração fica só como efeito. */
+const healOf = (effect, from) => (from && /^(instant.*)?$/i.test(effect.duration || "") ? healFrom(effect.text, { level: Number(from.lvl) || 0, sl: effect.sl }) : null);
+
+function healSelf(setPlayer, from, title, heal) {
+  const { gain } = applyHeal(from.stats, heal);
+  if (!gain.hp && !gain.mp) return void toast(`${title}: você já está com o máximo`);
+  setPlayer((p) => ({ ...p, stats: applyHeal(p.stats, gain).stats }));
+  const undo = () => setPlayer((p) => ({ ...p, stats: Object.entries(gain).reduce((s, [k, n]) => ({ ...s, [k]: { ...s[k], current: Math.max(0, s[k].current - n) } }), p.stats) }));
+  toast(`${title}: você recuperou ${healLabel(gain)}`, "success", 8000, { action: { label: "Desfazer", run: undo } });
 }
 
 /** Personagens que estão em algum grupo junto com ESTE personagem (menos ele).
@@ -47,13 +64,17 @@ export function useGroupAllies(selfId, feature = "applyEffects") {
 }
 
 /** Envia o efeito para cada aliado escolhido (aparece na ficha deles). */
-export async function applyToAllies(allies, selected, effect) {
+export async function applyToAllies(allies, selected, effect, from) {
   const targets = allies.filter((a) => selected.includes(a.id));
   if (!targets.length) return 0;
   let ok = 0;
+  const heal = healOf(effect, from);
+  const { sl, ...shown } = effect;
   for (const a of targets) {
     try {
-      await addGroupEffect(a.groupId, { ...effect, targetId: a.id });
+      // Aliado com ficha: a cura vai direto para os PV/PM dele. Se não der, fica o efeito.
+      const healed = heal && !a.npc && (await createOffer(a.groupId, { fromCharId: from.id, toCharId: a.id, kind: "heal", item: { name: effect.title, ...heal } }).then(() => true, () => false));
+      if (!healed || !onlyHeals(effect.text)) await addGroupEffect(a.groupId, { ...shown, targetId: a.id });
       ok++;
     } catch (e) {
       toast.error(`${a.name}: ${e.message}`);

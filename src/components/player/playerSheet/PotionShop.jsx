@@ -76,7 +76,7 @@ function PotionPrep({ potion, player, setPlayer, active, cond, setCond, onUse, o
       onUse={(ctx) => {
         onUse(ctx);
         const allies = ctx.picked.filter((x) => x.id !== SELF_ID);
-        if (allies.length) applyToAllies(allies, allies.map((x) => x.id), { title: potion.name, text: potion.effect, duration: "Instantânea", fromName: player.name || "Aliado" });
+        if (allies.length) applyToAllies(allies, allies.map((x) => x.id), { title: potion.name, text: potion.effect, duration: "Instantânea", fromName: player.name || "Aliado" }, player);
       }}
       onClose={onClose}
     >
