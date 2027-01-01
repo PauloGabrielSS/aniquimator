@@ -65,9 +65,9 @@ function leave(el) {
  * Corpo das ilhas do pé da tela: um bloco só, que muda de tamanho com mola quando
  * o conteúdo muda. `face` é o estado (preparo, resultado, pílula): trocar de estado
  * funde um conteúdo no outro. `floor`: o andar na pilha de avisos (`lib/floor.js`). `wide` ocupa a largura toda, até 576 px.
- * `crown(largura)`: desenho que sai da borda de cima (só no PC).
+ * `crown(largura)`: desenho que sai da borda de cima (só no PC); `inside(largura)`, atrás do conteúdo.
  */
-export default function IslandShell({ floor, face, wide, crown, className, children, ...rest }) {
+export default function IslandShell({ floor, face, wide, crown, inside, className, children, ...rest }) {
   const box = useRef(null);
   const shell = useRef(null);
   const calm = useReducedMotion();
@@ -108,6 +108,7 @@ export default function IslandShell({ floor, face, wide, crown, className, child
         className={cn("pointer-events-auto relative box-border flex items-end justify-center overflow-hidden rounded-3xl border-2 shadow-xl backdrop-blur-md", className)}
         {...rest}
       >
+        {inside && size && inside(size.width)}
         <AnimatePresence initial={false}>
           <Face key={face} width={wide && avail ? Math.min(WIDE, avail) : 0} max={avail} onSize={onSize}>{children}</Face>
         </AnimatePresence>

@@ -33,6 +33,11 @@ describe("efeitos 2D chapados", () => {
   it("as bolhas do veneno ficam inteiras dentro do pé", () => {
     for (const d of celFx("poison").layers[0]) for (const m of d.split("M").slice(1)) expect(parseFloat(m)).toBeGreaterThanOrEqual(0);
   });
+  it("as metades do fogo não são gêmeas, e o raio é um só na borda toda", () => {
+    const ds = (kind, l) => [...renderToStaticMarkup(<CelEdge kind={kind} width={528} />).matchAll(new RegExp(`data-l="${l}"[^>]* d="([^"]+)"`, "g"))].map((m) => m[1]);
+    expect(new Set(ds("fire", 0)).size).toBe(2);
+    expect(ds("bolt", 0)).toHaveLength(1);
+  });
   it("parado, o desenho não fica vazio", () => {
     for (const d of DAMAGE_TYPES.filter((x) => !celFx(x.key === "wind" ? "air" : x.key).hold)) expect(renderToStaticMarkup(<CelEdge kind={d.key} width={524} />), d.key).toMatch(/d="M/);
     expect(renderToStaticMarkup(<CelPortrait />)).toMatch(/d="M/);

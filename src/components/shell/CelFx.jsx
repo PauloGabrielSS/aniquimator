@@ -4,28 +4,29 @@ import { useReducedMotion } from "@/lib/motionPref";
 import { useA11y } from "@/lib/a11y";
 import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
-const CALM = { bolt: 2, physical: 2 }; // desenho que fica quando nada se mexe (o primeiro pode estar vazio)
-const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && kind !== "portrait" ? kind : "arcane");
+const CALM = { bolt: 1, physical: 2 }; // desenho que fica quando nada se mexe (o primeiro pode estar vazio)
+const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && !["portrait", "pool"].includes(kind) ? kind : "arcane");
 const mix = (color, pct, base) => `color-mix(in oklab, ${color} ${pct}%, ${base})`;
 /** Tons cheios a partir da cor do elemento no site. O fogo tem os próprios, que precisam de três. */
 const tonesOf = (name, color) => {
   if (!color || name === "fire" || name === "portrait") return FX_TONES[name];
   if (name === "ice") return [mix(color, 62, "white"), mix(color, 80, "black")];
+  if (name === "bolt") return [color, mix(color, 38, "white")]; // ele é a luz: miolo claro
   if (name === "poison") return [color, mix(color, 35, "white")];
   if (FX_TONES[name].length === 1) return [color];
   return [mix(color, 58, "black"), color];
 };
 
-// Um efeito contínuo por vez: o último a aparecer se mexe e os outros esperam parados.
+// Um efeito contínuo por vez: o último a aparecer se mexe e os outros esperam parados (o fogo e a luz dele andam juntos).
 const queue = [];
 const heard = new Set();
 const tell = () => heard.forEach((fn) => fn());
-function useTurn(active) {
+function useTurn(active, name) {
   const [mine, setMine] = useState(false);
   useEffect(() => {
     if (!active) return undefined;
-    const me = {};
-    const check = () => setMine(queue[queue.length - 1] === me);
+    const me = { name };
+    const check = () => setMine(queue[queue.length - 1]?.name === name);
     queue.push(me);
     heard.add(check);
     tell();
@@ -35,7 +36,7 @@ function useTurn(active) {
       setMine(false);
       tell();
     };
-  }, [active]);
+  }, [active, name]);
   return mine;
 }
 
@@ -52,14 +53,14 @@ function useFrames(ref, name, fx) {
     return () => io.disconnect();
   }, [ref]);
   const moves = !calm && !still && !(noflash && name in CALM);
-  const turn = useTurn(moves && seen);
+  const turn = useTurn(moves && seen, name === "pool" ? "fire" : name);
   useEffect(() => {
     if (!turn) return undefined;
     const layers = fx.layers.map((_, j) => ref.current.querySelectorAll(`[data-l="${j}"]`));
     let i = 0;
     let timer;
     const draw = () => {
-      fx.layers.forEach((l, j) => layers[j].forEach((p) => p.setAttribute("d", l[i])));
+      fx.layers.forEach((l, j) => layers[j].forEach((p) => p.setAttribute("d", l[(i + Number(p.dataset.o || 0)) % l.length])));
       const last = i === fx.exp.length - 1;
       if (last && fx.hold) return;
       timer = setTimeout(draw, (fx.exp[i] * 1000) / 24);
@@ -97,17 +98,30 @@ export function CelEdge({ kind, color, width, className }) {
   const fx = celFx(name);
   const first = useFrames(ref, name, fx);
   const tones = tonesOf(name, color);
-  const n = Math.max(1, Math.round(width / TILE));
+  const n = fx.wide ? 1 : Math.max(1, Math.round(width / TILE));
+  const ahead = (i) => (i % 2) * (fx.half || 0);
   return (
     <svg ref={ref} aria-hidden="true" data-fx={name} width={width} height={42} className={cn("pointer-events-none block overflow-visible", className)}>
       {fx.layers.map((l, j) => (
         <g key={j} style={{ fill: tones[j] }}>
-          <g transform={`scale(${(width / (n * STEP)).toFixed(4)} 1)`}>
-            {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} d={l[first]} transform={i ? `translate(${i * STEP})` : undefined} />)}
+          <g transform={`scale(${(width / (fx.wide || n * STEP)).toFixed(4)} 1)`}>
+            {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} data-o={ahead(i)} d={l[(first + ahead(i)) % l.length]} transform={i ? `translate(${i * STEP})` : undefined} />)}
           </g>
           {fx.caps?.[j] && <path d={hug(fx.caps[j], width)} />}
         </g>
       ))}
+    </svg>
+  );
+}
+
+/** A luz do fogo caindo dentro da ilha, colada na borda de cima. Vai atrás do conteúdo. */
+export function CelPool({ width, className }) {
+  const ref = useRef(null);
+  const fx = celFx("pool");
+  const first = useFrames(ref, "pool", fx);
+  return (
+    <svg ref={ref} aria-hidden="true" data-fx="pool" width={width} height={26} className={cn("pointer-events-none absolute", className)}>
+      <path data-l={0} d={fx.layers[0][first]} transform={`scale(${(width / fx.wide).toFixed(4)} 1)`} style={{ fill: mix(FX_TONES.pool[0], 20, "var(--card)") }} />
     </svg>
   );
 }
@@ -136,7 +150,8 @@ export function CelCorner({ kind, color, beat, className }) {
   const noflash = useA11y("noflash");
   const name = nameOf(kind);
   const fx = celFx(name);
-  const rest = fx.hold ? fx.exp.length - 1 : name === "bolt" ? 0 : 2;
+  const count = fx.once || fx.exp.length; // o raio só toca o primeiro
+  const rest = fx.hold ? fx.exp.length - 1 : CALM[name] ?? 2;
   const plain = name === "physical" || name === "bolt"; // os outros ficam melhores espelhados, com o maior perto do meio
   const blocked = calm || still || (noflash && name in CALM);
   useEffect(() => {
@@ -148,14 +163,14 @@ export function CelCorner({ kind, color, beat, className }) {
     let c = 0;
     let timer;
     const draw = () => {
-      if (c >= fx.exp.length) return put(rest);
-      const i = (from + c++) % fx.exp.length;
+      if (c >= count) return put(rest);
+      const i = (from + c++) % count;
       put(i);
       timer = setTimeout(draw, (fx.exp[i] * 1000) / 24);
     };
     draw();
     return () => (clearTimeout(timer), put(rest));
-  }, [beat, blocked, fx, rest]);
+  }, [beat, blocked, fx, count, rest]);
   return (
     <span aria-hidden="true" data-fx={name} className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]", className)}>
       <svg ref={ref} width={TILE} height={42} className="absolute -bottom-1 max-w-none origin-bottom-left overflow-visible" style={{ left: "max(50%, 100% - 185px)", transform: "scale(1.55)" }}>

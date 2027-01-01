@@ -4,7 +4,8 @@
 // Tudo sai de poucas ideias: uma onda que corre pela forma (curva em S que vira C), base larga e firme, ponta fina,
 // um ponto em que a forma estreita e solta um pedaço, tamanhos desiguais e no máximo três tons. O ritmo varia como
 // no anime: golpe rápido (um desenho por quadro), impacto parado (o mesmo desenho por vários).
-// Efeito: { exp: [quanto cada desenho fica, em 1/24 s], hold?, tile? | size?, caps? (altura do pé, para arredondar as pontas), layers: [[desenho, ...] por tom] }.
+// Efeito: { exp: [quanto cada desenho fica, em 1/24 s], hold?, tile? | size?, caps? (altura do pé, para arredondar as pontas), half? (quantos
+// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), layers: [[desenho, ...] por tom] }.
 
 const TAU = Math.PI * 2;
 export const TILE = 240; // largura do ladrilho das bordas; o desenho emenda nele mesmo
@@ -84,7 +85,7 @@ function flames({ seed, count, len, w, amp, wave = 1, turns = 1, blunt = 0, y = 
 }
 
 const make = {};
-make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5] });
+make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5], half: 12 });
 make.dark = () => ({ exp: Array(24).fill(3), tile: TILE, layers: flames({ seed: 41, count: 7, len: 58, w: 15, amp: 0.3, wave: 1.25, blunt: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.6, h: 0.66, loose: 0 }], floor: [7, 3] }), caps: [9, 5] });
 
 // Gelo: cristais facetados que brotam em sequência e ficam.
@@ -128,14 +129,58 @@ make.poison = () => {
   return { exp: Array(20).fill(2), tile: TILE, caps: [9], layers: [0, 1].map((k) => loop(20, (t) => (k ? "" : body(t)) + B.map((b) => bub(b, b.x, t)[k]).join(""))) };
 };
 
-// Raio: traço grosso e quebrado que corre pela borda, muda de desenho a cada quadro e descansa.
+// Raio: um por vez, em quatro tempos. As duas pontas acendem, ele aparece inteiro, quebra em fios no mesmo caminho e
+// some; depois, silêncio. Grosso nas dobras, fino entre elas. Ocupa a borda toda (`wide`), sem ladrilho.
 make.bolt = () => {
-  const r = rng(99);
-  const zig = (x0, x1, h) => { const P = []; let x = x0, up = true; while (x < x1) { P.push([x, 38 - (up ? h * (r() < 0.4 ? 1 : 0.3 + r() * 0.35) : r() * 5)]); x += 5 + r() * 20; up = !up; } P.push([x1, 39]); const th = (i) => 4.2 * Math.sin((Math.PI * (i + 0.6)) / (P.length + 0.2)) + 0.4; return poly([...P.map(([a, b], i) => [a, b - th(i)]), ...P.map(([a, b], i) => [a + 1.5, b + th(i)]).reverse()]); };
-  const plan = [[6, 118, 30], [30, 140, 24], [58, 168, 14], null, [120, 236, 32], [138, 232, 20], null, null, null, [40, 210, 26], [84, 222, 12], null, null, null];
-  const main = plan.map((p) => (p ? zig(...p) : ""));
-  return { exp: [1, 1, 3, 2, 1, 4, 16, 10, 8, 1, 3, 14, 12, 12], tile: TILE, layers: [plan.map((p) => (p ? zig(p[0] + 8, p[1] + 2, p[2] * 0.7) : "")), main] };
+  const strip = (pts, half) => {
+    const L = [], Rr = [], n = pts.length - 1;
+    pts.forEach((q, i) => {
+      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n, i + 1)], x = b[0] - a[0], y = b[1] - a[1], m = Math.hypot(x, y) || 1, h = half(i / n, i);
+      L.push([q[0] - (y / m) * h, q[1] + (x / m) * h]);
+      Rr.push([q[0] + (y / m) * h, q[1] - (x / m) * h]);
+    });
+    return poly([...L, ...Rr.reverse()]);
+  };
+  const one = (seed, x0, x1, up) => {
+    const r = rng(seed), turns = [], path = [], bend = new Set();
+    for (let i = 0, x = x0, y = 40; x < x1; i++) {
+      turns.push([x, y]);
+      x += i % 2 ? 30 + r() * 26 : 12 + r() * 16;
+      y = i % 2 ? 38 - r() * 5 : 38 - up * (r() < 0.55 ? 1 : 0.4 + r() * 0.25);
+    }
+    turns.push([x1, 40]);
+    turns.slice(0, -1).forEach((a, i) => {
+      const b = turns[i + 1], n = 3 + Math.floor(r() * 3);
+      bend.add(path.length);
+      for (let k = 0; k < n; k++) {
+        const t = k / n, j = k ? (r() - 0.5) * 5 : 0;
+        path.push([a[0] + (b[0] - a[0]) * t + j * 0.4, a[1] + (b[1] - a[1]) * t + j]);
+      }
+    });
+    path.push(turns.at(-1));
+    const w = path.map((_, i) => 1 + r() * 2.2 + (bend.has(i) ? 2.9 : 0));
+    const body = (k) => strip(path, (v, i) => Math.max(0.4, w[i] * k * Math.sin(Math.PI * (0.06 + v * 0.88)) ** 0.5));
+    const bits = (k, gap) => path.map((_, i) => (i % (3 + gap) === 1 && i < path.length - 2 ? strip(path.slice(i, i + 3), (v) => k * Math.sin(Math.PI * (0.1 + 0.8 * v)) + 0.2) : "")).join("");
+    const twig = (at, dx, dy) => { const [x, y] = path[Math.floor(path.length * at)]; return strip([[x, y], [x + dx * 0.35, y + dy * 0.6], [x + dx * 0.6, y + dy * 0.5], [x + dx, y + dy]], (v) => 1.3 * (1 - v) + 0.25); };
+    const spark = ([x, y], k) => poly(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * TAU, l = k * (i % 2 ? 0.35 : 0.7 + r() * 0.6); return [x + l * Math.cos(a), y + l * 0.8 * Math.sin(a)]; }));
+    return [
+      [spark(path[1], 6) + spark(path.at(-2), 5), "", 3],
+      [body(1.35) + twig(0.38, 16, -15) + twig(0.66, -15, -12), body(0.42), 2],
+      [body(0.85) + twig(0.38, 20, -18), body(0.3), 2],
+      [body(1.35), body(0.42), 1],
+      [bits(1, 0), "", 2],
+      [bits(0.6, 2), "", 2],
+    ];
+  };
+  const all = [[7, 14, 300, 36, 13], [23, 230, 512, 38, 9], [61, 90, 410, 30, 16]].flatMap(([seed, x0, x1, up, rest]) => [...one(seed, x0, x1, up), ["", "", rest]]);
+  return { exp: all.map((d) => d[2]), wide: 528, once: 7, layers: [0, 1].map((k) => all.map((d) => d[k])) };
 };
+
+// Luz do fogo que cai no painel de baixo: uma mancha chapada que acompanha as chamas (576 de largura).
+make.pool = () => ({
+  exp: Array(24).fill(2), wide: 576,
+  layers: [loop(24, (t) => smooth([[14, -2], ...Array.from({ length: 17 }, (_, x) => [20 + x * 33.5, 5 + 4.5 * (1 + Math.sin(x * 1.9 + TAU * t) * 0.6 + Math.sin(x * 0.83 - TAU * t) * 0.5)]), [562, -2]]))],
+});
 
 // Ar: fitas que se abrem, enrolam na ponta e somem.
 make.air = () => {
@@ -201,10 +246,11 @@ export const FX_TONES = {
   ice: ["#9adbe8", "#4f9db3"],
   earth: ["#8a6440", "#bd9160"],
   poison: ["#5f9130", "#cdea88"],
-  bolt: ["#8d7a22", "#f6da48"],
+  bolt: ["#f6da48", "#fdf6cf"],
   air: ["#5b8f86", "#b2ded3"],
   light: ["#8a7430", "#ffe48a"],
   physical: ["#aebbbb"],
   arcane: ["#a78bfa"],
   portrait: ["#a3361b", "#ee6b25"],
+  pool: ["#f79010"],
 };

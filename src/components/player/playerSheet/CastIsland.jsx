@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useIslands, usePrepOpen } from "@/lib/islands";
-import { CelEdge } from "@/components/shell/CelFx";
+import { CelEdge, CelPool } from "@/components/shell/CelFx";
 import { toast } from "@/components/shell/toast";
 import { useMyBattle } from "@local-db/battles";
 import AffTag from "../../battle/AffTag";
@@ -150,6 +150,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
             face={face}
             wide={!small}
             crown={fx && face === "prep" ? (width) => <CelEdge kind={fx} color={color} width={width} /> : undefined}
+            inside={fx === "fire" && face === "prep" ? (width) => <CelPool width={width} className="-left-0.5 -top-0.5 hidden lg:block" /> : undefined}
             role="region"
             aria-label={result ? `Resultado de ${title}` : `Preparando ${title}`}
             drag={small ? false : "y"}
