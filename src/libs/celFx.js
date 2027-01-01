@@ -102,8 +102,17 @@ function flames({ seed, count, len, w, amp, wave = 1, turns = 1, y = 40, n = 16,
   return tones.map((k, j) => loop(n, (t) => L.map((o) => living(o, t, k)).join("") + `M0 ${y - floor[j]}V${y + 2}H${TILE}V${y - floor[j]}Z`));
 }
 
-/** O efeito de uma arma: o do tipo de dano; no físico, um para armas corpo a corpo, um para distância e um para mãos livres. */
-export const weaponFx = (w) => (w.type && !w.noType && w.type !== "physical" ? w.type : !w.melee ? "ranged" : w.name === "Unarmed Strike" ? "fist" : "physical");
+const BLUNT_ICONS = ["warhammer", "mace", "spiked-mace", "gauntlet", "fist"];
+const CUTS = /axe|machad|foice|espad|l[âa]mina|garra|rasgador|leque/i; // pesada ou de luta que corta
+/** Arma que amassa em vez de cortar: pelo ícone escolhido; sem ele, pela categoria (Pesada e Luta), menos as que o nome diz que cortam. */
+const isBlunt = (w) => (w.icon ? BLUNT_ICONS.includes(w.icon) : /heavy|brawling/i.test(w.category || "") && !CUTS.test(w.name || ""));
+/** O efeito de uma arma: o do tipo de dano; no físico, o do jeito como ela machuca (distância, mãos livres, concussiva ou lâmina). */
+export const weaponFx = (w) => {
+  if (w.type && !w.noType && w.type !== "physical") return w.type;
+  if (!w.melee) return "ranged";
+  if (w.name === "Unarmed Strike") return "fist";
+  return isBlunt(w) ? "blunt" : "physical";
+};
 
 const make = {};
 make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5], half: 12 });
@@ -529,6 +538,51 @@ make.physical = () => {
   return { exp: Array(N).fill(1.5), wide: W, caps: [9.5, 8.4], rest, seq, corner: 1, shift: 150, layers };
 };
 
+// Físico, concussivo (martelo, maça, soqueira): a borda é a pele de um tambor. Pulsos graves, um forte e um fraco, a
+// empurram por baixo; cada um levanta uma onda grossa que corre para os lados, solta arcos de pressão e faz os grãos pularem.
+make.blunt = () => {
+  const W = 528, N = 96, C = 264, layers = [[], [], [], []]; // poeira, sombra, metal, luz
+  const beats = [[0.02, 1], [0.16, 0.62], [0.5, 1], [0.64, 0.62]];
+  const bump = (d, c, w) => Math.exp(-(((d - c) / w) ** 2)), out = (v, k) => 1 - (1 - clamp(v)) ** k;
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", "", ""], live = beats.map(([p, f]) => ({ f, u: (t - p + 1) % 1 })).filter((b) => b.u < 0.53);
+    const height = (x) => {
+      const d = Math.abs(x - C);
+      let h = 3.5 + 1.1 * Math.sin(x * 0.05 + TAU * t);
+      for (const { f, u } of live) {
+        if (u >= 0.44) continue;
+        const v = u / 0.44, R = 12 + 276 * out(v, 1.5), k = f * (1 - v) ** 1.15;
+        if (u < 0.07) h += 48 * f * Math.sin(Math.PI * 0.62 * (u / 0.07)) * bump(d, 0, 46);
+        h += k * 40 * bump(d, R, 25 + 26 * v) * Math.min(1, u / 0.045) - k * 9 * bump(d, R - 44, 20);
+      }
+      return h;
+    };
+    const skin = (h) => { const p = [[-20, 43]]; for (let j = 0; j <= 84; j++) { const x = -14 + (j * (W + 28)) / 84; p.push([x, 42 - Math.max(0.6, h(x)) * Math.min(1, j / 7, (84 - j) / 7)]); } return same([...p, [W + 20, 43]]); };
+    D[1] += skin(height);
+    D[2] += skin((x) => 0.8 * height(x + 3.5) - 2.2);
+    for (const { f, u } of live) {
+      const v = u / 0.44, R = 12 + 276 * out(v, 1.5);
+      if (u > 0.03 && u < 0.4) {
+        for (const side of [-1, 1]) { // brilho na crista, do lado da luz
+          const x0 = C + side * R, l = 17 + 16 * v;
+          if (x0 > 8 && x0 < W - 8) D[3] += strip(Array.from({ length: 9 }, (_, j) => { const x = x0 - l * 0.9 + (j / 8) * l * 1.3; return [x, 45.2 - Math.max(0.6, height(x))]; }), (q) => 3 * f * (1 - v) * Math.sin(Math.PI * (0.06 + 0.88 * q)), same);
+        }
+        const r = 18 + 92 * out(v, 1.7), fat = 7.5 * f * (1 - v) ** 1.4;
+        if (fat > 0.5) for (let k = 0; k < 3; k++) D[k === 1 ? 0 : 2] += strip(Array.from({ length: 10 }, (_, j) => { const a = -Math.PI + 0.35 + k * 0.86 + (0.62 * j) / 9; return [C + r * 1.55 * Math.cos(a), 34 + r * 0.78 * Math.sin(a)]; }), (q) => fat * Math.sin(Math.PI * (0.05 + 0.9 * q)), same);
+      }
+      for (let k = 0; k < 18; k++) { // grãos: pulam quando a onda passa por eles
+        const x0 = 22 + k * 28.5, far = (Math.abs(x0 - C) / 276) * 0.28, w = (u - far) / 0.2, side = Math.sign(x0 - C) || 1;
+        if (w <= 0 || w >= 1) continue;
+        const q = (1.3 + (1.7 * ((k * 3) % 5)) / 5) * (0.6 + 0.4 * f), x = x0 + 6 * side * w, y = 37 - height(x0) * 0.5 - (22 + (30 * ((k * 7) % 5)) / 5) * f * 4 * w * (1 - w) * (1 - far * 2), dir = w < 0.5 ? 1 : -1; // a cauda fica do lado de onde ele veio
+        D[[3, 2, 0][k % 3]] += same([[x - side * 0.8 * q, y + 2.1 * q * dir], [x - 0.9 * q, y + 0.2 * q], [x, y - q * dir], [x + 0.9 * q, y + 0.2 * q]], new Set([0]));
+      }
+    }
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 12, seq = Array.from({ length: 48 }, (_, i) => (rest + i) % 48); // ao rolar a arma, um par de batidas
+  return { exp: Array(N).fill(1.5), wide: W, rest, seq, corner: 1, shift: 165, layers };
+};
+
 // Físico, à distância: tiro carregado. Um projétil recua devagar, tremendo, enquanto o ar se enrola em volta dele; não atira.
 make.ranged = () => {
   const W = 528, N = 96, S = 2.3, layers = Array.from({ length: 8 }, () => []); // ar atrás (2), sombra, aço, pena, luz, ar na frente (2)
@@ -685,6 +739,7 @@ export const FX_TONES = {
   heal: ["#14735a", "#34d399", "#dcfff0", "#8fe6c6"], // caule, folha, pétala e a sombra dela
   physical: ["#4b5056", "#a8a6a3", "#f2b552", "#f6f4ee"], // sombra, aço, brasa e faísca
   ranged: ["#4b5056", "#a8a6a3", "#4b5056", "#a8a6a3", "#f0a93c", "#f6f4ee", "#a8a6a3", "#f6f4ee"], // ar atrás, sombra, aço, pena, luz, ar na frente
+  blunt: ["#8a8178", "#4b5056", "#a8a6a3", "#f6f4ee"], // poeira, sombra, metal e luz
   fist: ["#4b5056", "#a8a6a3", "#f6f4ee", "#f6f4ee"], // sombra, pedra, luz e pressão
   arcane: ["#61508f", "#a78bfa", "#e4dcff"], // fundo, corpo e luz
   portrait: ["#a3361b", "#ee6b25"],

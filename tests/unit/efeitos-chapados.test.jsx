@@ -30,6 +30,9 @@ describe("efeitos 2D chapados", () => {
     expect(weaponFx({ type: "physical", melee: false, name: "Shortbow" })).toBe("ranged");
     expect(weaponFx({ type: "physical", melee: true, name: "Unarmed Strike" })).toBe("fist");
     expect(weaponFx({ type: "fire", melee: false })).toBe("fire");
+    const melee = (category, name, icon) => weaponFx({ type: "physical", melee: true, category, name, icon });
+    expect([melee("Heavy", "Iron Hammer"), melee("Brawling", "Iron Knuckle"), melee("weapon_category_heavy", "Trovão"), melee("weapon_category_sword", "Maça", "mace")]).toEqual(Array(4).fill("blunt"));
+    expect([melee("Heavy", "Waraxe"), melee("Heavy", "Broadaxe"), melee("weapon_category_heavy", "Trovão", "axe"), melee("Sword", "Katana")]).toEqual(Array(4).fill("physical"));
   });
   it("fogo corre sem salto: um desenho fica perto do seguinte, inclusive na volta do laço", () => {
     const top = (d) => Math.min(...d.match(/-?\d+(\.\d+)? -?\d+(\.\d+)?/g).map((m) => +m.split(" ")[1]));

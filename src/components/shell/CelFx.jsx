@@ -21,6 +21,7 @@ const tonesOf = (name, color) => {
   if (name === "physical") return [mix(color, 30, "#23282e"), color, "#f0a93c", "var(--aq-spark, #f6f4ee)"]; // sombra, aço, brasa e faísca
   const shade = mix(color, 30, "#23282e");
   if (name === "ranged") return [shade, color, shade, color, "#f0a93c", "#f6f4ee", color, AIR];
+  if (name === "blunt") return [mix(color, 62, "#7d6a55"), shade, color, "#f6f4ee"];
   if (name === "fist") return [shade, color, "#f6f4ee", AIR];
   if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira
