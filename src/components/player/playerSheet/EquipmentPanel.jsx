@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
 import { CelCorner } from "@/components/shell/CelFx";
+import { weaponFx } from "@/libs/celFx";
 import { damageType } from "../../../libs/damageTypes";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
@@ -340,7 +341,7 @@ function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapFor
       className={cn("relative isolate rounded-xl border p-3 transition-colors hover:bg-muted/40", className)}
     >
       <DamageAura type={w.type || "physical"} className="lg:hidden" />
-      <CelCorner kind={w.type || "physical"} color={damageType(w.type || "physical")?.color} beat={rolls} className="hidden lg:block" />
+      <CelCorner kind={weaponFx(w)} color={damageType(w.type || "physical")?.color} beat={rolls} className="hidden lg:block" />
       <div className="flex flex-wrap items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <Icon className="size-4" />

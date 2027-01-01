@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import useFoes from "@/hooks/useFoes";
 import { attrShort } from "../../libs/playerEquipment";
 import { damageType } from "../../libs/damageTypes";
+import { weaponFx } from "../../libs/celFx";
 import { TypeIcon } from "../player/stats/types";
 import CastIsland, { useOnlyOne } from "../player/playerSheet/CastIsland";
 import SendToBattle, { ActionStatus, TargetPicker } from "./SendToBattle";
@@ -41,7 +42,8 @@ export default function AttackIsland({ player, weapon, mods, roll, details, onRo
         open={!details}
         anchor={anchor}
         player={player}
-        color={damageType(type)?.color}
+        color={damageType(type || "physical")?.color}
+        fx={weaponFx(weapon)}
         title={`Ataque: ${name}`}
         preview={
           <span className="inline-flex items-center gap-1">

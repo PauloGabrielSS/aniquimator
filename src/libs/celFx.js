@@ -102,6 +102,9 @@ function flames({ seed, count, len, w, amp, wave = 1, turns = 1, y = 40, n = 16,
   return tones.map((k, j) => loop(n, (t) => L.map((o) => living(o, t, k)).join("") + `M0 ${y - floor[j]}V${y + 2}H${TILE}V${y - floor[j]}Z`));
 }
 
+/** O efeito de uma arma: o do tipo de dano; no físico, um para armas corpo a corpo e outro para distância e mãos livres. */
+export const weaponFx = (w) => (w.type && !w.noType && w.type !== "physical" ? w.type : w.melee && w.name !== "Unarmed Strike" ? "physical" : "ranged");
+
 const make = {};
 make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5], half: 12 });
 
@@ -488,8 +491,46 @@ make.heal = () => {
   return { exp: Array(N).fill(1.5), wide: W, rest: 46, corner: 1, shift: 60, layers };
 };
 
-// Físico: cortes rápidos que riscam a borda e deixam uma pausa.
+// Físico, corpo a corpo: a borda vira o fio de uma lâmina. O ponto de contato corre de um lado ao outro, deixa o aço
+// polido atrás dele e solta faíscas, que são agulhas: saem para trás, caem e quicam. É a preparação, não o golpe.
 make.physical = () => {
+  const W = 528, N = 96, TOP = 33.4, r = rng(91), layers = [[], [], [], []]; // sombra, aço, brasa, faísca
+  const strokes = [[0.02, 0.3, 20, 508, 1], [0.5, 0.22, 500, 60, -1]]; // quando, duração, de onde, até onde, sentido
+  const where = ([, , from, to], v) => from + (to - from) * (v < 1 ? 0.6 * step(v) + 0.4 * v : 1);
+  const sparks = Array.from({ length: 210 }, (_, k) => ({ s: strokes[k % 2], at: 0.03 + 0.94 * r(), up: 0.25 + 1.05 * r() ** 1.3, v: r(), life: r(), fat: r() }));
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = [`M0 32.5H${W}V43H0Z`, `M0 ${TOP}H${W}V39.8H0Z`, "", ""];
+    strokes.forEach((s) => {
+      const v = ((t - s[0] + 1) % 1) / s[1], d = s[4], x = where(s, clamp(v));
+      if (v <= 1.9) { // o aço polido, que esfria depois que a pedra passou
+        const cool = v < 1 ? 1 : 1 - step((v - 1) / 0.9), tail = Math.min(W, Math.max(0, x - d * 150 * Math.min(1, v * 3) * cool));
+        if (Math.abs(x - tail) > 4 && cool > 0.07) D[3] += strip(Array.from({ length: 9 }, (_, j) => [tail + ((x - tail) * j) / 8, TOP + 0.2]), (q) => 3 * cool * (0.1 + 0.9 * q), same);
+      }
+      if (v <= 0.02 || v >= 1) return;
+      const burst = (k, w) => [[0.06, 1], [0.42, 0.72], [0.8, 1.05], [1.25, 0.6], [1.75, 0.42], [2.5, 0.5], [3.05, 0.8]].map(([a, l], j) => {
+        const L = 30 * l * k * (0.7 + 0.5 * Math.abs(Math.sin(i * 2.1 + j * 1.7))), cx = -d * Math.cos(a), cy = -Math.sin(a);
+        return same([[x - cy * w, 33 + cx * w], [x + cx * L, 33 + cy * L], [x + cy * w, 33 - cx * w]], new Set([0, 1, 2]));
+      }).join("") + same(Array.from({ length: 8 }, (_, j) => [x + 1.7 * w * Math.cos((j * TAU) / 8), 33 + 1.7 * w * Math.sin((j * TAU) / 8)]));
+      D[2] += burst(1.15, 3.6);
+      D[3] += burst(0.68, 2.3);
+    });
+    for (const o of sparks) {
+      const u = ((t - o.s[0] - o.s[1] * o.at + 1) % 1) / (0.1 + 0.17 * o.life);
+      if (u >= 1) continue;
+      const speed = (150 + 240 * o.v) * (0.7 + 0.6 * o.life), vx = -o.s[4] * Math.cos(o.up) * speed, vy = -Math.sin(o.up) * speed * 0.86, x0 = where(o.s, o.at);
+      const fly = (v) => { const y = 32 + vy * v * 0.72 + 172 * v * v; return [x0 + vx * v * (1 - 0.25 * v) * 0.72, y > 33 ? 33 - Math.abs(Math.sin((y - 33) * 0.16)) * 9 * (1 - v) : y]; };
+      const a = fly(Math.max(0, u - 0.2 * (1 - u * 0.4))), b = fly(u), w = (1.3 + 2 * o.fat) * (1 - u) ** 0.6;
+      if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 1.2 || b[0] < -10 || b[0] > W + 10) continue;
+      D[u < 0.45 ? 3 : 2] += strip([a, [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 - 0.4], b], (v) => w * (v < 0.75 ? 0.08 + v * 0.9 : 0.8 - (v - 0.75) * 1.4), (p) => same(p, new Set([2, 3]))); // a cabeça é a parte grossa; esfriando, vira brasa
+    }
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 18, seq = Array.from({ length: 44 }, (_, i) => i); // ao rolar a arma, uma passada só
+  return { exp: Array(N).fill(1.5), wide: W, caps: [9.5, 8.4], rest, seq, corner: 1, shift: 150, layers };
+};
+
+// Físico, à distância e mãos livres: riscos rápidos que saem da borda e deixam uma pausa.
+make.ranged = () => {
   const cut = (x, l, h, a, b) => { const P = (v) => [x + l * v, 42 - h * v ** 1.5]; const A = [], B = []; for (let i = 0; i <= 8; i++) { const v = a + ((b - a) * i) / 8, p = P(v), w = 2.6 * Math.sin((Math.PI * i) / 8); A.push([p[0] - w * 0.5, p[1] - w]); B.push([p[0] + w * 0.5, p[1] + w]); } return smooth([...A, ...B.reverse()], new Set([0, 8, 9])); };
   const C = [[20, 74, 36, 0], [96, 54, 26, 3], [152, 80, 38, 7]];
   const at = (i) => C.map(([x, l, h, s]) => { const k = i - s; return k === 0 ? cut(x, l, h, 0, 0.6) : k === 1 ? cut(x, l, h, 0.05, 1) : k === 2 ? cut(x, l, h, 0.5, 1.05) : ""; }).join("");
@@ -582,7 +623,8 @@ export const FX_TONES = {
   air: ["#61791b", "#9fc214", "#e2f292"], // avesso, corpo e luz
   light: ["#b9801a", "#dca02a", "#ffe074", "#fff6cf"], // avesso e frente da fita, cada um com a sua luz
   heal: ["#14735a", "#34d399", "#dcfff0", "#8fe6c6"], // caule, folha, pétala e a sombra dela
-  physical: ["#aebbbb"],
+  physical: ["#4b5056", "#a8a6a3", "#f2b552", "#f6f4ee"], // sombra, aço, brasa e faísca
+  ranged: ["#a8a6a3"],
   arcane: ["#61508f", "#a78bfa", "#e4dcff"], // fundo, corpo e luz
   portrait: ["#a3361b", "#ee6b25"],
   pool: ["#f79010"],

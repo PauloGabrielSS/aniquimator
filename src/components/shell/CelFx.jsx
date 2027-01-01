@@ -4,7 +4,7 @@ import { useReducedMotion } from "@/lib/motionPref";
 import { useA11y } from "@/lib/a11y";
 import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
-const FLASHY = ["bolt", "physical"]; // piscam: param em "Sem flashes"
+const FLASHY = ["bolt", "physical", "ranged"]; // piscam: param em "Sem flashes"
 /** O desenho que fica quando nada se mexe (o primeiro pode estar vazio). */
 const restOf = (fx) => fx.rest ?? 2;
 const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && !["portrait", "pool"].includes(kind) ? kind : "arcane");
@@ -17,6 +17,7 @@ const tonesOf = (name, color) => {
   if (name === "air") return [mix(color, 62, "#22300c"), color, mix(color, 40, "#fdffb4")]; // avesso, corpo e luz
   if (name === "heal") return [mix(color, 50, "#04251b"), color, mix(color, 32, "white"), mix(color, 66, "white")]; // caule, folha, pétala e a sombra dela
   if (name === "arcane") return [mix(color, 52, "#140f2a"), color, mix(color, 32, "white")]; // fundo, corpo e luz
+  if (name === "physical") return [mix(color, 30, "#23282e"), color, "#f0a93c", "var(--aq-spark, #f6f4ee)"]; // sombra, aço, brasa e faísca
   if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira
   if (name === "bolt") return [color, mix(color, 38, "white")]; // ele é a luz: miolo claro
@@ -215,12 +216,12 @@ export function CelCorner({ kind, color, beat, className }) {
   const name = nameOf(kind);
   const fx = celFx(name);
   const rest = restOf(fx);
-  const plain = name === "physical" || fx.wide; // os outros ficam melhores espelhados, com o maior perto do meio
+  const plain = name === "ranged" || fx.wide; // os outros ficam melhores espelhados, com o maior perto do meio
   const tones = tonesOf(name, color);
   const layer = (l, j) => (
     <g key={j} style={{ fill: mix(tones[j], plain ? 24 : 20, "var(--card)") }}>
       <path data-l={j} d={l[rest]} />
-      {fx.caps?.[j] && <path d={slope(fx.caps[j])} transform={`translate(${TILE}) scale(-1 1)`} />}
+      {fx.caps?.[j] && <path d={slope(fx.caps[j])} transform={fx.wide ? undefined : `translate(${TILE}) scale(-1 1)`} />}
     </g>
   );
   const blocked = calm || still || (noflash && FLASHY.includes(name));

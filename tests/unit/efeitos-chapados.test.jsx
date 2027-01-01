@@ -2,7 +2,7 @@ import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import { CelCorner, CelEdge, CelPortrait } from "../../src/components/shell/CelFx";
-import { FX_TONES, celFx } from "../../src/libs/celFx";
+import { FX_TONES, celFx, weaponFx } from "../../src/libs/celFx";
 import { DAMAGE_TYPES } from "../../src/libs/damageTypes";
 
 // Sem navegador: a tela vale como "animação completa".
@@ -24,6 +24,12 @@ describe("efeitos 2D chapados", () => {
     expect(new Set(DAMAGE_TYPES.map((d) => of(d.key))).size).toBe(DAMAGE_TYPES.length);
     expect(DAMAGE_TYPES.map((d) => of(d.key))).not.toContain("arcane");
     expect([of("heal"), of("arcane")]).toEqual(["heal", "arcane"]);
+  });
+  it("arma física: corpo a corpo amola; distância e mãos livres têm outro desenho; elemento vale mais", () => {
+    expect(weaponFx({ type: "physical", melee: true, name: "Bronze Sword" })).toBe("physical");
+    expect(weaponFx({ type: "physical", melee: false, name: "Shortbow" })).not.toBe("physical");
+    expect(weaponFx({ type: "physical", melee: true, name: "Unarmed Strike" })).not.toBe("physical");
+    expect(weaponFx({ type: "fire", melee: false })).toBe("fire");
   });
   it("fogo corre sem salto: um desenho fica perto do seguinte, inclusive na volta do laço", () => {
     const top = (d) => Math.min(...d.match(/-?\d+(\.\d+)? -?\d+(\.\d+)?/g).map((m) => +m.split(" ")[1]));
