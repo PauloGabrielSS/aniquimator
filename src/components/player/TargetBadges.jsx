@@ -61,24 +61,3 @@ export default function TargetBadges({ targets, limit, labeled, className }) {
     </span>
   );
 }
-
-/** Explica os ícones de limite que aparecem na lista. */
-export function LimitLegend({ keys }) {
-  const shown = Object.keys(LIMITS).filter((k) => keys.has(k));
-  if (!shown.length) return null;
-  return (
-    <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-[0.6875rem] text-muted-foreground">
-      {shown.map((k) => {
-        const I = LIMIT_ICONS[k];
-        return (
-          <span key={k} className="inline-flex items-center gap-1">
-            <span className={cn("grid size-4 place-items-center rounded-full", LIMIT_CLS)}>
-              <I className="size-2.5" aria-hidden />
-            </span>
-            {LIMITS[k]}
-          </span>
-        );
-      })}
-    </p>
-  );
-}

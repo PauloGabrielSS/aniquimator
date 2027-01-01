@@ -2,7 +2,7 @@
 // de server/src/rules.js. Os textos são resumos próprios, com a página impressa.
 import { useGroups } from "@local-db/groups";
 
-export const SHEET_SYSTEMS = ["quirks", "zeroPower", "camp", "technospheres"]; // ligadas por padrão
+export const SHEET_SYSTEMS = ["quirks", "zeroPower", "camp"]; // ligadas por padrão
 
 /** text: a regra em poucas palavras. site: o que muda no Aniquimator. */
 export const TABLE_RULES = [
@@ -40,7 +40,7 @@ export const TABLE_RULES = [
       { key: "quirks", name: "Peculiaridades", page: "Atlas (Alta Fantasia, p. 114)", text: "Um detalhe marcante que muda como o personagem joga.", site: "Desligada, some das fichas que ainda não usam." },
       { key: "zeroPower", name: "Poder Zero", page: "Alta Fantasia, p. 124", text: "Uma força que desperta quando o personagem está encurralado.", site: "Desligada, some das fichas que ainda não usam." },
       { key: "camp", name: "Atividades de acampamento", page: "Fantasia Natural, p. 130", text: "Cada personagem faz algo útil nas cenas de descanso.", site: "Desligada, some das fichas que ainda não usam." },
-      { key: "technospheres", name: "Tecnosferas", page: "Techno Fantasia, p. 130", text: "Esferas encaixadas no equipamento dão poderes e habilidades.", site: "Desligada, some das fichas que ainda não usam." },
+      { key: "technospheres", name: "Tecnosferas", page: "Techno Fantasia, p. 130", text: "Esferas encaixadas no equipamento dão poderes e habilidades.", site: "Ligada, os jogadores podem usar tecnosferas na ficha. Desligada, o card fica bloqueado." },
     ],
   },
 ];
@@ -59,10 +59,11 @@ export const ruleOn = (group, key) => !!group && !noBookFor(group, key) && (grou
 
 /**
  * Regras que valem para uma ficha: as de todos os grupos dela. Ligada em um, vale.
- * `tables` são os grupos; sem grupo (ou sem conta), `on` devolve o padrão.
+ * `tables` são os grupos; sem grupo (ou sem conta), `on` devolve o padrão,
+ * e as tecnosferas ficam livres: não há mestre para liberar.
  */
 export function useTableRules(groupIds) {
   const { groups } = useGroups();
   const tables = (groups || []).filter((g) => (groupIds || []).includes(g.id));
-  return { tables, on: (key) => (tables.length ? tables.some((g) => ruleOn(g, key)) : isDefaultOn(key)) };
+  return { tables, on: (key) => (tables.length ? tables.some((g) => ruleOn(g, key)) : isDefaultOn(key) || key === "technospheres") };
 }

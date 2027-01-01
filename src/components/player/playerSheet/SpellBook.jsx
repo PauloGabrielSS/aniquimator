@@ -27,6 +27,25 @@ const Art = ({ spell, cls, className, glyph }) =>
     <SpellTile spell={spell} cls={shape(spell, cls)} className={className} glyph={glyph} />
   );
 
+/** Custo em PM: gota e número numa etiqueta; em Crise, o custo cheio riscado; sem PM que chegue, quanto falta. */
+function MpCost({ cost, full, have, per }) {
+  const lack = cost > have;
+  const reduced = full != null && full !== cost;
+  return (
+    <span className="flex shrink-0 items-center gap-2">
+      <span className={cn("text-xs", lack ? "font-semibold text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lack ? `faltam ${cost - have}` : per}</span>
+      <span
+        title={`Custa ${cost} PM${per ? ` ${per}` : ""}${reduced ? `, em vez de ${full}, em Crise` : ""}`}
+        className={cn("flex h-6 min-w-14 items-center justify-center gap-1 rounded-full px-2 text-sm font-bold tabular-nums", lack ? "bg-muted text-muted-foreground" : reduced ? "bg-rose-600 text-white" : "bg-[color-mix(in_oklab,var(--aq-mp,#0284c7)_80%,black)] text-white")}
+      >
+        <Droplet aria-hidden="true" className="size-3 fill-current" />
+        {reduced && <s className="text-xs font-semibold opacity-75">{full}</s>}
+        {cost}<span className="sr-only"> PM</span>
+      </span>
+    </span>
+  );
+}
+
 /** Índice do grimório: os feitiços de cada classe, com o custo do momento. */
 function Index({ groups, selected, onSelect, player }) {
   const { t } = useTranslate();
@@ -53,7 +72,7 @@ function Index({ groups, selected, onSelect, player }) {
               >
                 <Art spell={s} cls={cls} className="size-7 rounded-lg" glyph="size-4" />
                 <span className={cn("min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium")}>{nameOf(s, t)}</span>
-                <span className={cn("shrink-0 text-xs tabular-nums", cost > have ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{cost}{isGamble(s) ? "×D" : ""}</span>
+                <MpCost cost={cost} full={isGamble(s) ? null : Number(s.mp) || 0} have={have} per={isGamble(s) ? "por dado" : Number(s.maxTargets) !== 1 ? "por alvo" : ""} />
               </button>
             );
           })}
@@ -82,6 +101,7 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
   const cost = gamble ? Number(s.mp) || 0 : reduced ? crisisMp : s.mp ?? 0;
   const dmg = s.damage === "" || s.damage == null ? null : Number(s.damage);
   const types = gamble ? [] : spellDamageTypes(s).map((k) => damageType(k)).filter(Boolean);
+  const have = player.stats?.mp?.current ?? 0;
   const size = attrs?.[s.attr];
   const many = gamble || Number(s.maxTargets) !== 1;
   return (
@@ -99,13 +119,14 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
             {gamble ? <span>Aposta</span> : <TargetBadges targets={spellTargets({ name: s.name, targetDesc: s.targetDesc, isOffensive: s.isOffensive }, t)} limit={limitFromText(s.description)} />}
           </div>
         </div>
-        <div className={cn("shrink-0 text-right", reduced ? "text-rose-700 dark:text-rose-300" : "text-sky-700 dark:text-sky-300")}>
-          <p className="m-0 flex items-baseline justify-end gap-1 text-2xl font-bold leading-none tabular-nums">
-            {reduced && <s className="text-sm font-semibold opacity-60">{s.mp ?? 0}</s>}{cost}
-            <span className="flex items-center gap-0.5 text-xs font-semibold"><Droplet className="size-3" />PM</span>
+        <div className="flex shrink-0 flex-col items-end text-right">
+          <p className={cn("m-0 flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-2xl font-bold leading-none tabular-nums text-white", reduced ? "bg-rose-600" : "bg-[color-mix(in_oklab,var(--aq-mp,#0284c7)_80%,black)]")}>
+            <Droplet aria-hidden="true" className="size-4 fill-current" />
+            {reduced && <s className="text-base font-semibold opacity-75">{s.mp ?? 0}</s>}{cost}
+            <span className="text-sm font-semibold">PM</span>
           </p>
-          {many && <p className="m-0 mt-1 text-xs">{gamble ? "por dado" : "por alvo"}</p>}
-          {crisisMp != null && <p className="m-0 mt-1 text-xs text-rose-700 dark:text-rose-400">{reduced ? "Em Crise" : `Em Crise: ${crisisMp}`}</p>}
+          <p className="m-0 mt-1 text-xs text-muted-foreground">{[many && (gamble ? "por dado" : "por alvo"), reduced ? "em Crise" : crisisMp != null && `em Crise: ${crisisMp}`].filter(Boolean).join(" · ")}</p>
+          {cost > have && <p className="m-0 text-xs font-semibold text-amber-700 dark:text-amber-300">Faltam {cost - have} PM</p>}
         </div>
       </div>
       <dl className="m-0 mt-4 flex flex-col gap-1.5">

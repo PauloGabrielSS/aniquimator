@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { AlertTriangle, Dices, Gem, Pencil, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, Dices, Gem, Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -10,6 +10,7 @@ import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
 import { damageType } from "../../../libs/damageTypes";
 import { useBooks } from "../../../libs/tableBooks";
+import { useTableRules } from "../../../libs/tableRules";
 import classList from "../../../libs/classes";
 import heroicSkills from "../../../libs/heroicSkills";
 import { HOPLOSPHERES, MNEMO_CLASSES, TECH_MODES, TECH_SLOTS, activeMnemo, coagulated, hoplo, itemSpheres, mnemoLevel, mnemoValue, randomHoplo, selfMnemoLimit } from "../../../libs/technospheres";
@@ -114,13 +115,16 @@ function HoploPicker({ open, onOpenChange, onAdd }) {
   );
 }
 
-/** Regras de tecnosferas (aba Equipamento). */
-export default function Technospheres({ player, setPlayer, isEditMode }) {
+/** Regras de tecnosferas (aba Equipamento). Numa mesa, só com a liberação do mestre: sem ela, não liga nem edita, só desliga. */
+export default function Technospheres({ player, setPlayer, isEditMode: canEdit }) {
+  const { tables, on } = useTableRules(player.groups);
+  const allowed = on("technospheres");
+  const isEditMode = canEdit && allowed;
   const { t } = useTranslate();
   const [picking, setPicking] = useState(false);
   const [editing, setEditing] = useState(null);
   const tech = player.tech || {};
-  if (!tech.on && !isEditMode) return null;
+  if (!tech.on && !canEdit) return null;
   const mode = tech.mode || "full";
   const useH = mode !== "mnemo";
   const useM = mode !== "hoplo";
@@ -168,9 +172,15 @@ export default function Technospheres({ player, setPlayer, isEditMode }) {
         icon={Gem}
         title="Tecnosferas"
         subtitle="Regra opcional · Atlas: Techno Fantasia, p. 130"
-        action={isEditMode && <Switch aria-label="Usar tecnosferas" checked={!!tech.on} onCheckedChange={(v) => set(() => ({ on: v }))} />}
+        action={canEdit && <Switch aria-label="Usar tecnosferas" disabled={!allowed && !tech.on} checked={!!tech.on} onCheckedChange={(v) => set(() => ({ on: v }))} />}
       >
-        {!tech.on ? (
+        {!allowed && (
+          <p className={cn("m-0 flex items-start gap-2 text-sm text-muted-foreground", tech.on && "mb-4 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-foreground")}>
+            <Lock className="mt-0.5 size-4 shrink-0" />
+            <span>O mestre não liberou tecnosferas em {tables.map((g) => g.name).join(", ")}. Ele libera em Ajustes da mesa, nas regras opcionais.{tech.on && " O que está aqui fica guardado e continua contando até você desligar."}</span>
+          </p>
+        )}
+        {!tech.on ? allowed && (
           <p className="text-sm text-muted-foreground">Cristais que entram em armas personalizadas e armaduras: mnemosferas dão poderes de classe e hoplosferas dão efeitos ao item. Só ligue se o grupo todo usar a regra.</p>
         ) : (
           <div className="flex flex-col gap-5">

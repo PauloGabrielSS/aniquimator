@@ -639,7 +639,7 @@ export default function PlayerEdit() {
     rituals: () => ritualsCard,
     arcana: own(PlayerArcana),
     gadgets: own(PlayerGadgets),
-    projects: () => <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />,
+    projects: () => <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />,
     garden: own(PlayerMagiseed),
     deck: own(PlayerDeck),
     symbols: own(PlayerSymbol),
@@ -715,8 +715,8 @@ export default function PlayerEdit() {
         <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} slots title="Equipado" hint="O que está em cada lugar e o que está livre. Role ataques daqui." />
         {gap}
         <EditPlayerEquipment player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} bag locked={locked} />
-        {!desk && <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />}
-        <RuleGate rule="technospheres" player={playerTemp} inUse={!!playerTemp.tech?.on}><Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+        {!desk && <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />}
+        <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
       </>
     );
     // Informações: a história do personagem.
@@ -827,12 +827,14 @@ export default function PlayerEdit() {
               <div className="flex min-w-0 flex-col gap-4">
                 <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
                 <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} onSearch={() => setSearching(true)} />
-                {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
-                <SheetPage ref={deskContent} tab={places.find((o) => o.key === shownPlace)} pools={playerTemp.stats}>
-                  <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
-                    {protoContent()}
-                  </SheetTabPanels>
-                </SheetPage>
+                {/* A altura mínima é da área, não da folha: trocar para uma aba curta não faz a página pular, e a folha acaba com o conteúdo. */}
+                <div className="min-h-[calc(100dvh-16rem)]">
+                  <SheetPage ref={deskContent} tab={places.find((o) => o.key === shownPlace)} pools={playerTemp.stats}>
+                    <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
+                      {protoContent()}
+                    </SheetTabPanels>
+                  </SheetPage>
+                </div>
               </div>
               <div className={cn("sticky flex flex-col gap-4", STICK_TOP)}>
                 {quick}
@@ -1078,7 +1080,7 @@ export default function PlayerEdit() {
             isEditMode={canEdit}
           />
           <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
-          <RuleGate rule="technospheres" player={playerTemp} inUse={!!playerTemp.tech?.on}><Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} /></RuleGate>
+          <Technospheres player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         </>
         )}
         {openTab === 6 && (

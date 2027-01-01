@@ -8,6 +8,7 @@ test("regras: ausentes usam o padrão, e os sistemas da ficha começam ligados",
   assert.equal(r.blitz, true);
   assert.equal(r.camp, false);
   assert.equal(r.quirks, true);
+  assert.equal(r.technospheres, false); // só com a liberação do mestre
   assert.equal(r.superiority, false);
   assert.equal("invente" in r, false);
   assert.deepEqual(fullRules(null), { ...RULE_DEFAULTS, last: { embodiment: [], mvp: [] } });

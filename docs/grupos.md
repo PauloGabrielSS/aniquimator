@@ -81,7 +81,8 @@ O grupo guarda só as chaves alteradas. Para criar uma função nova: acrescente
 
 O mestre liga em Ajustes as regras opcionais dos livros. O servidor só guarda a escolha (`groups.rules`, chaves e padrões em [`server/src/rules.js`](../server/src/rules.js)); quem aplica cada uma é o site. O catálogo, com resumo, página e efeito no site, é [`src/libs/tableRules.js`](../src/libs/tableRules.js), e as telas são [`GroupRules.tsx`](../src/routes/groups/GroupRules.tsx). Toda a mesa vê a lista na página do grupo.
 
-- Tudo começa desligado, menos os sistemas da ficha (`quirks`, `zeroPower`, `camp`, `technospheres`). Desligar um deles não apaga nada: [`RuleGate`](../src/components/player/RuleGate.jsx) esconde de quem não usa e avisa quem usa.
+- Tudo começa desligado, menos os sistemas da ficha (`quirks`, `zeroPower`, `camp`). Desligar um deles não apaga nada: [`RuleGate`](../src/components/player/RuleGate.jsx) esconde de quem não usa e avisa quem usa.
+- **Tecnosferas** (`technospheres`) começam desligadas numa mesa: sem a liberação do mestre, o card da ficha aparece bloqueado (não liga nem edita; quem já usava só pode desligar). Ficha sem mesa usa à vontade.
 - Na ficha vale a soma dos grupos dela: ligada em um, vale (`useTableRules`). No combate, vale o grupo da mesa aberta ou o dos personagens do encontro.
 - **Livros da mesa:** `bookHigh`, `bookNatural`, `bookTechno`, `bookCodex` e `bookPlaytest` (ligados por padrão; o Livro Básico vale sempre). [`libs/tableBooks.jsx`](../src/libs/tableBooks.jsx) põe a escolha em volta da ficha, e os seletores (classes, poderes heroicos, Arcanos, peculiaridades, itens raros, mnemosferas) perguntam a `useBooks()`. Seletor novo com `book` deve fazer o mesmo. Nada sai da ficha; nos Ajustes o mestre vê quem já usa um livro desligado. Um sistema da ficha sai junto com o livro dele (`noBookFor`).
 - `rules.last` guarda quem ganhou a última Personificação e o último Destaque, para não ganhar duas vezes seguidas.

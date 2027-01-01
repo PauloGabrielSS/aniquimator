@@ -514,7 +514,7 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, onSearch, re
 export function SheetPage({ children, tab, pools, ref }) {
   const color = tab?.color;
   return (
-    <div ref={ref} className="-mt-[17px] min-h-[calc(100dvh-16rem)] min-w-0 rounded-2xl border p-4 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
+    <div ref={ref} className="-mt-[17px] min-w-0 rounded-2xl border p-4 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
       <CardArt icon={tab?.icon} color={tab?.art || color} art={CARD_ART} pools={pools}>{children}</CardArt>
     </div>
   );

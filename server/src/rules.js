@@ -22,7 +22,7 @@ export const RULE_DEFAULTS = {
   quirks: true,
   zeroPower: true,
   camp: true,
-  technospheres: true,
+  technospheres: false, // o mestre libera
   // livros permitidos (o Livro Básico vale sempre)
   bookHigh: true,
   bookNatural: true,

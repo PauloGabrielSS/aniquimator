@@ -100,7 +100,7 @@ export default function Projects({ player, setPlayer, isEditMode }) {
   const inventor = (player.classes || []).some((c) => c.name === "Tinkerer");
   const [crew, setCrew] = useState({ pcs: 1, tinkerers: inventor ? 1 : 0, visionary: skillLevel(player, "Tinkerer", "Visionary"), helpers: 0 });
   const list = player.projects || [];
-  if (!isEditMode && !list.length) return null;
+  if (!isEditMode && !list.length) return <p className="tw m-0 py-6 text-center text-sm text-muted-foreground">Nenhum projeto ainda.</p>;
   // Só para classes que trabalham com projetos (Inventor, Gourmet); quem já tinha projetos continua vendo.
   if (player.classes && !projectsAllowed(player) && !list.length) return null;
   const perDay = dailyProgress(crew);
@@ -131,10 +131,19 @@ export default function Projects({ player, setPlayer, isEditMode }) {
         icon={Hammer}
         title="Projetos e materiais"
         subtitle={list.length ? `${list.filter((x) => x.progress < x.need).length} em andamento · ${list.filter((x) => x.progress >= x.need).length} concluído(s)` : "Invenções que levam dias para ficar prontas"}
-        action={isEditMode && <Button size="sm" onClick={() => setEditing(blank())}><Plus /> Novo projeto</Button>}
+        action={isEditMode && list.length > 0 && <Button size="sm" onClick={() => setEditing(blank())}><Plus /> Novo projeto</Button>}
       >
         <div className="flex flex-col gap-3">
-          {!list.length && <p className="text-sm text-muted-foreground">Começar projetos exige o poder certo, como Engenhocas do Inventor ou a peculiaridade Inventor Prodígio. Qualquer personagem pode ajudar.</p>}
+          {!list.length && (
+            <div className="flex flex-col items-start gap-3 rounded-xl border border-dashed p-4">
+              <div>
+                <p className="m-0 font-semibold">Crie o primeiro projeto</p>
+                <p className="m-0 mt-1 text-sm text-muted-foreground">Escolha potência, área e uso: o custo e os dias de trabalho saem na hora. Você também pode partir de um exemplo pronto.</p>
+              </div>
+              <Button data-ripple onClick={() => setEditing(blank())}><Plus /> Criar projeto</Button>
+              <p className="m-0 text-xs text-muted-foreground">Começar exige o poder certo, como Engenhocas do Inventor ou a peculiaridade Inventor Prodígio. Qualquer personagem pode ajudar.</p>
+            </div>
+          )}
           {isEditMode && list.some((x) => x.progress < x.need) && (
             <div className="rounded-xl border p-3">
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
