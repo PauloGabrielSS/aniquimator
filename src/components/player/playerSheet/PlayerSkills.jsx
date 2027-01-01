@@ -347,7 +347,7 @@ function SkillsByUse({ asked, groups, t, noTag = false, onPrepare, player, setPl
   );
 }
 
-/** Uma classe da vitrine: clicar filtra, segurar enche o anel em volta do emblema e abre os detalhes. */
+/** Uma classe da vitrine: clicar filtra, segurar enche o cartão com a cor da classe e abre os detalhes. */
 function ShowcaseClass({ c, name, lvl, on, dim, onPick, onHold }) {
   const { filling, props } = useHold(onHold, onPick);
   return (
@@ -355,18 +355,15 @@ function ShowcaseClass({ c, name, lvl, on, dim, onPick, onHold }) {
       type="button"
       aria-pressed={on}
       title={onHold ? "Clique para filtrar; segure para ver os detalhes" : undefined}
+      draggable={false}
       {...props}
-      className={cn("group/cls flex w-28 touch-manipulation select-none flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center outline-none transition-[background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-muted" : "hover:bg-muted/50", dim && "opacity-55 hover:opacity-100")}
+      className={cn("group/cls relative isolate flex w-28 touch-manipulation select-none flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center outline-none transition-[background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-muted" : "hover:bg-muted/50", dim && "opacity-55 hover:opacity-100")}
     >
-      <span className="relative grid place-items-center transition-transform duration-200 group-hover/cls:-translate-y-1 group-active/cls:scale-95">
-        <ClassBadge name={c.name} look={c.look} size="lg" level={lvl} mastered={lvl >= 10} className="size-16" />
-        {filling && (
-          <svg data-hold aria-hidden="true" viewBox="0 0 80 80" fill="none" strokeWidth="4" className="pointer-events-none absolute -inset-2 size-20 -rotate-90 text-primary">
-            <circle cx="40" cy="40" r="37" stroke="currentColor" opacity="0.2" />
-            <motion.circle cx="40" cy="40" r="37" stroke="currentColor" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: HOLD_FILL / 1000, ease: "linear" }} />
-          </svg>
-        )}
+      {/* Segurando, a cor da classe sobe por trás do cartão; soltar antes faz descer. */}
+      <span data-hold={filling || undefined} aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden rounded-2xl">
+        <motion.span className="absolute inset-0 origin-bottom" style={{ background: `color-mix(in oklab, ${classColor(c.name) || "var(--primary)"} 42%, var(--card))` }} initial={false} animate={{ scaleY: filling ? 1 : 0 }} transition={filling ? { duration: HOLD_FILL / 1000, ease: "linear" } : { duration: 0.16, ease: [0.23, 1, 0.32, 1] }} />
       </span>
+      <ClassBadge name={c.name} look={c.look} size="lg" level={lvl} mastered={lvl >= 10} className={cn("size-16 transition-transform duration-200", filling ? "scale-95" : "group-hover/cls:-translate-y-1 group-active/cls:scale-95")} />
       <span className="w-full min-w-0">
         <span className="block break-words text-sm font-semibold leading-tight">{name}</span>
         <span className={cn("block text-xs", lvl >= 10 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lvl >= 10 ? "Dominada" : `Nível ${lvl}`}</span>

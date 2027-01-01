@@ -30,6 +30,8 @@ export default function useHold(onHold, onClick) {
         held.current = true;
         stop();
         onHold();
+        // Se a janela aberta ficar com o soltar do mouse, o próximo clique (ou Enter) volta a valer.
+        addEventListener("pointerup", () => setTimeout(() => (held.current = false)), { once: true, capture: true });
       }, HOLD_WAIT + HOLD_FILL),
     ];
   };
