@@ -1082,14 +1082,6 @@ html:not(.dark) .aq-aura[data-aura="dark"] { opacity: 0.3; }
 @keyframes aq-star { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
 html:is([data-motion="soft"], [data-motion="off"]) :is(.aq-dash-sweep, .aq-stars-star) { animation: none !important; }
 
-/* Mananciais da cena (Invocador): uma faixa do fundo para cada um, com as bordas se misturando. */
-.aq-scene { position: absolute; inset: 0; z-index: -1; display: flex; }
-.aq-scene > span { position: relative; flex: 1; min-width: 0; isolation: isolate; background: linear-gradient(to top, color-mix(in oklab, var(--scene) 26%, transparent), color-mix(in oklab, var(--scene) 7%, transparent)); animation: aq-scene-in 0.7s ease-out both; }
-.aq-scene > span { --fade-l: 0px; --fade-r: 0px; -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); mask-image: linear-gradient(to right, transparent, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent); }
-.aq-scene > span:not(:first-child) { --fade-l: 64px; margin-left: -64px; }
-.aq-scene > span:not(:last-child) { --fade-r: 64px; }
-.aq-scene .aq-aura, .dark .aq-scene .aq-aura { opacity: 0.75; -webkit-mask-image: none; mask-image: none; }
-@keyframes aq-scene-in { from { opacity: 0; } }
 .aq-pop { animation: aq-pop 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.4); }
 @keyframes aq-pop { 0% { transform: scale(0.9); } 60% { transform: scale(1.06); } }
 

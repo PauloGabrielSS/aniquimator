@@ -29,7 +29,7 @@ export default function PlayerInvoker({ player, setPlayer, isEditMode }) {
           {entries.map(({ spell, cls, idx }) => (
             <div key={`${cls}-${idx}`}>
               {entries.length > 1 && <p className="mb-2 text-xs font-semibold uppercase text-muted-foreground">{t(cls)}</p>}
-              <InvokerPanel spend={{ useMp, setUseMp }} invoker={spell} player={player} setPlayer={can ? setPlayer : undefined} onUpdate={can ? (patch) => update(cls, idx, patch) : null} onSpendMp={can ? spendMp : null} editable={can} compact />
+              <InvokerPanel spend={{ useMp, setUseMp }} invoker={spell} player={player} setPlayer={can ? setPlayer : undefined} onUpdate={can ? (patch) => update(cls, idx, patch) : null} onSpendMp={can ? spendMp : null} editable={can} />
             </div>
           ))}
         </div>

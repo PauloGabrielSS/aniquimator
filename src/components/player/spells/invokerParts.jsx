@@ -1,16 +1,17 @@
-import React, { useState } from "react";
-import { Switch } from "@/components/ui/switch";
+import React, { useEffect, useRef, useState } from "react";
+import { motion } from "motion/react";
 import SpendToggle from "../../shell/SpendToggle";
-import { Activity, CloudLightning, Cloudy, Droplets, Feather, Flame, Hourglass, Info, Mountain, Skull, Snowflake, Sparkle, Sparkles, Sprout, ThermometerSnowflake, Tornado, Users, Wind, Zap } from "lucide-react";
+import { Activity, CloudLightning, Cloudy, Droplets, Feather, Flame, Hourglass, Lock, Mountain, RefreshCw, Skull, Snowflake, Sparkle, Sparkles, Sprout, ThermometerSnowflake, Tornado, Wind, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { TypeIcon } from "../stats/types";
 import { SPELL_TILE } from "../../../libs/spellIcons";
 import ClassTile from "./ClassTile";
-import DamageAura from "../equipment/DamageAura";
 import CastFlash from "./CastFlash";
 import { damageType } from "../../../libs/damageTypes";
-import PrepIsland from "../playerSheet/PrepIsland";
+import PrepIsland, { IslandChips } from "../playerSheet/PrepIsland";
+import MpCost from "../MpCost";
+import { useReducedMotion } from "@/lib/motionPref";
 
 // Invocador (Natural Fantasy, p. 155–157): 5 mananciais × 4 invocações.
 export const WELLSPRINGS = {
@@ -59,9 +60,9 @@ export function InvocationBadge({ inv, className }) {
 }
 
 const TYPES = {
-  blast: { label: "Explosão", np: 1, cls: "bg-red-500/12 text-red-700 dark:text-red-300" },
-  hex: { label: "Praga", np: 2, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300" },
-  utility: { label: "Utilitária", np: 3, cls: "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300" },
+  blast: { label: "Explosão", np: 1 },
+  hex: { label: "Praga", np: 2 },
+  utility: { label: "Utilitária", np: 3 },
 };
 
 function skillLevel(player, name) {
@@ -102,36 +103,140 @@ function Effect({ inv, level, expand }) {
   );
 }
 
+/** Tinta escura da própria cor do manancial, para texto em cima dela. */
+const inkOn = (color) => `color-mix(in oklab, ${color} 22%, black)`;
+
+/** Uma invocação dentro do portal: a linha toda prepara. */
+function InvocationRow({ inv, effect, onPrepare, have, active, flash }) {
+  const body = (
+    <>
+      {flash && <CastFlash key={flash} kind={inv.fx.heal ? "heal" : inv.fx.hex ? "arcane" : auraOf(inv.ws)} color={WELLSPRINGS[inv.ws].color} />}
+      <InvocationBadge inv={inv} className="size-11 shrink-0" />
+      <span className="min-w-0 flex-1">
+        <span className="block font-semibold leading-tight">{inv.name}</span>
+        <span className="mt-1 block text-sm text-foreground/85">{effect}</span>
+      </span>
+      <MpCost cost={5} have={have} />
+    </>
+  );
+  const cls = "relative isolate flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-base";
+  return onPrepare ? (
+    <button type="button" data-ripple aria-pressed={active} aria-label={`Preparar ${inv.name}, 5 PM`} onClick={onPrepare} className={cn(cls, "outline-none transition-[background-color,scale] active:scale-[0.99] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", active ? "bg-foreground/12" : "hover:bg-foreground/8")}>{body}</button>
+  ) : <div className={cls}>{body}</div>;
+}
+
+/** O portal de um manancial: a cor dele no alto e, dentro, o que dá para invocar. O que falta aprender diz em que NP abre. */
+function Portal({ ws, inner, sl, effectOf, onPrepare, have, prep, last }) {
+  const w = WELLSPRINGS[ws];
+  const Icon = w.icon;
+  const mine = INVOCATIONS.filter((i) => i.ws === ws);
+  const open = mine.filter((i) => TYPES[i.type].np <= sl);
+  const locked = Object.entries(TYPES).filter(([, v]) => v.np > sl);
+  return (
+    <section aria-label={`Manancial de ${w.label}`} className="flex min-w-0 flex-col overflow-hidden rounded-xl" style={{ background: `color-mix(in oklab, ${w.color} 18%, var(--card))` }}>
+      <header className="relative flex items-center gap-3 overflow-hidden px-4 py-3" style={{ background: w.color, color: inkOn(w.color) }}>
+        <Icon aria-hidden="true" className="absolute -right-3 -top-5 size-24 opacity-20" />
+        <Icon aria-hidden="true" className="size-7" />
+        <h4 className="m-0 text-xl font-bold leading-none">{w.label}</h4>
+        {inner && <span className="text-sm font-semibold">Manancial Interior</span>}
+      </header>
+      <div className="flex flex-1 flex-col gap-0.5 p-1.5">
+        {open.map((inv) => (
+          <InvocationRow key={inv.key} inv={inv} effect={effectOf(inv)} have={have} active={prep?.key === inv.key} flash={last?.key === inv.key ? last.at : 0} onPrepare={onPrepare && (() => onPrepare(inv))} />
+        ))}
+        {locked.length > 0 && (
+          <ul className="m-0 mt-auto list-none space-y-1 p-3 text-sm text-muted-foreground">
+            {locked.map(([type, v]) => (
+              <li key={type} className="flex items-center gap-2">
+                <Lock aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="min-w-0 flex-1">{mine.filter((i) => i.type === type).map((i) => i.name).join(" e ")}</span>
+                <span className="shrink-0 text-xs">abre no NP {v.np}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+const SPOT = WS_KEYS.map((_, i) => {
+  const a = ((-90 + i * 72) * Math.PI) / 180;
+  return { left: `${50 + 36 * Math.cos(a)}%`, top: `${50 + 36 * Math.sin(a)}%` };
+});
+
+/** Roda dos mananciais: marque os dois da cena e ela fecha sozinha. */
+function Wheel({ now, inner, onDone, onCancel }) {
+  const reduce = useReducedMotion();
+  const [picked, setPicked] = useState([]);
+  const box = useRef(null);
+  const done = useRef(onDone);
+  useEffect(() => { done.current = onDone; });
+  useEffect(() => { if (onCancel) box.current?.querySelector("button:not(:disabled)")?.focus({ preventScroll: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // Um instante com os dois acesos antes de abrir os portais.
+  useEffect(() => {
+    if (picked.length < 2) return undefined;
+    const id = setTimeout(() => done.current(picked), 320);
+    return () => clearTimeout(id);
+  }, [picked]);
+  const pick = (k) => setPicked((l) => (l.includes(k) ? l.filter((x) => x !== k) : l.length < 2 ? [...l, k] : l));
+  return (
+    <div className="flex flex-col items-center gap-3 py-2">
+      <div ref={box} role="group" aria-label="Mananciais da cena" className="relative size-80 max-w-full">
+        <span aria-hidden="true" className="absolute inset-[14%] rounded-full border-2 border-border" />
+        <p aria-live="polite" className="absolute inset-[32%] m-0 flex flex-col items-center justify-center text-center">
+          <span className="text-2xl font-bold tabular-nums leading-tight">{picked.length} de 2</span>
+          <span className="text-xs text-muted-foreground">na cena</span>
+        </p>
+        {WS_KEYS.map((k, i) => {
+          const w = WELLSPRINGS[k];
+          const Icon = w.icon;
+          const fixed = k === inner;
+          const on = fixed || picked.includes(k);
+          return (
+            <motion.span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={SPOT[i]} initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2, delay: reduce ? 0 : i * 0.03, ease: [0.23, 1, 0.32, 1] }}>
+              <button type="button" aria-pressed={on} disabled={fixed} onClick={() => pick(k)} title={fixed ? "Manancial Interior: sempre disponível" : now.includes(k) ? "É um dos mananciais de agora" : undefined}
+                className={cn("flex size-20 flex-col items-center justify-center gap-1 rounded-full border-2 text-sm font-semibold outline-none transition-[background-color,color,scale] duration-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card", on ? "scale-105" : "bg-card text-foreground hover:bg-muted")}
+                style={{ borderColor: w.color, ...(on && { background: w.color, color: inkOn(w.color) }) }}>
+                <Icon aria-hidden="true" className="size-6" style={on ? undefined : { color: w.color }} />
+                {w.label}
+              </button>
+            </motion.span>
+          );
+        })}
+      </div>
+      <p className="m-0 text-center text-sm text-muted-foreground">Marque os dois mananciais que o mestre disser que estão na cena.{inner ? ` ${WELLSPRINGS[inner].label} é o seu Manancial Interior e vale sempre.` : ""}</p>
+      <div className="flex min-h-8 gap-2">
+        {picked.length === 1 && <Button size="sm" variant="outline" onClick={() => onDone(picked)}>Usar só {WELLSPRINGS[picked[0]].label}</Button>}
+        {onCancel && <Button size="sm" variant="ghost" onClick={onCancel}>Manter os de agora</Button>}
+      </div>
+    </div>
+  );
+}
+
 /**
- * Painel do Invocador: mananciais da cena (o mestre define 2), invocações disponíveis
- * pelo NP em Invocação, e lançar (5 PM + 10 PM por alvo extra com Invocações Conectadas).
+ * Painel do Invocador: um portal por manancial da cena (o mestre define 2), com as invocações que o NP em
+ * Invocação já abriu. "Trocar" mostra a roda dos cinco mananciais. Invocar custa 5 PM, mais 10 PM por alvo
+ * extra com Invocações Conectadas; os alvos ficam na ilha de preparo.
  */
-export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editable, compact, spend, setPlayer }) {
+export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editable, spend, setPlayer }) {
   const sl = skillLevel(player, "Invocation") || invoker.skillLevel || 0;
   const linked = skillLevel(player, "LinkedInvocation");
   const expandLvl = skillLevel(player, "WellspringExpansion");
   const level = player?.lvl || 0;
-  const active = invoker.activeWellsprings || [];
-  const inner = invoker.innerWellspring && invoker.chosenWellspring ? invoker.chosenWellspring : null;
-  const available = new Set([...active, ...(inner ? [inner] : [])]);
+  const active = (invoker.activeWellsprings || []).filter((k) => WELLSPRINGS[k]);
+  const inner = invoker.innerWellspring && WELLSPRINGS[invoker.chosenWellspring] ? invoker.chosenWellspring : null;
+  const portals = [...new Set([...active, ...(inner ? [inner] : [])])];
+  const reduce = useReducedMotion();
+  const [swap, setSwap] = useState(false);
   const [extra, setExtra] = useState(0);
   const [ownUseMp, setOwnUseMp] = useState(true);
   const useMp = spend ? spend.useMp : ownUseMp;
   const setUseMp = spend ? spend.setUseMp : setOwnUseMp;
-  const [last, setLast] = useState(null);
-  const [showAll, setShowAll] = useState(false);
+  const [last, setLast] = useState(null); // { key, at }: clarão na invocação usada
   const mp = player?.stats?.mp?.current;
   const [prep, setPrep] = useState(null); // invocação em preparo
-
-  const toggleWs = (k) => {
-    if (!onUpdate || k === inner) return;
-    const has = active.includes(k);
-    const next = has ? active.filter((x) => x !== k) : [...active, k].slice(-2);
-    onUpdate({ activeWellsprings: next });
-  };
-  const types = Object.entries(TYPES).filter(([, v]) => v.np <= sl).map(([k]) => k);
-  const list = INVOCATIONS.filter((i) => (showAll ? true : available.has(i.ws)) && (showAll || types.includes(i.type)));
-  const cost = 5 + extra * 10;
+  const choosing = !!onUpdate && sl > 0 && (swap || !active.length);
 
   // Texto do efeito com os números prontos, para o aviso ao mestre e para o aliado.
   const lvDmg = level >= 40 ? 10 : level >= 20 ? 5 : 0;
@@ -144,81 +249,32 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
     if (f.mp) return `perde ${f.mp + lvPts} PM e fica ${f.status}`;
     return `${f.dmg + lvDmg + (inv.type === "blast" ? expandLvl : 0)} de dano de ${type(f.el)}${f.status ? ` e fica ${f.status}` : ""}`;
   };
+  const prepare = (inv) => {
+    setExtra(0);
+    setPrep(prep?.key === inv.key ? null : inv);
+  };
 
+  if (!sl) return <p className="m-0 rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">Aprenda o poder Invocação (aba Habilidades) para usar invocações.</p>;
   return (
     <div className="flex flex-col gap-3">
-      {/* Mananciais */}
-      <div className="relative isolate flex flex-col gap-1.5 overflow-hidden rounded-2xl border p-3">
-        {/* A paisagem da cena: cada manancial presente ocupa uma faixa do fundo. */}
-        <span aria-hidden="true" className="aq-scene">
-          {WS_KEYS.filter((k) => available.has(k)).map((k) => (
-            <span key={k} style={{ "--scene": WELLSPRINGS[k].color }}><DamageAura type={auraOf(k)} color={WELLSPRINGS[k].color} /></span>
-          ))}
-        </span>
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="font-semibold uppercase tracking-wide text-muted-foreground">Mananciais da cena</span>
-          <span className={cn("rounded-full px-2 py-0.5 font-bold", active.length === 2 ? "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300" : "bg-amber-500/15 text-amber-800 dark:text-amber-300")}>
-            {active.length}/2
-          </span>
-          {inner && <span className="text-muted-foreground">+ Manancial Interior: {WELLSPRINGS[inner]?.label}</span>}
-          {active.length > 0 && onUpdate && (
-            <button type="button" onClick={() => onUpdate({ activeWellsprings: [] })} className="ml-auto min-h-7 rounded-md px-2 text-muted-foreground hover:bg-muted hover:text-foreground">
-              Nova cena
-            </button>
-          )}
-        </div>
-        <div className="grid grid-cols-5 gap-1.5">
-          {WS_KEYS.map((k) => {
-            const w = WELLSPRINGS[k];
-            const on = available.has(k);
-            const Icon = w.icon;
-            return (
-              <button
-                key={k}
-                type="button"
-                onClick={() => toggleWs(k)}
-                disabled={!onUpdate}
-                className={cn("flex flex-col items-center gap-1 rounded-xl border-2 px-1 py-2 text-xs font-semibold transition-all", on ? "aq-pop text-white shadow-md" : "bg-card/80 opacity-60 hover:opacity-100", k === inner && "ring-2 ring-emerald-400 ring-offset-1 ring-offset-background")}
-                style={on ? { background: w.color, borderColor: w.color } : { borderColor: w.color + "80", color: w.color }}
-                title={k === inner ? "Manancial Interior (sempre disponível)" : on ? "Clique para remover" : "Clique para marcar como presente na cena"}
-              >
-                <Icon className="size-5" />
-                {w.label}
-              </button>
-            );
-          })}
-        </div>
-        {active.length < 2 && onUpdate && <span className="text-[0.6875rem] text-muted-foreground">Marque os 2 mananciais que o mestre disser que estão na cena.</span>}
-      </div>
-
-      {/* Nível e ajustes */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs">
-        <span className="flex items-center gap-1.5">
-          <Sparkles className="size-3.5 text-primary" /> Invocação NP {sl || "—"}:
-          {Object.entries(TYPES).map(([k, v]) => (
-            <span key={k} className={cn("rounded px-1.5 py-px font-semibold", v.np <= sl ? v.cls : "bg-muted text-muted-foreground line-through")}>{v.label}</span>
-          ))}
-        </span>
-        {expandLvl > 0 && <span className="text-muted-foreground">Expandir Manancial: +{expandLvl} (com arma adequada)</span>}
-        <label className="ml-auto flex items-center gap-1.5">
-          <input type="checkbox" className="size-5 shrink-0 accent-primary" checked={showAll} onChange={(e) => setShowAll(e.target.checked)} /> Ver todas
-        </label>
-      </div>
-
-      {editable && (
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg bg-muted/40 px-3 py-2 text-xs">
-          {!spend && <SpendToggle checked={useMp} onChange={setUseMp} have={mp} />}
-          {linked > 0 && (
-            <span className="flex items-center gap-1.5">
-              <Users className="size-3.5" /> Invocações Conectadas — alvos extras:
-              <Button size="icon" variant="outline" className="size-6" onClick={() => setExtra((v) => Math.max(0, v - 1))}>−</Button>
-              <b className="w-4 text-center tabular-nums">{extra}</b>
-              <Button size="icon" variant="outline" className="size-6" onClick={() => setExtra((v) => Math.min(linked, v + 1))}>+</Button>
-              <span className="text-muted-foreground">(+10 PM cada, até {linked})</span>
-            </span>
-          )}
+      {((onUpdate && !choosing) || (editable && !spend)) && (
+        <div className="flex flex-wrap items-center justify-end gap-3">
+          {editable && !spend && <SpendToggle checked={useMp} onChange={setUseMp} have={mp} />}
+          {onUpdate && !choosing && <Button size="sm" variant="outline" onClick={() => (setPrep(null), setSwap(true))}><RefreshCw /> Trocar mananciais</Button>}
         </div>
       )}
+        {choosing ? (
+          <div key="wheel">
+            <Wheel now={active} inner={inner} onCancel={active.length ? () => setSwap(false) : undefined} onDone={(l) => (onUpdate({ activeWellsprings: l }), setSwap(false))} />
+          </div>
+        ) : (
+          <motion.div key="portals" initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
+            {portals.map((k) => (
+              <Portal key={k} ws={k} inner={k === inner} sl={sl} prep={prep} last={last} have={useMp && editable ? mp ?? 0 : Infinity} onPrepare={editable ? prepare : undefined} effectOf={(inv) => <Effect inv={inv} level={level} expand={expandLvl} />} />
+            ))}
+            {!portals.length && <p className="m-0 py-4 text-center text-sm text-muted-foreground">Nenhum manancial marcado na cena.</p>}
+          </motion.div>
+        )}
 
       {editable && prep && (
         <PrepIsland
@@ -226,6 +282,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
           player={player}
           setPlayer={setPlayer}
           color={WELLSPRINGS[prep.ws].color}
+          fx={prep.fx.heal ? "heal" : WELLSPRINGS[prep.ws].dmg}
           title={prep.name}
           preview={brief(prep)}
           costs={(n) => [{ stat: "mp", n: 5 + (n - 1) * 10 }]}
@@ -236,69 +293,22 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
           foes={prep.fx.heal ? 0 : 1 + linked}
           foeNote={`${prep.name}: ${brief(prep)}`}
           dmgType={prep.fx.el}
-          hint={linked > 0 && extra > 0 ? `${1 + extra} alvos` : ""}
           ok="Invocar"
           icon={<Sparkles className="size-4" />}
-          onUse={({ count }) => {
-            setLast({ inv: prep, targets: count, cost: useMp ? 5 + (count - 1) * 10 : 0, at: Date.now() });
-            setExtra(0);
-          }}
+          onUse={() => setLast({ key: prep.key, at: Date.now() })}
           onClose={() => setPrep(null)}
-        />
+        >
+          {linked > 0 && (
+            <div className="flex items-center gap-2 text-xs">
+              <span className="shrink-0 font-semibold">Alvos</span>
+              <IslandChips label="Quantos alvos" value={extra} onChange={setExtra} items={Array.from({ length: linked + 1 }, (_, n) => ({ v: n, label: n ? `${n + 1} (+${n * 10} PM)` : "1" }))} />
+            </div>
+          )}
+        </PrepIsland>
       )}
-
-      {/* Última invocação */}
-      {last && (
-        <div className="flex items-center gap-3 rounded-xl border-2 p-3" style={{ borderColor: WELLSPRINGS[last.inv.ws].color, background: WELLSPRINGS[last.inv.ws].color + "14" }}>
-          <InvocationBadge inv={last.inv} className="size-10" />
-          <div className="min-w-0 flex-1 text-sm">
-            <b>{last.inv.name}</b> em {last.targets} alvo{last.targets > 1 ? "s" : ""}{last.cost ? <span className="text-xs text-sky-700 dark:text-sky-400"> (−{last.cost} PM)</span> : null}
-            <div className="text-muted-foreground"><Effect inv={last.inv} level={level} expand={expandLvl} /></div>
-          </div>
-          <button type="button" onClick={() => setLast(null)} className="text-xs text-muted-foreground hover:text-foreground">ok</button>
-        </div>
+      {!choosing && portals.length > 0 && (
+        <p className="m-0 text-xs text-muted-foreground">Invocar usa uma ação e atinge uma criatura que você possa ver.{expandLvl > 0 ? ` O +${expandLvl} de Expandir Manancial já está somado: ele pede a arma adequada.` : ""}</p>
       )}
-
-      {/* Invocações */}
-      {list.length === 0 ? (
-        <p className="rounded-xl border border-dashed p-4 text-center text-sm text-muted-foreground">
-          {sl ? "Marque os mananciais da cena para ver as invocações." : "Aprenda o poder Invocação (aba Classes) para usar invocações."}
-        </p>
-      ) : (
-        <div className={cn("grid items-start gap-2", compact ? "grid-cols-[repeat(auto-fill,minmax(240px,1fr))]" : "grid-cols-[repeat(auto-fill,minmax(260px,1fr))]")}>
-          {list.map((inv) => {
-            const w = WELLSPRINGS[inv.ws];
-            const T = TYPES[inv.type];
-            const usable = available.has(inv.ws) && types.includes(inv.type);
-            return (
-              <article key={inv.key} className={cn("relative isolate flex flex-col gap-2 rounded-xl border bg-background/40 p-3", !usable && "opacity-50")}>
-                {last?.inv.key === inv.key && <CastFlash key={last.at} kind={inv.fx.heal ? "heal" : inv.fx.hex ? "arcane" : auraOf(inv.ws)} color={w.color} />}
-                <div className="flex flex-wrap items-start gap-3">
-                  <InvocationBadge inv={inv} />
-                  <div className="min-w-28 flex-1">
-                    <h4 className="font-bold leading-tight">{inv.name}</h4>
-                    <div className="mt-1 flex flex-wrap gap-1 text-[0.6875rem]">
-                      <span className={cn("rounded px-1.5 py-px font-semibold", T.cls)}>{T.label}</span>
-                      <span className="rounded bg-muted px-1.5 py-px">Manancial de {w.label}</span>
-                    </div>
-                  </div>
-                  {editable && usable && (
-                    <Button data-ripple size="sm" variant={prep?.key === inv.key ? "secondary" : "default"} onClick={() => setPrep(prep?.key === inv.key ? null : inv)} className="ml-auto shrink-0">
-                      <Sparkles className="size-3.5" /> {prep?.key === inv.key ? "Fechar" : `Preparar · ${cost} PM`}
-                    </Button>
-                  )}
-                </div>
-                <div className="text-sm text-foreground/85">
-                  <Effect inv={inv} level={level} expand={expandLvl} />
-                </div>
-              </article>
-            );
-          })}
-        </div>
-      )}
-      <p className="flex items-start gap-1.5 text-[0.6875rem] text-muted-foreground">
-        <Info className="mt-px size-3.5 shrink-0" /> Invocar usa uma ação e 5 PM; o efeito vai para uma criatura que você possa ver. Números já incluem o bônus do 20º/40º nível.
-      </p>
     </div>
   );
 }

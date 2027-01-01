@@ -77,9 +77,23 @@ describe("preparos na ilha", () => {
   });
   it("Invocação gasta 5 PM", async () => {
     await mount(PlayerInvoker, base([{ name: "Invoker", skills: [{ skillName: "Invocation", currentLvl: 3 }], spells: [{ spellType: "invocation", activeWellsprings: ["Fire", "Air"] }] }]));
-    await click(/^\s*Preparar/);
+    await click(/Pyro Explosão/);
     await click(/Invocar$/, island());
     expect(sheet.stats.mp.current).toBe(55);
+  });
+  it("Invocação: trocar os mananciais na roda e dois alvos com Invocações Conectadas", async () => {
+    await mount(PlayerInvoker, base([{ name: "Invoker", skills: [{ skillName: "Invocation", currentLvl: 1 }, { skillName: "LinkedInvocation", currentLvl: 1 }], spells: [{ spellType: "invocation", activeWellsprings: ["Fire", "Air"] }] }]));
+    expect(document.body.textContent).toContain("abre no NP 2");
+    await click(/Trocar mananciais/);
+    await act(async () => new Promise((r) => setTimeout(r, 300)));
+    await click(/^Terra$/);
+    await click(/^Água$/);
+    await act(async () => new Promise((r) => setTimeout(r, 900)));
+    expect(sheet.classes[0].spells[0].activeWellsprings).toEqual(["Earth", "Water"]);
+    await click(/Geo Explosão/);
+    await click(/2 \(\+10 PM\)/, island());
+    await click(/Invocar$/, island());
+    expect(sheet.stats.mp.current).toBe(45);
   });
   it("Dança: custo, efeito escolhido e dança ativa", async () => {
     await mount(PlayerDance, base([{ name: "Dancer", skills: [], spells: [{ spellType: "dance", dances: [{ name: "dance_phoenix", duration: "dance_duration_next_turn" }] }] }]));

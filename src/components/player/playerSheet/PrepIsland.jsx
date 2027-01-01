@@ -40,12 +40,13 @@ export function IslandChips({ label, items, value, onChange }) {
  *   ficha ao confirmar; com `onPay(costs)`, quem chama desconta. `pay` falso não gasta.
  * - `allies`: { max?, self?, all?, label?, effect?, kind? }. `effect` vai para quem foi marcado.
  * - `foes`: quantos adversários (em combate aberto); `foeNote` é o aviso ao mestre.
+ * - `fx`: elemento que sai da borda da ilha durante o preparo (`CelEdge`).
  * - `live`: resultado que o pai calcula só depois do `onUse` (uma rolagem); vale no lugar de `done`.
  * - `onUse({ ids, picked, marked, count })` ao confirmar; `done` é o que a ilha mostra depois.
  */
 export default function PrepIsland({
   player, setPlayer, title, color, preview, text, costs, pay = true, onPay, foes: foeMax = 0, foeNote, allies: al, minCount = 1,
-  dmgType, pierce, children, ok = "Usar", icon, disabled, hint, onUse, done, live, silent, onClose,
+  dmgType, pierce, fx, children, ok = "Usar", icon, disabled, hint, onUse, done, live, silent, onClose,
 }) {
   const anchor = useRef(null);
   const people = useGroupAllies(player?.id);
@@ -114,6 +115,7 @@ export default function PrepIsland({
         onRemove={(id) => (ids.includes(id) ? setIds((v) => v.filter((x) => x !== id)) : setFoes((v) => v.filter((x) => x !== id)))}
         dmgType={dmgType}
         pierce={pierce}
+        fx={fx}
         count={hint || (targets.length ? "" : foeMax && fight ? "Marque o alvo" : al && pickers ? "Ninguém marcado" : "")}
         pill={[targets.map((x) => x.name).join(", "), pay && bill.map((c) => `${c.n} ${UNIT[c.stat]}`).join(" e ")].filter(Boolean).join(" · ")}
         cost={bill.length > 0 && <div className="flex flex-col items-end">{bill.map((c) => <IslandCost key={c.stat} unit={UNIT[c.stat]} cost={c.n} have={have(c.stat)} on={pay} />)}</div>}
