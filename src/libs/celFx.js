@@ -5,7 +5,8 @@
 // um ponto em que a forma estreita e solta um pedaço, tamanhos desiguais e no máximo três tons. O ritmo varia como
 // no anime: golpe rápido (um desenho por quadro), impacto parado (o mesmo desenho por vários).
 // Efeito: { exp: [quanto cada desenho fica, em 1/24 s], hold?, tile? | size?, caps? (altura do pé, para arredondar as pontas), half? (quantos
-// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), lit? (recebe luz), layers: [[desenho, ...] por tom] }.
+// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), lit? (recebe luz), parts? (peças que
+// se movem inteiras), rest? (o desenho que fica quando nada se mexe), once? (quantos tocam ao rolar a arma), layers: [[desenho, ...] por tom] }.
 
 const TAU = Math.PI * 2;
 export const TILE = 240; // largura do ladrilho das bordas; o desenho emenda nele mesmo
@@ -147,16 +148,77 @@ make.ice = () => {
   return { exp: Array(10).fill(2), hold: true, tile: TILE, layers: [0, 1].map((k) => loop(10, (_, i) => S.map((s) => side(s, s.x, pop(i / 9 * 1.15 - s.at))[k]).join(""))) };
 };
 
-// Terra: blocos que irrompem da borda e assentam.
+// Terra: espigões rasgam o chão em sequência, um lado de cada vez, seguram e recolhem na mesma ordem, com poeira e cacos.
+// As pedras foram desenhadas à mão (unidade 100): contorno, plano de luz, plano de sombra e uma rachadura. Cada peça
+// (`parts`) guarda a pedra e onde ela está em cada desenho; a poeira vem nas camadas, por cima.
+const points = (s) => s.split(" ").map((a) => a.split(",").map(Number));
+const STONES = {
+  spike: ["-25,52 -31,22 -24,8 -28,-14 -17,-24 -5,-56 5,-47 9,-22 20,-14 17,10 27,26 29,52", "-31,22 -24,8 -28,-14 -17,-24 -5,-56 -6,-30 -12,-18 -9,2 -17,16 -14,34 -24,44", "-5,-56 5,-47 9,-22 20,-14 17,10 27,26 29,52 2,52 7,30 -1,18 7,0 0,-14 2,-32", "-9,2 -5,3 -6,14 0,24 -2,36 -5,25 -10,15"],
+  slab: ["-60,8 -55,-10 -31,-18 -27,-26 8,-30 14,-22 47,-25 60,-9 54,3 57,14 24,23 15,17 -12,22 -38,19", "-55,-10 -31,-18 -27,-26 8,-30 14,-22 47,-25 53,-18 22,-10 9,-13 -17,-8 -24,-2 -47,0", "60,-9 54,3 57,14 24,23 15,17 -12,22 -38,19 -60,8 -33,9 -14,7 2,12 20,8 27,-2 44,-5 53,-18"],
+  block: ["-52,14 -46,-16 -31,-21 -24,-39 5,-47 19,-38 39,-35 51,-9 45,5 48,22 21,33 -9,28 -25,35 -44,26", "-46,-16 -31,-21 -24,-39 5,-47 19,-38 7,-25 -7,-29 -15,-13 -29,-9 -38,-3", "19,-38 39,-35 51,-9 45,5 48,22 21,33 -9,28 -25,35 -44,26 -39,17 -20,20 -9,8 9,13 15,-4 7,-12 7,-25"],
+  chip: ["-34,8 -28,-12 -11,-27 19,-22 34,-3 24,10 27,18 3,26 -20,19", "-28,-12 -11,-27 19,-22 7,-9 -7,-10 -16,3 -28,4", "19,-22 34,-3 24,10 27,18 3,26 -20,19 -7,13 5,14 13,1 7,-9"],
+};
+/** Os caminhos de uma pedra: [contorno, luz, sombra, rachadura]. Espelhada, luz e sombra trocam: a luz não muda de lado. */
+const stone = (kind, mirror) => {
+  const [out, light, shade, crack = ""] = STONES[kind].map((s) => poly(points(s).map(([x, y]) => [mirror ? -x : x, y])));
+  return mirror ? [out, shade, light, crack] : [out, light, shade, crack];
+};
 make.earth = () => {
-  const r = rng(77), size = [1, 0.5, 0.78, 0.4, 0.66];
-  const S = Array.from({ length: 11 }, (_, i) => ({ x: ((i + 0.5 + (r() - 0.5) * 0.5) * TILE) / 11, s: 15 * size[i % 5] + 3, spin: (r() - 0.5) * 0.9, at: (i % 3) * 0.1, j: Array.from({ length: 6 }, () => 0.78 + r() * 0.36) }));
-  const rock = (o, x, u) => {
-    const up = u <= 0 ? 0 : Math.sin(Math.min(1, u / 0.9) * Math.PI) * 15, y = 41 - o.s * 0.42 * clamp(u * 3) - up + (u <= 0 ? 12 : 0), a0 = o.spin * (1 - clamp(u));
-    const p = o.j.map((q, i) => { const a = a0 + (i / 6) * TAU; return [x + o.s * q * Math.cos(a), y + o.s * 0.8 * q * Math.sin(a)]; });
-    return [poly(p), poly([p[3], p[4], p[5], [x + o.s * 0.1, y - o.s * 0.08]])];
+  const W = 528, N = 64, place = (x, y, s, a = 0) => `translate(${f(x)} ${f(y)}) rotate(${f(a * 57.3)}) scale(${(s / 100).toFixed(3)})`;
+  const spikes = [[40, 26, 0.5], [74, 44, 0.42], [104, 34, 0.62], [140, 74, 0.36], [176, 50, 0.55], [206, 30, 0.66], [300, 24, -0.5], [332, 40, -0.62], [366, 62, -0.4], [402, 92, -0.3], [440, 54, -0.52], [474, 34, -0.64]]
+    .map(([x, s, a], i) => ({ i, x, s, a, at: i < 6 ? 0.02 + i * 0.022 : 0.5 + (11 - i) * 0.022 }));
+  const life = (p, t) => (t - p.at + 1) % 1;
+  const frames = (draw) => Array.from({ length: N }, (_, i) => draw(i / N));
+  const parts = [...spikes].sort((a, b) => a.s - b.s).map((p) => ({
+    shape: stone("spike", p.a < 0),
+    at: frames((t) => {
+      // Passa um pouco do tamanho, assenta, segura e recolhe devagar.
+      const u = life(p, t), z = u < 0.03 ? 1.13 * ease(u / 0.03) : u < 0.055 ? 1.13 - 0.13 * step((u - 0.03) / 0.025) : u < 0.3 ? 1 : 1 - step((u - 0.3) / 0.13), len = p.s * 1.02;
+      return z < 0.02 ? "" : place(p.x + Math.sin(p.a) * len * ((z - 1) * 0.9 + 0.5), 43 - Math.cos(p.a) * len * (z - 0.5) * 0.98, p.s * 1.08, p.a);
+    }),
+  }));
+  for (const p of spikes) {
+    const r = rng(200 + p.i);
+    for (let j = 0; j < 4; j++) {
+      const d = Math.sign(p.a) * (8 + r() * 34), h = 60 + r() * 70, s = 3 + r() * 5, spin = 6 * (r() - 0.3);
+      parts.push({ shape: stone("chip"), at: frames((t) => { const v = life(p, t) / 0.2; return v < 1 ? place(p.x + d * v * 1.3, 38 - h * v * (1 - v) * 1.1, s, v * spin) : ""; }) });
+    }
+  }
+  // Cascalho em montinhos, com vãos: fica parado.
+  const r = rng(77);
+  for (let x = 2, n = 0; x < W - 6;) {
+    const pile = 0.5 + 0.5 * Math.sin(x / 31 + 1) * Math.sin(x / 83);
+    if (pile < 0.34 && r() < 0.75) { x += 5 + r() * 9; continue; }
+    const s = 5 + r() * 9 + pile * pile * 17;
+    parts.push({ shape: stone(["chip", "slab", "chip", "block"][n++ % 4]), still: place(x + s * 0.4, 41 - s * 0.05, s, (r() - 0.5) * 0.5) });
+    x += s * (0.62 + r() * 0.5);
+  }
+  // Poeira: nuvens que abrem depressa para os lados e somem pela casca.
+  const puff = (x, y, s, dir, full) => {
+    const out = [], back = [], open = full >= 1 ? Math.PI : Math.PI * (0.4 + 0.5 * full);
+    for (let i = 0; i <= 12; i++) {
+      const a = dir - open + (2 * open * i) / 12, q = s * (1 - Math.max(0.08, full) * 1.5 * Math.cos(((a - dir) * Math.PI) / 2 / open));
+      out.push([x + s * Math.cos(a), y + s * 0.86 * Math.sin(a)]);
+      if (full < 1) back.unshift([x + q * Math.cos(a), y + q * 0.86 * Math.sin(a)]);
+    }
+    return smooth(full >= 1 ? out.slice(0, 12) : [...out, ...back]);
   };
-  return { exp: Array(11).fill(2), hold: true, tile: TILE, layers: [0, 1].map((k) => loop(11, (_, i) => S.map((o) => rock(o, o.x, i / 10 * 1.2 - o.at)[k]).join(""))) };
+  const dust = frames((t) => {
+    const two = ["", ""];
+    for (const p of spikes) {
+      const u = life(p, t) / 0.34, s = 6 + p.s * 0.17, q = rng(90 + p.i);
+      if (u <= 0 || u >= 1) continue;
+      for (let i = 0; i < 8; i++) {
+        const side = i % 2 ? 1 : -1, k = 0.25 + q() * 0.85, late = q() * 0.16, v = clamp((u - late) / (1 - late)), size = s * (0.42 + q() * 0.5) * (0.4 + 0.6 * ease(v * 1.8 > 1 ? 1 : v * 1.8)) * (1 - 0.3 * v);
+        const x = p.x + side * k * s * 2.1 * ease(v), y = 41 - size * 0.45 - ease(v) * s * (0.15 + 0.5 * q()), full = v < 0.34 ? 1 : 1 - clamp((v - 0.34) / 0.6), dir = Math.atan2(-0.8, side * 0.7);
+        if (v <= 0 || full < 0.03) continue;
+        two[0] += puff(x, y, size, dir, full);
+        if (full > 0.5) two[1] += puff(x - size * 0.17, y - size * 0.2, size * 0.74, dir, full >= 1 ? 1 : full * 0.8);
+      }
+    }
+    return two;
+  });
+  return { exp: Array(N).fill(2), wide: W, rest: 16, once: 37, corner: 1, parts, layers: [0, 1].map((k) => dust.map((d) => d[k])) };
 };
 
 // Veneno: gosma grossa na borda; a bolha incha, estoura em gotas e recomeça.
@@ -210,7 +272,7 @@ make.bolt = () => {
     ];
   };
   const all = [[7, 14, 300, 36, 13], [23, 230, 512, 38, 9], [61, 90, 410, 30, 16]].flatMap(([seed, x0, x1, up, rest]) => [...one(seed, x0, x1, up), ["", "", rest]]);
-  return { exp: all.map((d) => d[2]), wide: 528, once: 7, layers: [0, 1].map((k) => all.map((d) => d[k])) };
+  return { exp: all.map((d) => d[2]), wide: 528, rest: 1, once: 7, layers: [0, 1].map((k) => all.map((d) => d[k])) };
 };
 
 // Luz do fogo que cai no painel de baixo: uma mancha chapada que acompanha as chamas (576 de largura).
@@ -281,7 +343,7 @@ export const FX_TONES = {
   fire: ["#8f2f17", "#e2601f", "#f8bf45"],
   dark: ["#ed153e"],
   ice: ["#9adbe8", "#4f9db3"],
-  earth: ["#8a6440", "#bd9160"],
+  earth: ["#5a4a3c", "#9a8872"], // a poeira; as pedras tiram os tons da cor do elemento
   poison: ["#5f9130", "#cdea88"],
   bolt: ["#f6da48", "#fdf6cf"],
   air: ["#5b8f86", "#b2ded3"],
