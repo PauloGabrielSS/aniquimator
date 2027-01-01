@@ -257,9 +257,9 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
 
           {tab === "sheet" && (
             <div className="flex flex-col gap-2">
-              <Row title="Visual da ficha" hint="Abas é o visual novo, em teste: Principal, Habilidades e Feitiços, Equipamentos, Informações e Notas, com um cadeado para editar. Dá para voltar a qualquer hora.">
+              <Row title="Visual da ficha" hint="Moderno é o visual novo, em modo experimental: Principal, Habilidades e Feitiços, Equipamentos, Informações e Notas, com um cadeado para editar. Dá para voltar a qualquer hora.">
                 <div role="radiogroup" aria-label="Visual da ficha" className="inline-flex shrink-0 rounded-lg border bg-muted/40 p-0.5">
-                  {([["classic", "Clássico"], ["tabs", "Abas"]] as const).map(([v, label]) => (
+                  {([["classic", "Clássico"], ["tabs", "Moderno"]] as const).map(([v, label]) => (
                     <button key={v} type="button" role="radio" aria-checked={sheetLayout === v} onClick={() => setSheetLayoutPref(v)}
                       className={cn("min-h-8 rounded-md px-3 text-sm font-medium", sheetLayout === v ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
                       {label}

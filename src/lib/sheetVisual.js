@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 
-// Visual da ficha: "classic" (Personagem/Combate e abas de edição) ou "tabs"
-// (Principal, Habilidades e Feitiços, Equipamentos, Informações e Notas, com cadeado).
+// Visual da ficha: "classic" (na tela, "Clássico": Personagem/Combate e abas de edição) ou "tabs" ("Moderno":
+// Principal, Habilidades e Feitiços, Equipamentos, Informações e Notas, com cadeado).
 // Vale para a pessoa, em todas as fichas que ela abrir; sincroniza com a conta (prefsSync).
 const KEY = "aniq.sheetVisual";
 const EVT = "aniq.sheetVisual";

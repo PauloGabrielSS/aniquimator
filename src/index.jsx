@@ -76,6 +76,7 @@ window.addEventListener("vite:preloadError", (event) => {
   if (reloadForNewBuild()) event.preventDefault();
 });
 
+const ModernNotice = React.lazy(() => import("./components/shell/ModernNotice"));
 const GroupCheck = React.lazy(() => import("./components/battle/GroupCheck"));
 const NpcGallery = React.lazy(() => import("./routes/npc-gallery/npc-gallery"));
 const NpcEdit = React.lazy(() => import("./routes/npc-edit/npc-edit"));
@@ -196,6 +197,7 @@ const App = () => {
               <BattleInbox />
               <Alerts />
               <MomentAsk />
+              <Suspense fallback={null}><ModernNotice /></Suspense>
             </>
           )}
           <CommandPalette />

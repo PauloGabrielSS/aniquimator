@@ -112,6 +112,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ArrowLeft, ArrowRight, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, Pin, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { accessoryMax, withMaxStats } from "../../libs/playerDerived";
+import { withClassPowers } from "../../libs/classPowers";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
 import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
 import PlayerZeroPower, { EditZeroPower } from "../../components/player/playerSheet/ZeroPower";
@@ -390,6 +391,11 @@ export default function PlayerEdit() {
   };
 
   const updateMaxStats = () => setPlayerTemp((p) => (p ? withMaxStats(p) : p));
+
+  // O que a classe já escolhida traz (baralho, danças, invocações…) entra sozinho na ficha.
+  useEffect(() => {
+    if (realEdit && !simulation && playerTemp && withClassPowers(playerTemp) !== playerTemp) setPlayerTemp((p) => (p ? withClassPowers(p) : p));
+  }, [realEdit, simulation, playerTemp]);
 
   // Equipar, trocar ou editar um acessório que dá PV, PM ou PI muda os máximos na hora.
   const gearMax = playerTemp ? [...Object.values(accessoryMax(playerTemp)), JSON.stringify(passives(playerTemp).max)].join() : null;

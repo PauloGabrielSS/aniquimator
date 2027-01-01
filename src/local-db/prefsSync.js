@@ -26,6 +26,7 @@ const EXACT = new Set([
   "aniq.alerts",
   "aniq.compactSheet",
   "aniq.sheetVisual",
+  "aniq.modernoAviso",
   "aniq.creationGuide",
   "aniq.miniStatus",
   "aniq.equipView",

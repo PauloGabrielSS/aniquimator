@@ -345,7 +345,11 @@ O Andarilho escolhe ou cria o companheiro em Classes ([`SelectCompanionModal.jsx
 
 Em Feitiços, **Organizar** ([`OrganizeSpells.jsx`](../src/components/player/spells/OrganizeSpells.jsx)) muda a ordem dos feitiços de um mesmo tipo, das partes deles (`SPELL_PARTS`: símbolos, danças, dons…) e dos cartões de cada classe. A ordem é a da própria lista. `spellsOrdered` na classe (ou categoria) diz que a pessoa escolheu, e aí a ficha deixa de usar A–Z. `spellOrder` guarda a ordem dos cartões, sem mexer na ordem das classes.
 
-### Visual em abas (em teste)
+### Visual Moderno (abas, experimental)
+
+Na tela, o visual "Clássico" (`classic`) e o "Moderno" (`tabs`) se escolhem em Configurações > Ficha. Quem ainda usa o Clássico vê uma única vez, no computador, um convite (`ModernNotice`) que some em 30 s; a marca `aniq.modernoAviso` acompanha a conta.
+
+Painéis que a classe já traz (baralho, magicanto, símbolos, danças, dons, terioformas, veículo, magissementes, culinária, invocações) entram sozinhos na ficha quando a habilidade é aprendida (`src/libs/classPowers.js`), nos dois visuais. Engenhocas, Arcanos e apostas continuam sendo escolhidos à mão.
 
 Escolhido em Configurações → Ficha → Visual da ficha ([`sheetVisual.js`](../src/lib/sheetVisual.js), chave `aniq.sheetVisual`, sincronizada com a conta). O clássico continua igual.
 
