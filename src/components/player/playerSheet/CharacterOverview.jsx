@@ -1,7 +1,8 @@
 import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
-import { ChevronDown as Down, ChevronUp as Up, Shirt } from "lucide-react";
+import { ChevronDown as Down, ChevronUp as Up } from "lucide-react";
+import { GiChestArmor, GiMagicShield, GiPowerLightning, GiRoundShield, GiShield } from "react-icons/gi";
 import { FrameEditor } from "../informations/CharLookEditor";
 import { DieShape } from "@/components/DieShape";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
@@ -514,7 +515,7 @@ function Tile({ label, value, sub, icon: Icon, tone, className, badge, badgeClas
   if (inline)
     return (
       <div ref={ref} tabIndex={0} {...rest} className={cn("relative flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
-        {Icon && <Icon className="size-6 shrink-0 fill-current text-primary" />}
+        {Icon && <Icon className="size-6 shrink-0 text-primary" />}
         <span className="flex min-w-0 flex-col gap-1">
           <b className={cn("text-2xl leading-none tabular-nums", tone)}>{value}</b>
           <span className="whitespace-nowrap text-xs leading-tight text-muted-foreground">{label}</span>
@@ -1354,7 +1355,7 @@ function InitiativeTile({ d, sizes, player, band, aside }) {
             inline={band}
             aside={aside}
             label={band ? "Iniciativa" : "INIC"}
-            icon={Zap}
+            icon={band ? GiPowerLightning : Zap}
             value={(mod > 0 ? "+" : "") + mod}
             role="button"
             aria-label="Rolar iniciativa"
@@ -1404,7 +1405,7 @@ function DefenseAside({ gear = [], delta, natural }) {
   if (!gear.length && !delta) return null;
   return (
     <span className="absolute right-3 top-3 flex items-center gap-1 text-muted-foreground/60">
-      {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-3.5 fill-current" /></span>)}
+      {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-4" /></span>)}
       {delta !== 0 && (
         // Só a seta: o número fica na dica, e as parcelas nos detalhes do cartão.
         <span role="img" aria-label={`${delta > 0 ? "Acima" : "Abaixo"} do natural: ${Math.abs(delta)}`} title={`${Math.abs(delta)} ${delta > 0 ? "acima" : "abaixo"} de ${natural}`} className={delta > 0 ? "text-emerald-700/80 dark:text-emerald-400/70" : "text-rose-700/80 dark:text-rose-400/70"}>
@@ -1418,20 +1419,20 @@ function DefenseAside({ gear = [], delta, natural }) {
 export function DefenseTiles({ d, sizes, player, band = false }) {
   // Só nos cartões do PC (`band`): armadura e escudos em uso, e a diferença para o dado do atributo sem nada.
   const worn = (list, Icon) => (band ? (player?.[list] || []).filter((x) => x?.isEquipped).map((x) => ({ Icon, name: x.name || "sem nome" })) : []);
-  const armor = worn("armor", Shirt);
-  const gear = [...armor, ...worn("shields", Shield)];
+  const armor = worn("armor", GiChestArmor);
+  const gear = [...armor, ...worn("shields", GiRoundShield)];
   const penalty = band ? (player?.armor || []).some((x) => x?.isEquipped && (Number(x.init) || Number(x.initModifier))) : false;
   const aside = (value, attr, name) => (band ? <DefenseAside gear={gear} delta={value - d.attrs[attr].base} natural={`${d.attrs[attr].base}, o dado de ${name}`} /> : null);
   return (
     <>
       <DefenseCard kind="def" value={d.def.value} parts={d.def.parts}>{(btn) => (
       <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile inline={band} aside={aside(d.def.value, "DES", "Destreza")} label={band ? "Defesa" : "DEF"} icon={Shield} value={d.def.value} {...btn} />
+        <Tile inline={band} aside={aside(d.def.value, "DES", "Destreza")} label={band ? "Defesa" : "DEF"} icon={band ? GiShield : Shield} value={d.def.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       <DefenseCard kind="mdef" value={d.mdef.value} parts={d.mdef.parts}>{(btn) => (
       <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile inline={band} aside={aside(d.mdef.value, "AST", "Astúcia")} label={band ? "Defesa Mágica" : "DEF M."} icon={Sparkles} value={d.mdef.value} {...btn} />
+        <Tile inline={band} aside={aside(d.mdef.value, "AST", "Astúcia")} label={band ? "Defesa Mágica" : "DEF M."} icon={band ? GiMagicShield : Sparkles} value={d.mdef.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       {sizes && player ? (
