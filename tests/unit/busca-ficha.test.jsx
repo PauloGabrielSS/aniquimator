@@ -119,3 +119,11 @@ it("os filtros das habilidades aparecem com a lupa", async () => {
   expect(s.main.textContent).not.toContain("Vigília");
   await s.close();
 });
+
+it("fechada, a busca não deixa nada na página (um bloco vazio afastava a página das abas)", async () => {
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  await act(async () => root.render(<TooltipProvider><MemoryRouter><SheetSearch open={false} onOpenChange={() => {}} player={hero} setPlayer={() => {}} places={PLACES} onPlace={() => {}} can /></MemoryRouter></TooltipProvider>));
+  expect(box.innerHTML).toBe("");
+  await act(async () => root.unmount());
+});

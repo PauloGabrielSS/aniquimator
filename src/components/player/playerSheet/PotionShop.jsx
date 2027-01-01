@@ -96,6 +96,7 @@ export default function PotionShop({ player, setPlayer, only, row, ask }) {
   const [cond, setCond] = useState(null);
   const ip = player.stats?.ip?.current || 0;
   const potion = POTIONS.find((p) => p.id === open);
+  const shown = POTIONS.filter((p) => !only || only.includes(p.id));
   const active = CONDITIONS.filter((c) => player.statuses?.[c.key]);
 
   const show = (id) => {
@@ -118,9 +119,9 @@ export default function PotionShop({ player, setPlayer, only, row, ask }) {
 
   return (
     <>
-      {row ? POTIONS.map((p) => row(p, () => show(p.id), Math.max(0, p.cost - ip))) : (
+      {row ? POTIONS.map((p) => row(p, () => show(p.id), Math.max(0, p.cost - ip))) : shown.length > 0 && (
       <div className="flex items-center gap-2">
-        {POTIONS.filter((p) => !only || only.includes(p.id)).map((p) => (
+        {shown.map((p) => (
           <PotionButton key={p.id} potion={p} disabled={ip < p.cost} onClick={() => show(p.id)} />
         ))}
       </div>

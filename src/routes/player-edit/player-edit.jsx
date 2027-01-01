@@ -827,7 +827,6 @@ export default function PlayerEdit() {
               <div className="flex min-w-0 flex-col gap-4">
                 <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
                 <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} onSearch={() => setSearching(true)} />
-                <SheetSearch open={searching} onOpenChange={setSearching} player={playerTemp} setPlayer={setPlayerTemp} places={places} onPlace={goPlace} can={canEdit} locked={locked} />
                 {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
                 <SheetPage ref={deskContent} tab={places.find((o) => o.key === shownPlace)} pools={playerTemp.stats}>
                   <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
@@ -848,6 +847,8 @@ export default function PlayerEdit() {
                 {canEdit && <RestButton mini={mini} player={playerTemp} setPlayer={setPlayerTemp} className={mini ? "size-11 self-center rounded-2xl bg-card" : "h-10 w-full bg-card"} />}
               </div>
             </div>
+            {/* Fora da coluna: nada pode ficar entre as abas e a página, que são coladas. */}
+            <SheetSearch open={searching} onOpenChange={setSearching} player={playerTemp} setPlayer={setPlayerTemp} places={places} onPlace={goPlace} can={canEdit} locked={locked} />
           </>
         ) : PROTO ? (
         <div onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
