@@ -24,6 +24,7 @@ export const SHORTCUTS: { group: string; items: { keys: string[]; label: string;
       { keys: ["1"], label: "Aba Ficha", attr: "1" },
       { keys: ["←", "→"], label: "Trocar entre Personagem e Combate", attr: "arrowleft" },
       { keys: ["2", "…", "7"], label: "Informações, Estatísticas, Classes, Feitiços, Equipamento e Notas", attr: "2" },
+      { keys: ["/"], label: "Buscar na ficha (no PC)", attr: "/" },
       { keys: ["R"], label: "Rolar os atributos escolhidos", attr: "r" },
     ],
   },

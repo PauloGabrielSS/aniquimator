@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSpend } from "@/lib/spend";
+import React from "react";
 import SpendToggle from "../../shell/SpendToggle";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { useTranslate } from "../../../translation/translate";
@@ -23,7 +24,7 @@ export default function PlayerDeck({ player, setPlayer, isEditMode }) {
       if (s && s.spellType === "deck" && s.showInPlayerSheet !== false) entries.push({ spell: s, cls: c.name, idx });
     })
   );
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   if (!entries.length) return null;
 
   const update = (cls, idx, deck) =>

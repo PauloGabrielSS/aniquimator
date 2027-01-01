@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import { spellMp } from "@/libs/spellCost";
 import { spellColor } from "../spells/CastFlash";
 import SpringFill from "@/components/shell/SpringFill";
@@ -175,8 +176,8 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
   const attack = useAttackRoll(player, setPlayer, isEditMode, eq);
   const [query, setQuery] = useState("");
   const [casting, setCasting] = useState(null);
-  const [useMp, setUseMp] = useState(true);
-  const [useIp, setUseIp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
+  const [useIp, setUseIp] = useSpend(player?.id, "ip");
   const info = player.info || {};
   const statuses = player.statuses || {};
   const immunities = player.immunities || {};

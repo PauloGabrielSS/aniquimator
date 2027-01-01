@@ -35,7 +35,7 @@ interface Item {
 const plain = (s: unknown) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
 /** Todas as palavras precisam aparecer; nome que começa com o texto vem primeiro. */
-function search(items: Item[], text: string) {
+export function search<T extends { label: string; hint?: string; extra?: string }>(items: T[], text: string): T[] {
   const q = plain(text).trim();
   const words = q.split(/\s+/);
   return items
@@ -46,7 +46,7 @@ function search(items: Item[], text: string) {
       const score = name.startsWith(q) ? 0 : name.split(/\s+/).some((p) => p.startsWith(words[0])) ? 1 : words.every((w) => name.includes(w)) ? 2 : 3;
       return { it, score };
     })
-    .filter((x): x is { it: Item; score: number } => !!x)
+    .filter((x): x is { it: NonNullable<typeof x>["it"]; score: number } => !!x)
     .sort((a, b) => a.score - b.score)
     .map((x) => x.it);
 }

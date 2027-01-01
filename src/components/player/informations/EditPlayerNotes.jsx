@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useSheetJump } from "@/lib/sheetJump";
 import { useCardArt } from "@/components/shell/CardArt";
 import { removeAt } from "@/lib/undoRemove";
 import { ArrowLeft, Clock3, NotebookPen, Pin, PinOff, Plus, Search, StickyNote, Trash2 } from "lucide-react";
@@ -102,6 +103,10 @@ export default function EditPlayerNotes({ player, setPlayer, isEditMode }) {
   const notes = player.notes || [];
   const [sel, setSel] = useState(notes.length ? 0 : null);
   const [q, setQ] = useState("");
+  useSheetJump("note", ({ index }) => {
+    setQ("");
+    setSel(index);
+  });
   const [clockFor, setClockFor] = useState(null);
   const [askDelete, setAskDelete] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);

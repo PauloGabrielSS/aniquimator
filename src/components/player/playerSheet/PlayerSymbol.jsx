@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSpend } from "@/lib/spend";
+import React from "react";
 import { Sparkles } from "lucide-react";
 import SpendToggle from "../../shell/SpendToggle";
 import ClassHelp from "./ClassHelp";
@@ -9,7 +10,7 @@ import { useTranslate } from "../../../translation/translate";
 /** Símbolos do Simbolista na ficha: ativos (com configuração) e aprendidos. */
 export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const [useIp, setUseIp] = useState(true);
+  const [useIp, setUseIp] = useSpend(player?.id, "ip");
   const can = !!isEditMode && !!setPlayer;
   const ip = player.stats?.ip?.current ?? 0;
   const spendIp = (n) => setPlayer((p) => ({ ...p, stats: { ...p.stats, ip: { ...p.stats.ip, current: Math.max(0, p.stats.ip.current - n) } } }));

@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import React, { useMemo, useState } from "react";
 import PrepIsland, { IslandChips } from "./PrepIsland";
 import RollVerdict from "@/components/shell/RollVerdict";
@@ -141,7 +142,7 @@ export default function PlayerRituals({ player, setPlayer, clockSections, setClo
   const [itemDl, setItemDl] = useState(2);
   const [fast, setFast] = useState(false);
   const [alt, setAlt] = useState(false);
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [roll, setRoll] = useState(null);
   const [preparing, setPreparing] = useState(false);
   const [picked, setPicked] = useState([]); // dados que o Traço vai rolar de novo

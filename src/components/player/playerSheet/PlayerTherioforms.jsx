@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSpend } from "@/lib/spend";
+import React from "react";
 import { Dna } from "lucide-react";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SpendToggle from "../../shell/SpendToggle";
@@ -8,7 +9,7 @@ import { MutantPanel, formName, therioCost } from "../spells/mutantParts";
 /** Mutante na ficha de combate. */
 export default function PlayerTherioforms({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const [useHp, setUseHp] = useState(true);
+  const [useHp, setUseHp] = useSpend(player?.id, "hp");
   const entries = [];
   (player.classes || []).forEach((c) =>
     (c.spells || []).forEach((s, idx) => {

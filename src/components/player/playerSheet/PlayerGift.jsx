@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSpend } from "@/lib/spend";
+import React from "react";
 import { Brain } from "lucide-react";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import SpendToggle from "../../shell/SpendToggle";
@@ -8,7 +9,7 @@ import { EsperPanel } from "../spells/esperParts";
 /** Esper na ficha de combate. */
 export default function PlayerGift({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const entries = [];
   (player.classes || []).forEach((c) =>
     (c.spells || []).forEach((s, idx) => {

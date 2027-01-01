@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSpend } from "@/lib/spend";
+import React from "react";
 import SpendToggle from "../../shell/SpendToggle";
 import ClassHelp from "./ClassHelp";
 import { Flower2 } from "lucide-react";
@@ -16,7 +17,7 @@ export default function PlayerMagiseed({ player, setPlayer, isEditMode }) {
       if (s && s.spellType === "magiseed" && s.showInPlayerSheet !== false) entries.push({ spell: s, cls: c.name, idx });
     })
   );
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   if (!entries.length) return null;
   const can = isEditMode && !!setPlayer;
   const update = (cls, idx, patch) =>

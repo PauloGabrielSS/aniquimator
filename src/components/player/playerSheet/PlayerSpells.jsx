@@ -1,3 +1,5 @@
+import { useSpend } from "@/lib/spend";
+import { useSheetJump } from "@/lib/sheetJump";
 import { TypeIcon } from "../stats/types";
 import React, { useEffect, useRef, useMemo, useState } from "react";
 import { spellOwnersInOrder } from "../../../libs/spellCategories";
@@ -563,8 +565,16 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
   const [clsFilter, setClsFilter] = useState(""); // nome da classe; vazio = todas
   const [casting, setCasting] = useState(null);
   const [page, setPage] = useState(null); // feitiço aberto no grimório
-  const [useMp, setUseMp] = useState(true);
-  const [useIp, setUseIp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
+  const [useIp, setUseIp] = useSpend(player?.id, "ip");
+
+  useSheetJump("spell", ({ id, act }) => {
+    setQ("");
+    setFilter("all");
+    setClsFilter("");
+    setPage(id);
+    if (act === "prepare") setCasting(id);
+  });
 
   const groups = useMemo(() => {
     const out = [];

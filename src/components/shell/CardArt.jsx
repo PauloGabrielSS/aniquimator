@@ -7,13 +7,16 @@ import { cn } from "@/lib/utils";
  * `art`: o desenho de cada ícone de card (Map); o que não está ali usa o da aba.
  */
 const Ctx = createContext(null);
+/** Dentro dos botões do topo: { mp, ip, hp } da ficha ({ current, max }), para os frascos do SpendToggle. */
+const Pools = createContext(null);
+export const usePools = () => use(Pools);
 
-export function CardArt({ icon, color, art, children }) {
-  const value = useMemo(() => ({ icon, color, art }), [icon, color, art]);
+export function CardArt({ icon, color, art, pools, children }) {
+  const value = useMemo(() => ({ icon, color, art, pools }), [icon, color, art, pools]);
   return <Ctx value={value}>{children}</Ctx>;
 }
 
-/** { head, style, title, text, back(meter) }: classes e enfeites do topo. `meter`: { value, max, color, label }. */
+/** { head, style, title, text, actions(node), back(meter) }: classes e enfeites do topo. `meter`: { value, max, color, label }. */
 export function useCardArt(Icon) {
   const ctx = use(Ctx);
   if (!ctx) return null;
@@ -23,6 +26,7 @@ export function useCardArt(Icon) {
     style: { "--cc": ctx.color || "var(--primary)" },
     title: "text-xl",
     text: "pl-[4.5rem]",
+    actions: (node) => <Pools value={ctx.pools || null}>{node}</Pools>,
     back: (meter) => (
       <>
         <span aria-hidden="true" className="pointer-events-none absolute -left-4 top-1/2 -z-10 -translate-y-1/2 text-[color-mix(in_oklab,var(--cc)_80%,black)] opacity-25 dark:text-[color-mix(in_oklab,var(--cc)_60%,white)]">

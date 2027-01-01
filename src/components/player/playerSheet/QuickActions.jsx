@@ -6,6 +6,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
+import { useSpend } from "@/lib/spend";
 import { useLuxo } from "@/lib/look";
 import { SpellTile } from "../../../libs/spellIcons";
 import { useTranslate } from "../../../translation/translate";
@@ -49,6 +50,8 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
   const d = useMemo(() => derivePlayer(player), [player]);
   const { doRoll, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
   const test = useAttributeTest(player, setPlayer, isEditMode, d);
+  const [useMp] = useSpend(player.id, "mp");
+  const [useIp] = useSpend(player.id, "ip");
   const [casting, setCasting] = useState(null);
   const [picking, setPicking] = useState(false);
   const [unfolded, setOpen] = useState(() => {
@@ -143,7 +146,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                   </Hint>
                   <PopoverContent side="left" align="start" sideOffset={10} className="tw max-h-[min(36rem,80dvh)] w-80 overflow-y-auto p-3">
                     <p className="m-0 mb-2 flex items-baseline justify-between gap-2 text-sm font-semibold">{name}<span className="text-xs font-normal tabular-nums text-muted-foreground">{cost} PM</span></p>
-                    <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp useIp={false} />
+                    <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />
                   </PopoverContent>
                 </Popover>
               );
@@ -254,7 +257,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                             </Button>
                           ) : <span />}
                         </div>
-                        {casting === s._key && <div className="border-t p-2"><CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp useIp={false} /></div>}
+                        {casting === s._key && <div className="border-t p-2"><CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} /></div>}
                       </div>
                     );
                   })}

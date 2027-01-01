@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import React, { useState } from "react";
 import { LogOut, Pencil, Plus, Sparkles, Trash2, WandSparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -114,7 +115,7 @@ function FormEditor({ form, onClose, onSave, level, enhanced, t }) {
 export default function PlayerMagicForms({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [editing, setEditing] = useState(null);
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [targets, setTargets] = useState([]);
   const [flash, setFlash] = useState(null); // clarão ao transformar nesta tela
   const allies = useGroupAllies(player.id);

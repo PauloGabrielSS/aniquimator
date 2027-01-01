@@ -3,7 +3,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "@/components/shell/toast";
 import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
-import { Backpack, BarChart3, GraduationCap, Info, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
+import { Backpack, BarChart3, GraduationCap, Info, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Search, Sparkles, Swords, UserRound } from "lucide-react";
 import { GiCrossedSwords, GiKnapsack, GiQuillInk, GiScrollUnfurled, GiSpellBook, GiVisoredHelm } from "react-icons/gi";
 import { CardArt } from "@/components/shell/CardArt";
 import { CARD_ART } from "@/libs/cardArt";
@@ -421,7 +421,7 @@ function useTabDrag(sheetId, places) {
  * da classe. Sem espaço para todos os nomes, encolhem para o ícone: primeiro as liberadas, depois as fixas.
  * Segurar uma aba solta ela para mudar de lugar (`useTabDrag`).
  */
-export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
+export function SheetPlaces({ place, onPlace, places: all, sheetId, onSearch, ref }) {
   const drag = useTabDrag(sheetId, all);
   const places = drag.sorted;
   const color = places.find((o) => o.key === place)?.color;
@@ -441,7 +441,7 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
   const kept = useRef(fresh);
   // Com uma aba solta, os tamanhos não mudam.
   const shorts = drag.lifted ? kept.current : fresh;
-  const tight = () => places.reduce((n, o) => n + 6 + (shorts.has(o.key) ? 38 : 46 + o.label.length * 7.8), 56) > width;
+  const tight = () => places.reduce((n, o) => n + 6 + (shorts.has(o.key) ? 38 : 46 + o.label.length * 7.8), onSearch ? 92 : 56) > width;
   for (const o of [...places.filter((x) => x.color).reverse(), ...places.filter((x) => !x.color).reverse()]) {
     if (drag.lifted || !width || !tight()) break;
     if (o.key !== place) shorts.add(o.key);
@@ -451,7 +451,7 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
   kept.current = shorts;
   return (
     <div ref={box} className={cn("sticky z-[900] before:absolute before:inset-x-0 before:-top-3 before:-bottom-[15px] before:-z-10 before:bg-background", STICK_TOP)}>
-      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="relative z-[1] flex flex-wrap-reverse items-start gap-x-1.5 px-7">
+      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className={cn("relative z-[1] flex flex-wrap-reverse items-start gap-x-1.5 pl-7", onSearch ? "pr-16" : "pr-7")}>
         <AnimatePresence initial={false}>
           {places.map((o) => {
             const on = place === o.key;
@@ -498,6 +498,11 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
           })}
         </AnimatePresence>
       </nav>
+      {onSearch && (
+        <button type="button" onClick={onSearch} data-shortcut="/" aria-keyshortcuts="/" aria-label="Buscar na ficha" title="Buscar na ficha ( / )" className="absolute bottom-2 right-4 z-[2] grid size-9 place-items-center rounded-full bg-muted text-muted-foreground shadow-sm outline-none transition-[color,translate] duration-200 hover:-translate-y-0.5 hover:text-foreground active:translate-y-0 focus-visible:ring-2 focus-visible:ring-ring">
+          <Search className="size-[18px]" />
+        </button>
+      )}
       {/* Tampa da página: repete a borda de cima e os cantos dela, para o desenho continuar inteiro ao rolar. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[calc(100%-1px)] h-4 rounded-t-2xl border border-b-0 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }} />
     </div>
@@ -505,12 +510,12 @@ export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
 }
 
 /** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. `tab`: a aba aberta, que dá a cor do papel
- * (nas liberadas) e o desenho do topo dos cards (`art` troca só a cor do desenho). */
-export function SheetPage({ children, tab, ref }) {
+ * (nas liberadas) e o desenho do topo dos cards (`art` troca só a cor do desenho). `pools`: PM, PI e PV, para os frascos. */
+export function SheetPage({ children, tab, pools, ref }) {
   const color = tab?.color;
   return (
     <div ref={ref} className="-mt-[17px] min-h-[calc(100dvh-16rem)] min-w-0 rounded-2xl border p-4 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
-      <CardArt icon={tab?.icon} color={tab?.art || color} art={CARD_ART}>{children}</CardArt>
+      <CardArt icon={tab?.icon} color={tab?.art || color} art={CARD_ART} pools={pools}>{children}</CardArt>
     </div>
   );
 }

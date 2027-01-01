@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Flame, Minus, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useSheetJump } from "@/lib/sheetJump";
 import { SPRING } from "@/lib/motion";
 import { SYMBOLS, symbolMeta } from "../../../libs/symbolSigils";
 import SymbolSigil from "./SymbolSigil";
@@ -441,6 +442,11 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
     set(active.filter((x) => x.id !== a.id));
     toast(`${symbolMeta(a).prefix} ${symbolMeta(a).title} destruído`, "info", 6000, { action: { label: "Desfazer", run: () => set([...latest.current.filter((x) => x.id !== a.id), a]) } });
   };
+
+  useSheetJump("symbol", ({ name, customName }) => {
+    const sym = learned.find((x) => x.name === name && (x.customName || "") === (customName || ""));
+    if (altar && editable && sym) setCreating(sym);
+  });
 
   const learnedValid = useMemo(() => learned.filter((s) => SYMBOLS[s.name] || s.customName), [learned]);
 

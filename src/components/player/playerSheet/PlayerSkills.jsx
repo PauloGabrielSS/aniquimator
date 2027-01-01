@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Check, ChevronDown, Compass, Crown, Infinity as InfinityIcon, LayoutGrid, Layers, List, RotateCcw, Search, Swords, Undo2, Zap } from "lucide-react";
 import SkillPrep, { canPrepare } from "./SkillPrep";
@@ -18,6 +18,8 @@ import heroicSkills from "../../../libs/heroicSkills";
 import { LIMITS, skillLimit } from "../../../libs/skillLimits";
 import { canTrack, isUsed, toggleUse } from "../../../libs/moments";
 import { Button } from "@/components/ui/button";
+import ExpandSearch from "@/components/shell/ExpandSearch";
+import { useSheetJump } from "@/lib/sheetJump";
 import TargetBadges, { LimitLegend } from "../TargetBadges";
 import { USE_GROUPS, USE_IDS, useOf } from "../../../libs/skillUse";
 
@@ -40,14 +42,14 @@ function PrepareButton({ skill, desc, onPrepare, className }) {
 }
 
 /** Nome, texto, alvos e limite de uso, já traduzidos. */
-function skillInfo(skill, t) {
+export function skillInfo(skill, t) {
   const name = skill.isHomebrew ? skill.skillName : t(skill.skillName);
   const desc = skill.isHomebrew ? skill.description : t(skill.description);
   return { name, desc, targets: skillTargets(skill, plain(desc)), limit: skillLimit(skill, desc) };
 }
 
 // Heroicas têm desenho próprio; as criadas pelo grupo ficam com a coroa.
-const SkillGlyph = ({ skill, className }) =>
+export const SkillGlyph = ({ skill, className }) =>
   skill.heroic ? (
     <SkillIcon skillName={skill.skillName} fallback={Crown} className={cn("text-amber-600 opacity-100 dark:text-amber-400", className)} />
   ) : (
@@ -446,18 +448,29 @@ function PassiveStrip({ items, t, onOpen }) {
   );
 }
 
+/** Filtros da busca: o que dá para usar agora e em quem. */
+const SKILL_FILTERS = [
+  { id: "now", label: "Posso usar agora", test: (s, info, player) => ["action", "with", "reaction"].includes(useOf(s, info.desc)) && !isUsed(player, s) },
+  { id: "ally", label: "Em aliados", test: (s, info) => !!info.targets?.ally },
+  { id: "enemy", label: "Em inimigos", test: (s, info) => !!info.targets?.enemy },
+  { id: "limit", label: "Com limite de uso", test: (s, info) => !!info.limit?.key },
+];
+
 const USE_ICONS = { action: Zap, with: Layers, reaction: Undo2, outside: Compass, passive: InfinityIcon };
 
 /**
  * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
  * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
  */
-function SkillsByUse({ groups, t, noTag = false, onPrepare, player, setPlayer, onMove }) {
+function SkillsByUse({ asked, groups, t, noTag = false, onPrepare, player, setPlayer, onMove }) {
   const [openId, setOpenId] = useState(null);
   const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
   const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
   all.forEach((x) => by[useOf(x.skill, skillInfo(x.skill, t).desc)].push(x));
   const cur = all.find((x) => x.id === openId);
+  useEffect(() => {
+    if (asked) setOpenId(all.find((x) => x.skill.skillName === asked.name && x.group === asked.cls)?.id || null);
+  }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className="space-y-4">
       {USE_GROUPS.filter((u) => by[u.id].length).map((u) => (
@@ -543,10 +556,23 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
   const canSelf = isEditMode && setPlayer ? setPlayer : undefined;
   const { t } = useTranslate();
   const [query, setQuery] = useState("");
+  const [finding, setFinding] = useState(false); // lupa aberta (PC), com os filtros
+  const [only, setOnly] = useState([]);
+  const [asked, setAsked] = useState(null); // habilidade que a busca da ficha mandou abrir
   const [view, setView] = useState(readView);
   const [picked, setPicked] = useState(""); // classe escolhida na vitrine
   const [prep, setPrep] = useState(null); // { skill, cls }: habilidade em preparo na ilha
   const prepare = canSelf ? (skill, cls) => setPrep({ skill, cls }) : undefined;
+  useSheetJump("skill", ({ name, cls, act }) => {
+    const c = (player.classes || []).find((x) => x.name === cls);
+    const skill = act === "prepare" && c?.skills?.find((x) => x.skillName === name);
+    setQuery("");
+    setOnly([]);
+    setPicked("");
+    if (skill && prepare) return prepare({ ...skill, isHomebrew: c.isHomebrew === undefined ? true : c.isHomebrew }, cls);
+    setView("use");
+    setAsked({ name, cls });
+  });
   const changeView = (v) => {
     setView(v);
     try {
@@ -596,11 +622,15 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
   const limits = new Set(groups.flatMap((g) => g.skills.map((s) => skillInfo(s, t).limit?.key)));
   const q = query.trim().toLowerCase();
   const inClass = shownClass ? groups.filter((g) => g.key === shownClass.name) : groups;
-  const filtered = q
+  const passes = (s) => {
+    const info = skillInfo(s, t);
+    return info.name.toLowerCase().includes(q) && only.every((id) => SKILL_FILTERS.find((f) => f.id === id).test(s, info, player));
+  };
+  const filtered = q || only.length
     ? inClass
         .map((g) => ({
           ...g,
-          skills: g.skills.filter((s) => (s.isHomebrew ? s.skillName : t(s.skillName)).toLowerCase().includes(q)),
+          skills: g.skills.filter(passes),
         }))
         .filter((g) => g.skills.length)
     : inClass;
@@ -614,7 +644,8 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
       subtitle={showcase ? `${spent} de ${player.lvl} ${Number(player.lvl) === 1 ? "nível distribuído" : "níveis distribuídos"} · ${total} habilidade${total === 1 ? "" : "s"}` : `${total} habilidade${total === 1 ? "" : "s"} · toque numa para ler`}
       action={
         <div className="flex items-center gap-2">
-          {total > 6 && (
+          {showcase && total > 3 && <ExpandSearch open={finding} onOpen={(v) => (setFinding(v), !v && setOnly([]))} value={query} onChange={setQuery} label="Buscar habilidade" />}
+          {!showcase && total > 6 && (
           <label className="relative block">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
             <input
@@ -646,6 +677,18 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
     >
       {prep && <SkillPrep key={`${prep.cls}:${prep.skill.skillName}`} skill={prep.skill} info={skillInfo(prep.skill, t)} cls={prep.cls} player={player} setPlayer={canSelf} onClose={() => setPrep(null)} />}
       <div className="space-y-4">
+        {finding && (
+          <div role="group" aria-label="Filtros" className="flex flex-wrap gap-2">
+            {SKILL_FILTERS.map((f) => {
+              const on = only.includes(f.id);
+              return (
+                <button key={f.id} type="button" aria-pressed={on} onClick={() => setOnly((v) => (on ? v.filter((x) => x !== f.id) : [...v, f.id]))} className={cn("rounded-full px-3 py-1.5 text-[0.8125rem] font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:text-foreground")}>
+                  {f.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {showcase && <ClassShowcase player={player} selected={shownClass?.name || ""} onSelect={setPicked} t={t} />}
         {shownClass && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b pb-3">
@@ -654,7 +697,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
             <Button size="sm" variant="ghost" onClick={() => setPicked("")}>Ver todas</Button>
           </div>
         )}
-        {view === "use" && <SkillsByUse noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} />}
+        {view === "use" && <SkillsByUse asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} />}
         {view !== "use" && filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
@@ -675,7 +718,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
           </div>
         ))}
         {view === "list" && <LimitLegend keys={limits} />}
-        {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{q ? "Nada encontrado." : "Nenhuma habilidade aprendida nesta classe."}</p>}
+        {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{q || only.length ? "Nada encontrado." : "Nenhuma habilidade aprendida nesta classe."}</p>}
       </div>
     </SectionCard>
   );

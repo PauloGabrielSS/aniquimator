@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "motion/react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
@@ -89,8 +89,9 @@ function PotionPrep({ potion, player, setPlayer, active, cond, setCond, onUse, o
 }
 
 /** Botões das três poções: abrem o preparo na ilha antes de gastar os PI. */
+/** `ask` ({ id }): abre o preparo daquela poção (busca da ficha); cada objeto novo é um pedido. */
 /** `row`: desenha cada poção numa linha (Ações rápidas), em vez do frasco. Recebe (poção, usar, faltam). */
-export default function PotionShop({ player, setPlayer, only, row }) {
+export default function PotionShop({ player, setPlayer, only, row, ask }) {
   const [open, setOpen] = useState(null);
   const [cond, setCond] = useState(null);
   const ip = player.stats?.ip?.current || 0;
@@ -102,6 +103,10 @@ export default function PotionShop({ player, setPlayer, only, row }) {
     setCond(null);
     warmSfx(id);
   };
+
+  useEffect(() => {
+    if (ask) show(ask.id);
+  }, [ask]);
 
   // Em mim, a poção já mexe na ficha; num aliado, vai como efeito para ele aplicar.
   const buy = ({ ids }) => {

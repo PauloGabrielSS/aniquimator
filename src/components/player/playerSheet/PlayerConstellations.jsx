@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import React, { useState } from "react";
 import { Dices, Minus, Orbit, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -28,7 +29,7 @@ const die = (n) => Math.floor(Math.random() * n) + 1;
 /** Constelações do Astrólogo: usar, gerar e consumir cargas. */
 export default function PlayerConstellations({ player, setPlayer, isEditMode }) {
   const allies = useGroupAllies(player.id);
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [eat, setEat] = useState({});
   const [ids, setIds] = useState([]);
   const [last, setLast] = useState(null);

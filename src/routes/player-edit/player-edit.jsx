@@ -48,6 +48,7 @@ import { GiUpgrade } from "react-icons/gi";
 import { UNLOCKED, hasPlainSpells, unlockedTabs } from "@/libs/unlockedTabs";
 import { SheetPage, SheetPlaces, SheetTabPanels, SheetTabs, SheetNav, STICK_TOP, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
 import { useSheetVisual } from "@/lib/sheetVisual";
+import SheetSearch from "../../components/player/playerSheet/SheetSearch";
 import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
 import CharacterMiniStatus from "../../components/player/playerSheet/CharacterMiniStatus";
@@ -453,6 +454,7 @@ export default function PlayerEdit() {
     ...unlocked,
   ];
   const shownPlace = places.some((o) => o.key === place) ? place : desk ? "skills" : "main";
+  const [searching, setSearching] = useState(false); // busca da ficha (PC)
   const placesRef = useRef(null);
   const deskContent = useRef(null);
   const goPlace = (k) => {
@@ -824,9 +826,10 @@ export default function PlayerEdit() {
             <div className={cn("tw grid items-start gap-4", mini ? "grid-cols-[minmax(0,1fr)_56px]" : "grid-cols-[minmax(0,1fr)_320px]")}>
               <div className="flex min-w-0 flex-col gap-4">
                 <SheetHome onOpenClass={setOpenClass} player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
-                <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} />
+                <SheetPlaces ref={placesRef} sheetId={params.playerId} place={shownPlace} onPlace={goPlace} places={places} onSearch={() => setSearching(true)} />
+                <SheetSearch open={searching} onOpenChange={setSearching} player={playerTemp} setPlayer={setPlayerTemp} places={places} onPlace={goPlace} can={canEdit} locked={locked} />
                 {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
-                <SheetPage ref={deskContent} tab={places.find((o) => o.key === shownPlace)}>
+                <SheetPage ref={deskContent} tab={places.find((o) => o.key === shownPlace)} pools={playerTemp.stats}>
                   <SheetTabPanels key={`proto-${simRun}`} value={ALL_PLACES.findIndex((o) => o.key === shownPlace)}>
                     {protoContent()}
                   </SheetTabPanels>

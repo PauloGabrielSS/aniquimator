@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import { useSpend } from "@/lib/spend";
+import React from "react";
 import SpendToggle from "../../shell/SpendToggle";
 import { Sparkles } from "lucide-react";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -14,7 +15,7 @@ export default function PlayerInvoker({ player, setPlayer, isEditMode }) {
       if (s && s.spellType === "invocation" && s.showInPlayerSheet !== false) entries.push({ spell: s, cls: c.name, idx });
     })
   );
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   if (!entries.length) return null;
   const can = isEditMode && !!setPlayer;
   const update = (cls, idx, patch) =>

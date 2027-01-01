@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import { passives } from "../../../libs/passives";
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
@@ -75,7 +76,7 @@ function DismissIsland({ arcana, reach, bonus, locked, noEffect, onDismiss, onCl
  * pulso e Invocação Rápida (material de teste).
  */
 export default function PlayerArcana({ player, setPlayer, isEditMode }) {
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [dismissing, setDismissing] = useState(false);
   const [lastDismiss, setLastDismiss] = useState(null);
   const [flash, setFlash] = useState(null); // clarão ao fundir ou dispensar nesta tela

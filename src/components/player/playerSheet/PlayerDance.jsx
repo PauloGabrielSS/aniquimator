@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import React, { useState } from "react";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
@@ -26,7 +27,7 @@ function skillLevel(player, name) {
  */
 export default function PlayerDance({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [flash, setFlash] = useState(null); // clarão no card da dança apresentada
   const [follow, setFollow] = useState(false);
   const [ally, setAlly] = useState("");

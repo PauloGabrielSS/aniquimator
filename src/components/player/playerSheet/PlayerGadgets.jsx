@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import React, { useRef, useState } from "react";
 import { currentText, infusionName } from "../../../libs/savedTexts";
 import { Switch } from "@/components/ui/switch";
@@ -81,7 +82,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
   const [cannonType, setCannonType] = useState("physical");
   const [equip, setEquip] = useState(false);
-  const [useIp, setUseIp] = useState(true);
+  const [useIp, setUseIp] = useSpend(player?.id, "ip");
   const [flash, setFlash] = useState(null);
   const [prep, setPrep] = useState(null); // invenção em preparo (uma por vez)
 

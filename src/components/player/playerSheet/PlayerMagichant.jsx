@@ -1,3 +1,4 @@
+import { useSpend } from "@/lib/spend";
 import React, { useState } from "react";
 import { Music2, TriangleAlert, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -55,7 +56,7 @@ const mismatch = (tone, reach) => {
 /** Magicanto do Virtuoso na ficha de combate: volume + escala + tom = verso. Atlas: Alta Fantasia. */
 export default function PlayerMagichant({ player, setPlayer, isEditMode }) {
   const { t } = useTranslate();
-  const [useMp, setUseMp] = useState(true);
+  const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [vol, setVol] = useState(0);
   const [keyAt, setKeyAt] = useState(0);
   const [toneAt, setToneAt] = useState(0);

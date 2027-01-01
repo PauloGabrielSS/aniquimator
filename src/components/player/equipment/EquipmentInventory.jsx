@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useSheetJump } from "@/lib/sheetJump";
 import { useCardArt } from "@/components/shell/CardArt";
 import { removeAt } from "@/lib/undoRemove";
 import { Reorder, useDragControls } from "motion/react";
@@ -852,6 +853,10 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const [filter, setFilter] = useState("all");
   const [onlyEquipped, setOnlyEquipped] = useState(false);
   const [q, setQ] = useState("");
+  useSheetJump("item", ({ name }) => {
+    setFilter("all");
+    setQ(name);
+  });
   const [note, setNote] = useState(null);
   const [itemDialog, setItemDialog] = useState(null); // { index? } para criar/editar item comum
   const [giving, setGiving] = useState(null);
@@ -1067,7 +1072,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
               <ArrowUpDown className="size-3.5" /> Organizar
             </Button>
           )}
-          {items.length > 6 && (
+          {(items.length > 6 || q) && (
             <label className="relative">
               <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
               <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar item" className="h-8 w-44 rounded-lg border bg-background pl-7 pr-2 text-sm outline-none focus:border-primary" />
