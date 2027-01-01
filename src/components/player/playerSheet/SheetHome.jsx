@@ -107,19 +107,12 @@ function EffectIcon({ it, note, onOpen }) {
   const name = typeof it.name === "string" ? it.name : it.label;
   return (
     <Hint title={it.label} lines={[it.hint?.includes?.(note) ? null : note, it.hint].filter(Boolean)}>
-      <button type="button" aria-haspopup="dialog" aria-label={[name, note].filter((x) => typeof x === "string" && x).join(", ")} onClick={onOpen} style={it.style} className={cn("grid size-10 shrink-0 place-items-center rounded-full border transition-transform active:scale-95", it.cls)}>
+      <button type="button" aria-haspopup="dialog" aria-label={[name, note].filter((x) => typeof x === "string" && x).join(", ")} onClick={onOpen} style={it.style} className={cn("grid size-9 shrink-0 place-items-center rounded-full border transition-transform active:scale-95", it.cls)}>
         <Icon className="size-5" />
       </button>
     </Hint>
   );
 }
-
-const Line = ({ label, children }) => (
-  <div className="grid items-center gap-2 border-t py-3 sm:grid-cols-[6.5rem_minmax(0,1fr)]">
-    <h3 className="m-0 text-xs font-semibold text-muted-foreground">{label}</h3>
-    <div className="flex min-w-0 flex-wrap gap-2">{children}</div>
-  </div>
-);
 
 function State({ player, setPlayer, can, effects, uid, d }) {
   const { t } = useTranslate();
@@ -143,8 +136,18 @@ function State({ player, setPlayer, can, effects, uid, d }) {
   const off = (key) => setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: false } }));
   return (
     <section aria-label="Estado" className="mt-5">
-      <div className="flex min-h-10 items-center justify-between gap-2 pb-1.5">
-        <h2 data-luxo="title" className="m-0 text-base font-semibold">Estado</h2>
+      {/* Tudo na linha do título; no celular, os chips descem para a linha de baixo. */}
+      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
+        <h2 data-luxo="title" className="m-0 text-base font-semibold max-sm:flex-1">Estado</h2>
+        <div className="flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full sm:flex-1">
+          {/* Condições primeiro: são o que mais muda a jogada. */}
+          {conditions.map((x) => <Chip key={x.key} it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} />)}
+          {raised.map((x) => <Chip key={x.key} it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} />)}
+          {/* Um ou dois efeitos cabem com o nome; com mais, só os ícones. */}
+          {others.map((x) => (others.length > 2 ? <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} /> : <Chip key={x.key} it={x} onOpen={() => setOpenKey(x.key)} />))}
+          {immune.length > 0 && <span className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</span>}
+          {none && <span className="text-sm text-muted-foreground">Nada ativo</span>}
+        </div>
         {can && (
           <Balloon align="end" label="Mudar o estado" className="w-[33rem] overflow-y-auto" trigger={<Button variant="outline" size="sm"><Plus /> Adicionar</Button>}>
             <h3 className="m-0 mb-2 text-xs font-semibold text-muted-foreground">Condições</h3>
@@ -153,15 +156,6 @@ function State({ player, setPlayer, can, effects, uid, d }) {
           </Balloon>
         )}
       </div>
-      {(conditions.length > 0 || immune.length > 0) && (
-        <Line label="Condições">
-          {conditions.map((x) => <Chip key={x.key} it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} />)}
-          {immune.length > 0 && <span className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</span>}
-        </Line>
-      )}
-      {raised.length > 0 && <Line label="Aumentos">{raised.map((x) => <Chip key={x.key} it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} />)}</Line>}
-      {others.length > 0 && <Line label="Efeitos">{others.map((x) => <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} />)}</Line>}
-      {none && <p className="m-0 border-t py-3 text-sm text-muted-foreground">Nenhuma condição ou efeito agora.</p>}
       <StatusDialog items={all} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={can ? setPlayer : undefined} uid={uid} />
     </section>
   );
@@ -261,8 +255,8 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
         </div>
         <State player={player} setPlayer={setPlayer} can={can} effects={effects} uid={uid} d={d} />
         {/* No pé do card, na largura toda: em cima, os dados terminam junto com o retrato. */}
-        <div role="group" aria-label="Afinidades de dano" className="border-t py-3">
-          <AffinityGrid slim player={player} setPlayer={setPlayer} isEditMode={can} effects={effects} className="grid-cols-9" />
+        <div role="group" aria-label="Afinidades de dano" className="pb-3 pt-3">
+          <AffinityGrid slim player={player} setPlayer={setPlayer} isEditMode={can} effects={effects} className="grid-cols-9 [&>:last-child]:border-r-0" />
         </div>
       </div>
       <PhotoDialog open={photo} onOpenChange={setPhoto} player={player} setPlayer={setPlayer} />

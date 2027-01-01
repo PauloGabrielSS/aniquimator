@@ -758,7 +758,8 @@ export function ConditionGrid({ player, setPlayer, isEditMode, d, className }) {
 }
 
 /** As nove afinidades de dano; clicar escolhe. */
-/** `slim`: uma linha só, com o ícone em cima e a sigla embaixo (card do perfil no Moderno). */
+/** `slim`: uma faixa só, como a dos atributos (card do perfil no Moderno). Os neutros são só o ícone apagado; os afetados ganham cor e o nome
+ * (a sigla, quando o card é estreito). Cada tipo fica sempre no mesmo lugar. */
 export function AffinityGrid({ player, setPlayer, isEditMode, effects, className, slim = false }) {
   const breakdown = affinityBreakdown(player, effects);
   const setAffinity = (type, value) =>
@@ -769,7 +770,7 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
       return { ...p, affinities };
     });
   return (
-        <div className={cn("grid", slim ? "gap-1" : "gap-1.5", className)}>
+        <div className={cn("grid", slim ? "overflow-hidden rounded-xl border" : "gap-1.5", className)}>
           {typeList.map((type) => {
             const current = player.affinities?.[type] || "";
             const found = breakdown[type];
@@ -783,13 +784,15 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
                   "relative flex w-full items-center justify-center gap-1 rounded-lg border px-1 py-1.5 text-xs font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   isEditMode && !player.locks?.affinities ? "cursor-pointer hover:border-primary/50" : "cursor-help",
                   aff ? aff.tone : "text-muted-foreground",
-                  slim && "min-h-11 min-w-0 flex-col gap-0.5 px-0 py-1 text-[0.6875rem] leading-none"
+                  slim && "h-14 min-w-0 flex-col gap-1 rounded-none border-0 border-r border-border px-0 py-1 text-[0.6875rem] leading-none focus-visible:ring-inset",
+                  slim && !aff && "hover:bg-muted"
                 )}
               >
-                <span className="flex scale-90">
+                <span className={cn("flex", slim ? "scale-125" : "scale-90", slim && !aff && "opacity-60")}>
                   <TypeIcon type={type} disabled={!aff} />
                 </span>
-                {aff ? aff.label : <span className="opacity-40">—</span>}
+                {slim ? aff && <><span className="@xl:hidden">{aff.label}</span><span className="hidden @xl:inline">{aff.name}</span></> : aff ? aff.label : <span className="opacity-40">—</span>}
+                {slim && <span className="sr-only">{damageType(type)?.label}{aff ? "" : ": normal"}</span>}
                 {gained && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-teal-500" />}
               </button>
             );
