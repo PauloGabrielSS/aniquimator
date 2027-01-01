@@ -3,7 +3,7 @@ import { appCopy } from "@/components/shell/appDialog";
 import PartyChest from "./PartyChest";
 import Wiki from "./Wiki";
 import WorldMaps from "./WorldMaps";
-import { SubBalloon, SubBubbles, isWide } from "./SubTabs";
+import { SubBalloon, SubPanel } from "./SubTabs";
 import BondsSky from "./BondsSky";
 import { openTableTv } from "@/lib/tableTv";
 import DiscordIcon from "@/components/shell/DiscordIcon";
@@ -420,7 +420,7 @@ function GroupScreen() {
   const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== base && { aba: next }) } as any, { replace: true }), [setParams, view]);
   const setView = (on: boolean) => setParams({ ...(on && { ver: "jogador" }), ...(asked !== base && { aba: asked }) } as any, { replace: true });
   const exitView = () => setView(false);
-  const [balloon, setBalloon] = React.useState(false); // subabas num balão, no celular
+  const [balloon, setBalloon] = React.useState(false); // subabas num balão
   const balloonTab = React.useRef<HTMLButtonElement>(null);
   const lastSub = React.useRef<Record<string, string>>({}); // última subaba aberta em cada seção
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
@@ -630,8 +630,8 @@ function GroupScreen() {
     const c = allChars.find((x: any) => x.id === id) as any;
     return { name: c?.name, img: c?.info?.imgurl };
   };
-  // No celular, muitas subabas cabem num balão que sai da aba; senão, ficam à vista.
-  const ballooned = bar.includes(section) && section.tabs.length > 2;
+  // As subabas ficam num balão que sai da aba.
+  const ballooned = bar.includes(section) && section.tabs.length > 1;
   const subs = { tabs: section.tabs, tab, count: {} as Record<string, number>, requests, onPick: setTab, label: `Páginas de ${section.label}` };
   const COUNT: Record<string, number> = subs.count = { npcs: npcs.length, lojas: table.shops.length, wiki: (table as any).wiki?.length || 0, mapas: (table as any).maps?.length || 0, membros: group.members.length };
 
@@ -703,13 +703,13 @@ function GroupScreen() {
                 key={x.id}
                 ref={here ? balloonTab : undefined}
                 value={x.id}
-                className={cn("gap-1.5", here && "max-md:min-w-0 max-md:shrink")}
+                className={cn("gap-1.5", here && "max-md:min-w-0 max-md:shrink data-[state=active]:bg-primary/12! data-[state=active]:text-primary!")}
                 aria-controls="mesa-conteudo"
                 aria-expanded={here && balloon ? true : undefined}
-                onClick={() => setBalloon((was) => x.tabs.length > 2 && !isWide() && !(was && here))}
+                onClick={() => setBalloon((was) => x.tabs.length > 1 && !(was && here))}
               >
                 <Icon className="hidden size-3.5 sm:block" /> {x.label}
-                {here && <span className="inline-flex min-w-0 items-center gap-0.5 text-primary md:hidden"><span className="truncate">· {TAB_LABEL[tab]}</span><ChevronDown className={cn("size-3.5 transition-transform duration-150", balloon && "rotate-180")} /></span>}
+                {here && <span className="inline-flex min-w-0 items-center gap-0.5"><span className="truncate">· {TAB_LABEL[tab]}</span><ChevronDown className={cn("size-3.5 transition-transform duration-150", balloon && "rotate-180")} /></span>}
                 {badge > 0 && <span aria-label={`${badge} não lidas`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
               </TabsTrigger>
             );
@@ -722,8 +722,8 @@ function GroupScreen() {
 
       {/* As seções de cima controlam este bloco (aria-controls="mesa-conteudo"): o conteúdo mora aqui, não nas abas de cima. */}
       <Tabs id="mesa-conteudo" value={tab} onValueChange={setTab} className="tw">
-        {section.tabs.length > 1 && (section.id !== "preparar" || group.isOwner) && (
-          <SubBubbles {...subs} className={ballooned ? "max-md:hidden" : undefined} />
+        {!ballooned && section.tabs.length > 1 && (section.id !== "preparar" || group.isOwner) && (
+          <SubPanel {...subs} />
         )}
 
         <TabsContent value="chat" className="pt-4">
