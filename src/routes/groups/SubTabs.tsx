@@ -17,20 +17,28 @@ export const isWide = () => window.matchMedia("(min-width: 48rem)").matches;
 const Extra = ({ k, count, requests = 0 }: { k: string; count: Record<string, number>; requests?: number }) => (
   <>
     {count[k] > 0 && <span className="text-xs font-normal tabular-nums opacity-75">{count[k]}</span>}
-    {k === "membros" && requests > 0 && <span role="img" className="size-2 rounded-full bg-primary" aria-label={`${requests} querem entrar`} />}
+    {k === "membros" && requests > 0 && <span role="img" className="size-2 rounded-full bg-amber-500" aria-label={`${requests} querem entrar`} />}
   </>
 );
 
 const press = "cursor-pointer touch-manipulation outline-none select-none transition-[scale,background-color] duration-100 active:scale-97 focus-visible:ring-2 focus-visible:ring-ring motion-reduce:active:scale-100";
 
+// Rabicho do balão: cobre a borda de baixo e continua o contorno.
+const Tail = () => (
+  <svg aria-hidden viewBox="0 0 20 13" className="pointer-events-none absolute top-full left-4 h-[13px] w-5 overflow-visible">
+    <path d="M3 0 C3.5 5 2 9 -1 12 C6 11.5 13 8 16 0" className="fill-(--balao) stroke-(--traco)" strokeWidth="2" strokeLinejoin="round" />
+  </svg>
+);
+
 export function SubBubbles({ tabs, tab, count, requests, onPick, label, className }: Props & { label: string; className?: string }) {
   return (
-    <nav aria-label={label} className={cn("mt-3 flex flex-wrap gap-2", className)}>
+    <nav aria-label={label} className={cn("mt-3 mb-3 flex flex-wrap gap-x-2.5 gap-y-5", className)}>
       {tabs.map((k) => {
         const Icon = ICON[k];
         return (
-          <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => onPick(k)} className={cn("inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium md:h-9", press, k === tab ? "border-primary bg-primary/12 text-primary" : "bg-card text-foreground/80 hover:bg-muted")}>
+          <button key={k} type="button" aria-current={k === tab ? "page" : undefined} onClick={() => onPick(k)} className={cn("relative inline-flex h-11 items-center gap-1.5 rounded-[1.15rem] border-2 border-(--traco) bg-(--balao) px-3.5 text-sm font-semibold md:h-10", press, k === tab ? "text-primary-foreground [--balao:var(--primary)] [--traco:var(--primary)]" : "text-foreground/85 [--balao:var(--card)] [--traco:color-mix(in_srgb,var(--foreground)_32%,var(--card))] hover:[--traco:var(--primary)]")}>
             {Icon && <Icon className="size-4" />} {TAB_LABEL[k]} <Extra k={k} count={count} requests={requests} />
+            <Tail />
           </button>
         );
       })}
@@ -47,9 +55,9 @@ export function SubBalloon({ tabs, tab, count, requests, onPick, label, open, on
         <Primitive.Content
           aria-label={label}
           side="bottom"
-          sideOffset={2}
+          sideOffset={0}
           collisionPadding={12}
-          arrowPadding={24}
+          arrowPadding={28}
           onOpenAutoFocus={(e) => {
             e.preventDefault();
             current.current?.focus({ preventScroll: true });
@@ -61,7 +69,7 @@ export function SubBalloon({ tabs, tab, count, requests, onPick, label, open, on
           }}
           // O toque na própria aba já abre e fecha: aqui ele reabriria.
           onInteractOutside={(e) => anchor.current?.contains(e.target as Node) && e.preventDefault()}
-          className="tw z-[1200] grid w-[min(23rem,calc(100vw-1.5rem))] origin-(--radix-popover-content-transform-origin) grid-cols-4 gap-1 rounded-3xl border bg-popover p-2 text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] starting:scale-95 starting:opacity-0 motion-reduce:starting:scale-100"
+          className="tw relative z-[1200] grid w-[min(23rem,calc(100vw-1.5rem))] origin-(--radix-popover-content-transform-origin) grid-cols-4 gap-1 rounded-[1.75rem] border-2 border-(--traco) bg-popover p-2 [--traco:color-mix(in_srgb,var(--foreground)_32%,var(--popover))] text-popover-foreground shadow-lg outline-none transition-[opacity,scale] duration-180 ease-[cubic-bezier(0.23,1,0.32,1)] starting:scale-95 starting:opacity-0 motion-reduce:starting:scale-100"
         >
           {tabs.map((k) => {
             const Icon = ICON[k];
@@ -72,8 +80,8 @@ export function SubBalloon({ tabs, tab, count, requests, onPick, label, open, on
               </button>
             );
           })}
-          <Primitive.Arrow asChild width={20} height={10}>
-            <svg viewBox="0 0 20 10" className="-mt-px block"><path d="M0 0 L10 10 L20 0" className="fill-popover stroke-border" /></svg>
+          <Primitive.Arrow asChild width={30} height={18}>
+            <svg viewBox="0 0 30 18" className="block overflow-visible"><path d="M3 0 C6 8 9 13 15 18 C17 12 22 5 27 0" className="fill-popover stroke-(--traco)" strokeWidth="2" strokeLinejoin="round" /></svg>
           </Primitive.Arrow>
         </Primitive.Content>
       </Primitive.Portal>
