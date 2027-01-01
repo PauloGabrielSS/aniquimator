@@ -1,3 +1,4 @@
+import { ipCost } from "../../../libs/passives";
 import React, { useState } from "react";
 import { currentText } from "../../../libs/savedTexts";
 import { Switch } from "@/components/ui/switch";
@@ -83,7 +84,7 @@ export function AlchemyRoller({ alchemy, rank = 1, spend, ip, onResult, onMix, s
   const [eIdx, setEIdx] = useState(null);
   const [anyIdx, setAnyIdx] = useState(null);
   const [useIp, setUseIp] = useState(true);
-  const cost = mix + 2;
+  const cost = ipCost(player, mix + 2);
   const short = spend && (useIp || !showToggle) && ip != null && ip < cost;
 
   React.useEffect(() => setMix((m) => Math.min(m, rank) || rank), [rank]);

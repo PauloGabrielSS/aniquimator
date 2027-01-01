@@ -95,7 +95,7 @@ function Target({ target: x, onRemove, dmgType, pierce }) {
 /**
  * Ilha do feitiço em preparo: fica embaixo da tela com os alvos, o custo e o
  * botão de lançar (`children`). `anchor` é o painel que a abriu: dentro de uma
- * janela, a ilha fica no pé da própria janela. Em crise, ela leva também o aviso
+ * janela (ou de um `data-island-host`), a ilha fica no pé dela. Em crise, ela leva também o aviso
  * dos PV (veja lib/islands.js). `preview` é o efeito previsto, `onRemove(id)` tira
  * um alvo pela foto (com o aviso de afinidade a `dmgType`, se já revelada), `top` é uma faixa acima do título (cartas, dados) e `result` troca o preparo pelo que aconteceu.
  * Encolhe numa pílula (`pill`) pela alça; `restAfter` encolhe o resultado sozinho.
@@ -133,7 +133,8 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
     toast(`Sua vez! ${title} está no ponto.`, "success");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [held, myTurn]);
-  useLayoutEffect(() => setHost(anchor.current?.closest('[role="dialog"]') || document.body), [anchor]);
+  // Depois da montagem: o painel que abriu a ilha pode ser o pai dela, e o `ref` dele só existe aqui.
+  useEffect(() => setHost(anchor.current?.closest('[data-island-host], [role="dialog"]') || document.body), [anchor]);
   if (!host) return null;
   const inDialog = host !== document.body;
   const edge = crisis ? { borderColor: "rgb(239 68 68 / .7)", boxShadow: "0 6px 24px rgba(220,38,38,.45)" } : { borderColor: `color-mix(in oklab, ${color || "var(--primary)"} 60%, transparent)` };
@@ -149,7 +150,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
             floor="prep"
             face={face}
             wide={!small}
-            crown={fx && face === "prep" ? (width) => <CelEdge kind={fx} color={color} width={width} /> : undefined}
+            crown={fx && !inDialog && face === "prep" ? (width) => <CelEdge kind={fx} color={color} width={width} /> : undefined}
             inside={fx === "fire" && face === "prep" ? (width) => <CelPool width={width} className="-left-0.5 -top-0.5 hidden lg:block" /> : undefined}
             role="region"
             aria-label={result ? `Resultado de ${title}` : `Preparando ${title}`}

@@ -1,14 +1,16 @@
 import { physicalParts } from "../../../libs/playerInfo";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle, UserRound } from "lucide-react";
+import { Check, Plus, Trash2, Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle, UserRound } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ThemeInput } from "../informations/EditPlayerTraits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
-import { BOND_AXES, bondStrength } from "../informations/EditPlayerBonds";
+import { AxisPicker, BOND_AXES, EMPTY_BOND, MAX_BONDS, bondStrength } from "../informations/EditPlayerBonds";
+import BondNameInput, { useBondSuggestions } from "../informations/BondNameInput";
+import { removeAt } from "@/lib/undoRemove";
 import { ProgressClock } from "../informations/EditPlayerNotes";
 import { Markdown } from "../../shell/MarkdownField";
 import { ClassBadge } from "../../../libs/classIcons";
@@ -164,10 +166,13 @@ function StrengthDots({ value }) {
   );
 }
 
-/** Painel do Laço: imagem, sentimentos e uma descrição rápida (quem é, o que aconteceu). */
-function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
+/** Painel do Laço: imagem, sentimentos e uma descrição rápida (quem é, o que aconteceu).
+ * `quick` ({ player, start, onRemove }): abre para ler, e o lápis do rodapé troca para a edição de tudo ali mesmo. */
+function BondPanel({ bond, open, onOpenChange, onChange, onEdit, quick }) {
   const strength = bondStrength(bond);
-  const can = !!onChange;
+  const [editing, setEditing] = useState(!!quick?.start);
+  const can = !!onChange && (!quick || editing);
+  const suggestions = useBondSuggestions(quick?.player);
   return (
     <DetailPanel
       open={open}
@@ -178,7 +183,7 @@ function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
           {bond.image ? (
             <img src={bond.image} alt="" className="aspect-[16/10] w-full object-cover" />
           ) : (
-            <div className="grid aspect-[16/10] w-full place-items-center bg-primary/10 text-primary">
+            <div className={cn("grid w-full place-items-center bg-primary/10 text-primary", quick && editing ? "aspect-[16/5]" : "aspect-[16/10]")}>
               <Link2 className="size-12 opacity-60" />
             </div>
           )}
@@ -188,14 +193,29 @@ function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
         </div>
       }
       footer={
-        can && onEdit ? (
+        quick ? (
+          <>
+            {editing && <Button type="button" variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={quick.onRemove}><Trash2 /> Remover</Button>}
+            <Button type="button" variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={() => setEditing(!editing)}>
+              {editing ? <><Check /> Pronto</> : <><Pencil /> Editar</>}
+            </Button>
+          </>
+        ) : can && onEdit ? (
           <Button type="button" variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={onEdit}>
             <Pencil /> Editar nome e sentimentos
           </Button>
         ) : null
       }
     >
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      {quick && editing && (
+        <div className="mb-4 space-y-3">
+          <BondNameInput value={bond.name || ""} suggestions={suggestions} onChange={(name) => onChange({ name })} onPick={(s) => onChange({ name: s.name.slice(0, 50), ...(s.img ? { image: s.img } : {}) })} />
+          <div className="space-y-1.5">
+            {BOND_AXES.map((axis) => <AxisPicker key={axis.positive.key} axis={axis} bond={bond} onPick={(v) => onChange({ [axis.positive.key]: v === "positive", [axis.negative.key]: v === "negative" })} />)}
+          </div>
+        </div>
+      )}
+      <div className={cn("mb-4 flex flex-wrap items-center justify-between gap-2", quick && editing && "hidden")}>
         <div className="flex flex-wrap gap-1">
           <Feelings list={bondFeelings(bond)} />
         </div>
@@ -228,18 +248,38 @@ function BondPanel({ bond, open, onOpenChange, onChange, onEdit }) {
   );
 }
 
-export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
+/** `quick` (Moderno): clicar no laço abre o painel com o lápis, e um "+" discreto no fim cria outro, sem o cadeado. */
+export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit, quick = false }) {
   const bonds = player.info?.bonds || [];
   const [open, setOpen] = useState(null);
+  const [fresh, setFresh] = useState(false); // laço recém-criado: já abre na edição
+  const canQuick = quick && !!setPlayer;
   if (!bonds.length && player.sheetPrefs?.hideEmpty) return null;
-  const change = isEditMode && setPlayer
+  const change = (isEditMode || canQuick) && setPlayer
     ? (index) => (patch) =>
         setPlayer((p) => ({ ...p, info: { ...p.info, bonds: (p.info?.bonds || []).map((b, i) => (i === index ? { ...b, ...patch } : b)) } }))
     : null;
+  const addBond = () => {
+    setFresh(true);
+    setOpen(bonds.length);
+    setPlayer((p) => ({ ...p, info: { ...p.info, bonds: [...(p.info?.bonds || []), { ...EMPTY_BOND }] } }));
+  };
+  const close = () => {
+    // Criado e fechado em branco: não fica um laço vazio na ficha.
+    const b = bonds[open];
+    if (canQuick && fresh && b && !b.name?.trim() && !bondStrength(b) && !b.note && !b.image) setPlayer((p) => ({ ...p, info: { ...p.info, bonds: p.info.bonds.filter((_, i) => i !== open) } }));
+    setOpen(null);
+    setFresh(false);
+  };
+  const plus = canQuick && bonds.length < MAX_BONDS && (
+    <button type="button" aria-haspopup="dialog" onClick={addBond} className="flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-dashed text-xs font-medium text-muted-foreground outline-none transition-colors hover:border-primary/60 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring">
+      <Plus className="size-4" /> Novo laço
+    </button>
+  );
   return (
     <SectionCard icon={Link2} title="Laços" action={<EditLink onEdit={onEdit} isEditMode={isEditMode} />}>
       {bonds.length === 0 ? (
-        <Empty>Nenhum laço ainda.</Empty>
+        plus || <Empty>Nenhum laço ainda.</Empty>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2">
           {bonds.map((b, i) => (
@@ -248,8 +288,9 @@ export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
                 type="button"
                 aria-haspopup="dialog"
                 onClick={() => setOpen(i)}
-                className="flex h-full w-full items-start gap-3 rounded-xl border bg-background/40 px-3 py-2.5 text-left outline-none transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
+                className="group/bond relative flex h-full w-full items-start gap-3 rounded-xl border bg-background/40 px-3 py-2.5 text-left outline-none transition-colors hover:border-primary/40 hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring"
               >
+                {canQuick && <Pencil aria-hidden="true" className="absolute bottom-2.5 right-3 size-3.5 text-muted-foreground opacity-0 transition-opacity group-hover/bond:opacity-70 group-focus-visible/bond:opacity-70" />}
                 {b.image && <img src={b.image} alt="" className="size-11 shrink-0 rounded-lg object-cover" />}
                 <span className="flex min-w-0 flex-1 flex-col gap-2">
                   <span className="flex items-center justify-between gap-2">
@@ -264,6 +305,7 @@ export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
               </button>
             </li>
           ))}
+          {plus && <li>{plus}</li>}
         </ul>
       )}
       {bonds.length > 0 && player.groups?.[0] && (
@@ -272,7 +314,7 @@ export function InfoBondsCard({ player, setPlayer, isEditMode, onEdit }) {
         </Link>
       )}
       {open != null && bonds[open] && (
-        <BondPanel bond={bonds[open]} open onOpenChange={(v) => !v && setOpen(null)} onChange={change?.(open)} onEdit={onEdit} />
+        <BondPanel bond={bonds[open]} open onOpenChange={(v) => !v && close()} onChange={change?.(open)} onEdit={onEdit} quick={canQuick ? { player, start: fresh, onRemove: () => { removeAt(setPlayer, ["info", "bonds"], open, bonds[open]?.name || "laço"); setOpen(null); setFresh(false); } } : undefined} />
       )}
     </SectionCard>
   );

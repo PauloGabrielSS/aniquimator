@@ -1,7 +1,7 @@
 import useDerived from "@/hooks/useDerived";
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronsLeft, ChevronsRight, Crosshair, Dices, FlaskConical, Package, Settings2, Star, Sword, Swords, Zap } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Crosshair, Dices, Feather, Flag, FlaskConical, Gem, Package, RotateCw, Search, Settings2, Shield, Shirt, Star, Sword, Swords, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -17,6 +17,14 @@ import { weaponIcon } from "@/libs/weaponIcons";
 import { useAttackRoll } from "./EquipmentPanel";
 import { CastPanel } from "./PlayerSpells";
 import { Hint, useAttributeTest } from "./CharacterOverview";
+import { SkillGlyph, skillInfo } from "./PlayerSkills";
+import SkillPrep, { canPrepare } from "./SkillPrep";
+import { allItems, applyEquip, isUnarmed } from "../equipment/EquipmentInventory";
+import { normalizeCustom } from "../../../libs/playerEquipment";
+import { applyMoment, canTrack, isUsed, undoMoment } from "../../../libs/moments";
+import { fabulaPoints, spendFabula } from "../../../libs/fabula";
+import { askFabula } from "@/components/shell/ConfirmHost";
+import { playSfx } from "@/lib/sfx";
 import PotionShop, { PotionIcon } from "./PotionShop";
 
 /** Testes que dá para fixar: os pares mais usados em Fabula Ultima. */
@@ -33,9 +41,25 @@ function allSpells(player) {
   return (player.classes || []).flatMap((c) =>
     (c.spells || [])
       .map((s, i) => (s ? { ...s, _cls: c.name, _key: `${c.name}-${i}` } : null))
-      .filter((s) => s && s.spellType === "default" && s.showInPlayerSheet !== false)
+      .filter((s) => s && ["default", "gamble"].includes(s.spellType) && s.showInPlayerSheet !== false)
   );
 }
+
+/** Habilidades que se usam de propósito: as com preparo na ilha e as que têm painel próprio ficam de fora (essas vão pelas abas). */
+function allSkills(player, t) {
+  return (player.classes || []).flatMap((c) => {
+    const own = c.isHomebrew === undefined ? true : c.isHomebrew;
+    const list = (c.skills || []).filter((s) => s.currentLvl > 0).map((s) => ({ ...s, isHomebrew: own }));
+    if (c.heroic?.name) list.push({ skillName: c.heroic.name, description: c.heroic.description, use: c.heroic.use, heroic: true, isHomebrew: true, currentLvl: 1 });
+    return list.map((skill) => ({ key: `h:${c.name}:${skill.skillName}`, skill, cls: c.name, info: skillInfo(skill, t) })).filter((x) => canPrepare(x.skill, x.info.desc));
+  });
+}
+const GEAR_ICON = { weapon: Sword, custom: Sword, shield: Shield, armor: Shirt, accessory: Gem };
+const MOMENT_PINS = [
+  { key: "m:turn", kind: "turn", name: "Novo turno", sub: "libera usos e encerra a dança" },
+  { key: "m:scene", kind: "scene", name: "Fim da cena", sub: "encerra efeitos de cena" },
+];
+const gearKey = (e) => `e:${e.kind}:${e.item.name || ""}`;
 
 /**
  * Ações rápidas da aba Principal (visual em abas): armas equipadas e o que a pessoa
@@ -43,9 +67,9 @@ function allSpells(player) {
  * primeiros feitiços, com os ofensivos antes. `desk` (Principal no PC): linhas sem caixa,
  * sempre aberto e com as poções, que ali não têm os Controles. `mini`: só os ícones, cada um já fazendo
  * a ação; `onMini` é o botão de recolher e abrir a lateral. `onPrepare` avisa que um ataque ou teste vai para a
- * barra de rolagem (a gaveta do celular se fecha).
+ * barra de rolagem ou para a ilha (a gaveta do celular se fecha). `places` e `onGo`: abas que dá para fixar como atalho.
  */
-export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false, desk = false, mini = false, onMini, onPrepare }) {
+export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false, desk = false, mini = false, onMini, onPrepare, places = [], onGo }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const d = useDerived(player);
@@ -82,6 +106,30 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
     : [...spells].sort((a, b) => (b.isOffensive ? 1 : 0) - (a.isOffensive ? 1 : 0)).slice(0, 4);
   const shownItems = pins ? items.filter((it) => pinned(itemKey(it))) : [];
   const shownTests = pins ? TESTS.filter((x) => pinned(testKey(x))) : [];
+  // O resto do que se fixa (habilidades, equipar, momentos, Fabula e abas) tem a mesma cara: ícone, nome, detalhe e botão.
+  const [skillPrep, setSkillPrep] = useState(null);
+  const skills = useMemo(() => allSkills(player, t), [player.classes, t]); // eslint-disable-line react-hooks/exhaustive-deps
+  const gear = allItems(player).filter((e) => e.kind !== "item" && e.item.name && !isUnarmed(e));
+  const gearName = (e) => t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name) || "Item";
+  const equip = (e) => {
+    const { next, swapped = [] } = applyEquip(player, e, true);
+    setPlayer((p) => applyEquip(p, allItems(p).find((x) => x.key === e.key) || e, true).next);
+    playSfx("equip");
+    toast.success(`${gearName(e)} equipado${next && swapped.length ? `. Guardado: ${swapped.filter(Boolean).map((n) => t(n)).join(", ")}` : ""}`);
+  };
+  const moment = (m) => {
+    const before = player;
+    setPlayer((p) => applyMoment(p, m.kind));
+    toast(`${m.name} aplicado.`, "success", 8000, { action: { label: "Desfazer", run: () => setPlayer((p) => undoMoment(p, before)) } });
+  };
+  const fp = fabulaPoints(player);
+  const options = [
+    { title: "Habilidades", rows: skills.map((x) => ({ key: x.key, art: <SkillGlyph skill={x.skill} className="size-5" />, name: x.info.name, sub: canTrack(x.info.limit) && isUsed(player, x.skill) ? "usada" : "", pinSub: x.skill.heroic ? "Heroica" : t(x.cls), label: "Preparar", run: () => (onPrepare?.(), setSkillPrep(x)) })) },
+    { title: "Equipar", hint: "Aparece enquanto estiver guardado na mochila.", rows: gear.map((e) => ({ key: gearKey(e), icon: GEAR_ICON[e.kind] || Package, name: gearName(e), hide: e.item.isEquipped, label: "Equipar", run: () => equip(e) })) },
+    { title: "Momentos", rows: [...MOMENT_PINS.map((m) => ({ key: m.key, icon: m.kind === "turn" ? RotateCw : Flag, name: m.name, pinSub: m.sub, label: "Aplicar", run: () => moment(m) })), { key: "f:spend", icon: Feather, name: "Ponto de Fabula", sub: `${fp}`, pinSub: "gasta 1", label: "Gastar", disabled: fp < 1, run: () => askFabula(() => setPlayer((p) => spendFabula(p))) }] },
+    ...(onGo ? [{ title: "Atalhos", hint: "Abre a aba.", free: true, rows: places.map((o) => ({ key: `a:${o.key}`, icon: o.icon, name: o.label, label: "Abrir", run: () => (onPrepare?.(), onGo(o.key)) })) }] : []),
+  ];
+  const extras = options.map((s) => ({ ...s, rows: s.rows.filter((r) => pinned(r.key) && !r.hide) })).filter((s) => s.rows.length);
   const setPin = (k, on) =>
     setPlayer((p) => {
       const base = Array.isArray(p.quickPins) ? p.quickPins : shownSpells.map(spellKey);
@@ -105,8 +153,9 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
   const action = "w-full justify-center";
   const count = eq.weapons.length + shownSpells.length + shownItems.length + shownTests.length;
   const can = isEditMode && !!setPlayer;
+  const skillIsland = skillPrep && can && <SkillPrep key={skillPrep.key} skill={skillPrep.skill} info={skillPrep.info} cls={skillPrep.cls} player={player} setPlayer={setPlayer} onClose={() => setSkillPrep(null)} />;
 
-  const pinDialog = <PinDialog open={picking} onOpenChange={setPicking} spells={spells} items={items} pinned={(k) => (pins ? pinned(k) : shownSpells.some((s) => spellKey(s) === k))} setPin={setPin} t={t} />;
+  const pinDialog = <PinDialog open={picking} options={options} onOpenChange={setPicking} spells={spells} items={items} pinned={(k) => (pins ? pinned(k) : shownSpells.some((s) => spellKey(s) === k))} setPin={setPin} t={t} />;
   const headButton = "grid size-8 place-items-center rounded-md text-muted-foreground hover:bg-primary/15 hover:text-foreground";
 
   if (desk && mini) {
@@ -182,6 +231,18 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
             })}
           </div>
         )}
+        {extras.map((s) => (
+          <div key={s.title} className={group}>
+            {s.rows.map((r) => {
+              const Icon = r.icon;
+              return (
+                <Hint key={r.key} side="left" title={r.name} lines={[r.label, r.sub].filter(Boolean)}>
+                  <button type="button" disabled={r.disabled || (!can && !s.free)} onClick={r.run} aria-label={`${r.label}: ${r.name}`} className={cell}>{r.art || <Icon className="size-5 text-primary" />}</button>
+                </Hint>
+              );
+            })}
+          </div>
+        ))}
         {can && (
           <div className={group}>
             <PotionShop player={player} setPlayer={setPlayer} row={(p, use, short) => (
@@ -200,6 +261,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
         )}
         {dialog}
         {test.ui}
+        {skillIsland}
         {pinDialog}
       </section>
     );
@@ -246,7 +308,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                     const cost = spellMp(s, player).mp;
                     const short = cost > mpNow;
                     return (
-                      <div key={s._key} data-luxo="row" className={desk ? "border-t" : "overflow-hidden rounded-lg border"}>
+                      <div key={s._key} data-luxo="row" data-island-host={onPrepare ? "" : undefined} className={desk ? "border-t" : "overflow-hidden rounded-lg border"}>
                         <div className={cn(row, "rounded-none border-0")}>
                           <SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-7 rounded-lg" glyph="size-4" />
                           <span className={named} title={t(s.name || s.spellName)}>{t(s.name || s.spellName)}</span>
@@ -290,6 +352,21 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                   ))}
                 </Block>
               )}
+              {extras.map((s) => (
+                <Block key={s.title} title={s.title}>
+                  {s.rows.map((r) => {
+                    const Icon = r.icon;
+                    return (
+                      <div key={r.key} data-luxo="row" className={row}>
+                        {r.art || <Icon className="size-4 text-primary" />}
+                        <span className={named} title={r.name}>{r.name}</span>
+                        <span className="text-right text-xs tabular-nums text-muted-foreground">{r.sub}</span>
+                        {can || s.free ? <Button size="sm" variant="outline" className={action} disabled={r.disabled} onClick={r.run} aria-label={`${r.label}: ${r.name}`}>{r.label}</Button> : <span />}
+                      </div>
+                    );
+                  })}
+                </Block>
+              ))}
               {desk && can && (
                 <Block title="Poções">
                   <PotionShop player={player} setPlayer={setPlayer} row={(p, use, short) => (
@@ -297,7 +374,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                       <PotionIcon color={p.color} className="size-5" />
                       <span className={named} title={p.effect}>{p.name}</span>
                       <span className="text-right text-xs tabular-nums text-muted-foreground">{p.cost} PI</span>
-                      <Button size="sm" variant="outline" className={action} disabled={short > 0} onClick={use}>{short ? `Faltam ${short}` : "Usar"}</Button>
+                      <Button size="sm" variant="outline" className={action} disabled={short > 0} onClick={() => (onPrepare?.(), use())}>{short ? `Faltam ${short}` : "Usar"}</Button>
                     </div>
                   )} />
                 </Block>
@@ -309,6 +386,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
       </AnimatePresence>
       {dialog}
       {test.ui}
+      {skillIsland}
       {pinDialog}
     </section>
   );
@@ -334,7 +412,14 @@ function Divided({ title, children }) {
 }
 
 /** Janela das estrelas: o que aparece nas ações rápidas. */
-function PinDialog({ open, onOpenChange, spells, items, pinned, setPin, t }) {
+function PinDialog({ open, onOpenChange, spells, items, options = [], pinned, setPin, t }) {
+  const [q, setQ] = useState("");
+  const plain = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const hit = (name) => plain(name).includes(plain(q.trim()));
+  const shownSpells = spells.filter((s) => hit(t(s.name || s.spellName)));
+  const shownItems = items.filter((it) => hit(it.name));
+  const shownTests = TESTS.filter((x) => hit(x.join(" + ")) || hit("teste de atributo"));
+  const shownOptions = options.map((o) => ({ ...o, rows: o.rows.filter((r) => hit(r.name)) })).filter((o) => o.rows.length);
   const Row = ({ k, icon: Icon, art, label, sub }) => {
     const on = pinned(k);
     return (
@@ -348,26 +433,45 @@ function PinDialog({ open, onOpenChange, spells, items, pinned, setPin, t }) {
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="tw flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
+      <DialogContent onOpenAutoFocus={(e) => window.matchMedia("(pointer: coarse)").matches && e.preventDefault()} className="tw flex max-h-[88dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-md">
         <DialogHeader className="border-b px-5 py-4">
           <DialogTitle>Ações rápidas</DialogTitle>
-          <DialogDescription>Marque com a estrela o que aparece na Principal. As armas equipadas aparecem sempre.</DialogDescription>
+          <DialogDescription>Marque com a estrela o que aparece nas Ações rápidas. As armas em uso e as poções aparecem sempre.</DialogDescription>
         </DialogHeader>
+        <div className="border-b px-4 py-3">
+          <label className="flex h-10 items-center gap-2 rounded-lg border bg-background px-3 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/40">
+            <Search className="size-4 shrink-0 text-muted-foreground" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar ação" aria-label="Buscar ação" className="min-w-0 flex-1 bg-transparent text-sm outline-none max-sm:text-base" />
+          </label>
+        </div>
         <div className="flex min-h-0 flex-col gap-4 overflow-y-auto p-4">
-          <section className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-xs font-semibold text-muted-foreground">Feitiços</h3>
-            {spells.length ? spells.map((s) => <Row key={spellKey(s)} k={spellKey(s)} art={<SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-6 rounded-md" glyph="size-4" />} label={t(s.name || s.spellName)} sub={`${s.mp || 0} PM`} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum feitiço.</p>}
-          </section>
-          <section className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-xs font-semibold text-muted-foreground">Itens</h3>
-            {items.length ? items.map((it, i) => <Row key={`${itemKey(it)}-${i}`} k={itemKey(it)} icon={Package} label={it.name} sub={`×${it.quantity ?? 1}`} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum item comum na mochila.</p>}
-          </section>
-          <section className="flex flex-col gap-1.5">
-            <h3 className="m-0 text-xs font-semibold text-muted-foreground">Testes de atributo</h3>
-            <div className="grid grid-cols-2 gap-1.5">
-              {TESTS.map((x) => <Row key={testKey(x)} k={testKey(x)} icon={Dices} label={x[0] === x[1] ? `${x[0]} dobrado` : x.join(" + ")} />)}
-            </div>
-          </section>
+          {!shownSpells.length && !shownItems.length && !shownTests.length && !shownOptions.length && <p className="m-0 py-6 text-center text-sm text-muted-foreground">Nada com esse nome.</p>}
+          {(shownSpells.length > 0 || !q) && (
+            <section className="flex flex-col gap-1.5">
+              <h3 className="m-0 text-xs font-semibold text-muted-foreground">Feitiços</h3>
+              {shownSpells.length ? shownSpells.map((s) => <Row key={s._key} k={spellKey(s)} art={<SpellTile spell={s} cls={s.isMagisphere ? "Tinkerer" : s._cls} className="size-6 rounded-md" glyph="size-4" />} label={t(s.name || s.spellName)} sub={`${s.mp || 0} PM`} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum feitiço.</p>}
+            </section>
+          )}
+          {shownOptions.map((o) => (
+            <section key={o.title} className="flex flex-col gap-1.5">
+              <h3 className="m-0 text-xs font-semibold text-muted-foreground">{o.title}{o.hint && <span className="ml-1.5 font-normal">{o.hint}</span>}</h3>
+              {o.rows.map((r, i) => <Row key={`${r.key}-${i}`} k={r.key} art={r.art} icon={r.icon} label={r.name} sub={r.pinSub} />)}
+            </section>
+          ))}
+          {(shownItems.length > 0 || !q) && (
+            <section className="flex flex-col gap-1.5">
+              <h3 className="m-0 text-xs font-semibold text-muted-foreground">Itens</h3>
+              {shownItems.length ? shownItems.map((it, i) => <Row key={`${itemKey(it)}-${i}`} k={itemKey(it)} icon={Package} label={it.name} sub={`×${it.quantity ?? 1}`} />) : <p className="m-0 text-sm text-muted-foreground">Nenhum item comum na mochila.</p>}
+            </section>
+          )}
+          {shownTests.length > 0 && (
+            <section className="flex flex-col gap-1.5">
+              <h3 className="m-0 text-xs font-semibold text-muted-foreground">Testes de atributo</h3>
+              <div className="grid grid-cols-2 gap-1.5">
+                {shownTests.map((x) => <Row key={testKey(x)} k={testKey(x)} icon={Dices} label={x[0] === x[1] ? `${x[0]} dobrado` : x.join(" + ")} />)}
+              </div>
+            </section>
+          )}
         </div>
       </DialogContent>
     </Dialog>

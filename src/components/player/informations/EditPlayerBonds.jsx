@@ -10,7 +10,7 @@ import ImagePicker from "../../shell/ImagePicker";
 import BondNameInput, { useBondSuggestions } from "./BondNameInput";
 import { SPRING } from "@/lib/motion";
 
-const MAX_BONDS = 6;
+export const MAX_BONDS = 6;
 
 /** Os três pares de sentimentos de um Laço: no máximo um de cada par. */
 export const BOND_AXES = [
@@ -31,7 +31,7 @@ export const BOND_AXES = [
 export const bondStrength = (bond) =>
   BOND_AXES.reduce((n, a) => n + (bond[a.positive.key] || bond[a.negative.key] ? 1 : 0), 0);
 
-const EMPTY_BOND = {
+export const EMPTY_BOND = {
   name: "",
   admiration: false,
   loyality: false,
@@ -41,7 +41,7 @@ const EMPTY_BOND = {
   hatred: false,
 };
 
-function AxisPicker({ axis, bond, onPick, disabled }) {
+export function AxisPicker({ axis, bond, onPick, disabled }) {
   const value = bond[axis.positive.key] ? "positive" : bond[axis.negative.key] ? "negative" : "none";
   const options = [
     { id: "positive", label: axis.positive.label, tone: "bg-emerald-500/15 text-emerald-800 dark:text-emerald-300 border-emerald-500/40" },

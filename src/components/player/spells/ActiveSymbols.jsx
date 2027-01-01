@@ -29,7 +29,7 @@ export function symbolismLevel(player) {
 }
 
 /** Criar um símbolo (mesmo com várias cópias no mesmo ataque) custa 2 PI. */
-const COST = 2;
+const COST = 2; // antes de Bolsos Fundos: o custo desta ficha vem em `pay.cost`
 
 const HOW = [
   { id: "self", label: "Em mim" },
@@ -115,7 +115,7 @@ function CreatePanel({ start, learned, active, limit, everyone, onDestroy, onCre
   const leaving = active.filter((a) => plan.some((s) => sameBearer(a, s))).map((a) => a.id);
   const free = Math.max(0, limit - (active.length - leaving.length));
   const over = count > free;
-  const short = !!pay?.on && pay.have < COST;
+  const short = !!pay?.on && pay.have < pay.cost;
   const missing = needsChoice && choice == null ? "Falta a escolha" : over ? "Limite de ativos" : how === "enemy" && fight && !marked.length ? "Marque quem foi atingido" : how === "ally" && allies.length && !picked.length ? "Marque o aliado" : "";
   const ok = sym && !missing && !short;
   const shown = how === "self" ? [{ id: "self", name: "Em mim" }] : picked.length ? picked : typed.slice(0, count).map((n, i) => ({ id: `${i}`, name: n }));
@@ -156,14 +156,14 @@ function CreatePanel({ start, learned, active, limit, everyone, onDestroy, onCre
         targets={shown}
         onRemove={picked.length ? (id) => (how === "enemy" ? setFoes : setAllyIds)((v) => v.filter((x) => x !== id)) : undefined}
         count={missing || (count > shown.length ? `${count} cópia${count > 1 ? "s" : ""}` : "")}
-        cost={<IslandCost cost={COST} have={pay?.have ?? 0} on={!!pay?.on} />}
+        cost={<IslandCost cost={pay?.cost ?? COST} have={pay?.have ?? 0} on={!!pay?.on} />}
         onCancel={onCancel}
         top={active.length > 0 && <ActiveStrip active={active} limit={limit} everyone={everyone} leaving={leaving} onDestroy={onDestroy} className="px-4 pt-3" />}
       >
         <Button className="rounded-full" disabled={!ok} onClick={create}><Sparkles className="size-4" /> Criar{count > 1 ? ` ${count}` : ""}</Button>
       </CastIsland>
       <div className="flex items-center justify-between">
-        <span className="text-sm font-semibold">Preparar símbolo · ação Inventário, 2 PI</span>
+        <span className="text-sm font-semibold">Preparar símbolo · ação Inventário, {pay?.cost ?? COST} PI</span>
         <button type="button" onClick={onCancel} className="rounded p-1 text-muted-foreground hover:bg-muted" aria-label="Cancelar">
           <X className="size-4" />
         </button>
@@ -266,7 +266,7 @@ function CreatePanel({ start, learned, active, limit, everyone, onDestroy, onCre
                 Limite atingido: destrua {count - free} símbolo{count - free > 1 ? "s" : ""} ativo{count - free > 1 ? "s" : ""} antes.
               </span>
             )}
-            {pay?.set && <SpendToggle kind="ip" amount={COST} checked={pay.on} onChange={pay.set} have={pay.have} />}
+            {pay?.set && <SpendToggle kind="ip" amount={pay.cost} checked={pay.on} onChange={pay.set} have={pay.have} />}
           </div>
         </div>
       )}
@@ -415,9 +415,9 @@ function Altar({ active, limit, everyone, editable, rename, onDestroy, onNew }) 
  * `altar`: os ativos no Grande círculo (em fila, quando é estreito), com os aprendidos embaixo, em vez da lista.
  * `onSpendIp` desconta os PI ao criar; `spend` = { useIp } quando o interruptor fica fora daqui.
  */
-export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend, groups, altar = false }) {
+export default function ActiveSymbols({ learned = [], active = [], level = 0, onChange, editable = true, selfId, fromName, ip = 0, onSpendIp, spend, groups, altar = false, cost = COST }) {
   const [ownUseIp, setOwnUseIp] = useState(true);
-  const pay = onSpendIp ? { on: spend ? spend.useIp : ownUseIp, set: spend ? null : setOwnUseIp, have: ip } : null;
+  const pay = onSpendIp ? { on: spend ? spend.useIp : ownUseIp, set: spend ? null : setOwnUseIp, have: ip, cost } : null;
   const everyone = useGroupAllies(selfId, null); // só para a foto: não depende das funções do grupo
   const [creating, setCreating] = useState(false);
   const [open, setOpen] = useState(null);
@@ -430,7 +430,7 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
 
   const add = (list) => {
     set([...active.filter((a) => !list.some((s) => sameBearer(a, s))), ...list]);
-    if (pay?.on) onSpendIp(COST);
+    if (pay?.on) onSpendIp(pay.cost);
     setCreating(false);
     setMade({ sym: list[0], names: list.map((s) => s.target).join(", ").replace(/^Eu$/, "você") });
     setShowing(true);

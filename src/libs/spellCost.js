@@ -49,6 +49,6 @@ export function spellDamageOf(spell, text, high, player) {
   if (drain) return { damage: undefined, type: undefined, mpLoss: high + Number(drain[1]) };
   const base = n == null ? spellDamage(text, high) : { damage: high + n, type: spellDamageTypes(spell)[0] };
   if (!player || base.damage == null) return base;
-  const m = damageMods(player, { range: "spell", type: base.type });
+  const m = damageMods(player, { range: "spell", type: base.type, magisphere: !!spell?.isMagisphere });
   return { ...base, damage: base.damage + m.bonus, type: m.type || undefined, bonusParts: m.parts };
 }

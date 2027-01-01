@@ -257,12 +257,13 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
             <div className="mt-2 grid grid-cols-3 gap-2">
               <DefenseTiles band d={d} sizes={test.sizes} player={player} />
             </div>
-            <div role="group" aria-label="Afinidades de dano">
-              <AffinityGrid slim player={player} setPlayer={setPlayer} isEditMode={can} effects={effects} className="mt-2 grid-cols-9" />
-            </div>
           </div>
         </div>
         <State player={player} setPlayer={setPlayer} can={can} effects={effects} uid={uid} d={d} />
+        {/* No pé do card, na largura toda: em cima, os dados terminam junto com o retrato. */}
+        <div role="group" aria-label="Afinidades de dano" className="border-t py-3">
+          <AffinityGrid slim player={player} setPlayer={setPlayer} isEditMode={can} effects={effects} className="grid-cols-9" />
+        </div>
       </div>
       <PhotoDialog open={photo} onOpenChange={setPhoto} player={player} setPlayer={setPlayer} />
       {test.ui}

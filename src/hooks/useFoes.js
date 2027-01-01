@@ -25,8 +25,8 @@ export default function useFoes(player, { on = true, max = 1 } = {}) {
 /** Todos os adversários de pé (sem os NPCs do lado dos jogadores). */
 export const standingFoes = (npcs) => npcs.filter((n) => n.state !== "down" && n.g !== "pc").map((n) => n.key);
 
-/** Avisa o mestre, no combate aberto, do que foi usado e em quem (ele aplica à mão). */
-export function tellMaster(fight, player, title, targets) {
+/** Avisa o mestre, no combate aberto, do que foi usado e em quem (ele aplica à mão). `extra`: { conds, mploss } que entram sozinhos ao aceitar. */
+export function tellMaster(fight, player, title, targets, extra) {
   const text = String(title).replace(/\*\*|[【】]/g, "").trim();
-  return sendAction(fight.groupId, { charId: player.id, name: player.name, kind: "note", title: text.length > 120 ? `${text.slice(0, 119)}…` : text, targets });
+  return sendAction(fight.groupId, { charId: player.id, name: player.name, kind: "note", title: text.length > 120 ? `${text.slice(0, 119)}…` : text, targets, ...extra });
 }

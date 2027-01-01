@@ -13,6 +13,8 @@ import { DanceBadge, DanceCard, danceColor, danceName, isLasting, danceEffect } 
 import { useGroupAllies } from "./AllyPicker";
 import PrepIsland, { IslandChips } from "./PrepIsland";
 import { danceChoice } from "../../../libs/resistSources";
+import { hasHeroic } from "../../../libs/passives";
+import { inCrisis } from "../../../libs/spellCost";
 
 function skillLevel(player, name) {
   let lvl = 0;
@@ -48,6 +50,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
   const martial = (player.armor || []).some((a) => a.isEquipped && a.martial);
   const warLvl = skillLevel(player, "Wardancer");
   const followLvl = skillLevel(player, "Follow My Lead");
+  const followCost = hasHeroic(player, "Paso Doble") && inCrisis(player) ? 0 : 10; // Paso Doble: de graça em crise
   const tapLvl = skillLevel(player, "Frenetic Footwork");
 
   const update = (cls, idx, patch) =>
@@ -114,7 +117,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                     const different = last && !(last.name === d.name && (last.customName || "") === (d.customName || ""));
                     const auto = cheaper ?? different;
                     const lasting = isLasting(d);
-                    const cost = (auto ? 5 : 10) + (follow && followLvl > 0 && lasting ? 10 : 0);
+                    const cost = (auto ? 5 : 10) + (follow && followLvl > 0 && lasting ? followCost : 0);
                     const at = `${cls}-${idx}-${i}`;
                     const pick = danceChoice(d.name);
                     const perform = ({ picked }) => {
@@ -170,7 +173,7 @@ export default function PlayerDance({ player, setPlayer, isEditMode }) {
                             onClose={() => setPrep(null)}
                           >
                             {pick && <IslandChips label="Efeito da dança" value={player.passiveChoice?.[pick.id]} onChange={(v) => setPlayer((p) => ({ ...p, passiveChoice: { ...(p.passiveChoice || {}), [pick.id]: v } }))} items={pick.options} />}
-                            <IslandChips label="Ajustes" value={[follow && "follow", auto && "cheap"].filter(Boolean)} onChange={(k) => (k === "follow" ? setFollow(!follow) : setCheaper(!auto))} items={[{ v: "cheap", label: "Diferente da última (5 PM)" }, ...(followLvl > 0 && lasting ? [{ v: "follow", label: "Me Acompanhe +10 PM", icon: <Users /> }] : [])]} />
+                            <IslandChips label="Ajustes" value={[follow && "follow", auto && "cheap"].filter(Boolean)} onChange={(k) => (k === "follow" ? setFollow(!follow) : setCheaper(!auto))} items={[{ v: "cheap", label: "Diferente da última (5 PM)" }, ...(followLvl > 0 && lasting ? [{ v: "follow", label: followCost ? "Me Acompanhe +10 PM" : "Me Acompanhe (Paso Doble: sem custo)", icon: <Users /> }] : [])]} />
                             {follow && lasting && !allies.length && <input value={ally} onChange={(e) => setAlly(e.target.value)} placeholder="Aliado (Laço de afeto)" aria-label="Aliado (Laço de afeto)" className="h-8 rounded-lg border bg-background px-2 text-sm" />}
                           </PrepIsland>
                         )}

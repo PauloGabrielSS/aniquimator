@@ -34,14 +34,22 @@ import { spendFabula } from "../../../libs/fabula";
 import { inCrisis, spellDamageOf, spellMp, spellPreview } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
-import { spellChoice, choiceTitle } from "../../../libs/resistSources";
+import { spellChoice, choiceAsk, choiceLabel, choiceTitle } from "../../../libs/resistSources";
 import { damageType } from "../../../libs/damageTypes";
+import { ipCost, skillLevel } from "../../../libs/passives";
+import { healingPower, spellblades } from "../../../libs/attackOptions";
+import { spellConds } from "../../../libs/spellConds";
+import { healFrom } from "../../../libs/healing";
+import { paidWithHp, tellDealt } from "../../../libs/triggers";
+import { statusName } from "../../../libs/combat";
+import { IslandChips } from "./PrepIsland";
 import { AttrPick } from "./BoostChoice";
 import { effectBoosts, withAttr } from "../../../libs/effectBoosts";
 import AllyPicker, { useGroupAllies, applyToTargets, SELF_ID } from "./AllyPicker";
 
 import { shareRoll } from "@local-db/groups";
 import { guard } from "@/components/shell/ConfirmHost";
+import { toast } from "@/components/shell/toast";
 import { normalizeCustom } from "../../../libs/playerEquipment";
 import { SPRING } from "@/lib/motion";
 
@@ -75,7 +83,8 @@ function DieFace({ value, size, label, tone }) {
  */
 export function magicArtillery(player) {
   const level = (player.classes || []).flatMap((c) => c.skills || []).filter((sk) => sk?.skillName === "Magic Artillery").reduce((n, sk) => n + (Number(sk.currentLvl) || 0), 0);
-  const arcane = (c) => c === "weapon_category_arcane";
+  // "Arcane" no catálogo, "weapon_category_arcane" nas personalizadas.
+  const arcane = (c) => /arcane/i.test(c || "");
   const armed = (player.weapons || []).some((w) => w.isEquipped && arcane(w.category)) || (player.customWeapons || []).some((w) => w.isEquipped && arcane(normalizeCustom(w).category));
   return { level, armed, bonus: level * 2 };
 }
@@ -94,11 +103,12 @@ function CastResult({ result, dealt, paid, useMp, status, t }) {
             <span><b className="text-xl font-black tabular-nums leading-none">{result.total}</b> <span className="text-xs text-muted-foreground">no teste</span></span>
             {dealt.damage != null && <span className="inline-flex items-center gap-1 font-bold tabular-nums text-red-700 dark:text-red-400">{dealt.damage} de dano{dealt.type && <span className="inline-flex [&_svg]:size-4"><TypeIcon type={dealt.type} /></span>}</span>}
             {dealt.mpLoss != null && <b className="tabular-nums">−{dealt.mpLoss} PM no alvo</b>}
+            {result.conds?.length > 0 && <b>{result.conds.map(statusName).join(" e ")}</b>}
             {result.crit && <b className="text-amber-700 dark:text-amber-300">Crítico!</b>}
             {result.fumble && <b className="text-red-600 dark:text-red-400">Falha crítica</b>}
           </>
         ) : (
-          <span className="font-semibold">Lançado{paid.names?.length ? ` em ${paid.names.join(", ")}` : ""}{useMp && paid.cost > 0 ? ` (−${paid.cost} PM)` : ""}</span>
+          <span className="font-semibold">Lançado{paid.names?.length ? ` em ${paid.names.join(", ")}` : ""}{paid.bled ? ` (−${paid.bled} PV)` : useMp && paid.cost > 0 ? ` (−${paid.cost} PM)` : ""}</span>
         )}
       </p>
       {status && <p className="m-0 mt-0.5 text-xs text-muted-foreground">{status}</p>}
@@ -115,7 +125,6 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const canArtillery = spell.isOffensive && !gamble && artillery.level > 0;
   // Ligada sozinha quando há arma arcana equipada; a pessoa pode ligar ou desligar.
   const [useArtillery, setUseArtillery] = useState(artillery.armed);
-  const bonus = magicBonus(player) + (canArtillery && useArtillery ? artillery.bonus : 0);
   const multi = gamble ? (spell.maxTargets || 1) > 1 : (spell.maxTargets ?? 1) !== 1;
   const maxT = gamble ? spell.maxTargets || 1 : spell.maxTargets > 1 ? spell.maxTargets : 10;
   const [targets, setTargets] = useState(1);
@@ -153,8 +162,28 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const cost = each * count;
   const mp = player.stats?.mp?.current ?? 0;
   const ip = player.stats?.ip?.current ?? 0;
-  const lackMp = useMp && mp < cost;
-  const lackIp = spell.isMagisphere && useIp && ip < 2;
+  // Vismagus: sem PM para o custo todo, paga o dobro em PV (nunca até 0).
+  const hp = player.stats?.hp?.current ?? 0;
+  const hpCost = cost * 2;
+  const canBleed = useMp && mp < cost && skillLevel(player, "Vismagus") > 0 && hp > hpCost;
+  const [bleed, setBleed] = useState(false);
+  const bled = canBleed && bleed;
+  const lackMp = useMp && mp < cost && !bled;
+  const pi = ipCost(player, 2);
+  const lackIp = spell.isMagisphere && useIp && ip < pi;
+  // Lâmina Mágica: o teste usa a fórmula de Precisão de uma arma equipada.
+  const blades = tested && !multi ? spellblades(player, cost) : [];
+  const [bladeKey, setBladeKey] = useState("");
+  const blade = blades.find((w) => w.key === bladeKey);
+  const test = blade ? { a: blade.att1, b: blade.att2, plus: blade.prec } : { a: spell.attr1, b: spell.attr2, plus: 0 };
+  const bonus = magicBonus(player) + (canArtillery && useArtillery ? artillery.bonus : 0) + test.plus;
+  // Poder Curativo: com arma arcana, cada aliado alvo também recupera PV.
+  const mend = !spell.isOffensive && !gamble && artillery.armed ? healingPower(player) : 0;
+  const [mending, setMending] = useState(true);
+  // Condições que o feitiço põe em quem for atingido (vão com o pedido ao mestre).
+  const inflicts = tested ? spellConds(t(spell.description || "")) : { fixed: [], choose: [] };
+  const [cond, setCond] = useState("");
+  const conds = [...inflicts.fixed, ...(inflicts.choose.includes(cond) ? [cond] : [])];
   const color = spellColor(spell, t);
   const big = (useMp && cost >= 20) || spell.spellType === "ritual";
   const mpMax = player.stats?.mp?.max || 0;
@@ -174,8 +203,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const pay = () =>
     setPlayer((p) => {
       const st = { ...p.stats };
-      if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - cost) };
-      if (spell.isMagisphere && useIp) st.ip = { ...st.ip, current: Math.max(0, st.ip.current - 2) };
+      if (bled) st.hp = { ...st.hp, current: Math.max(1, st.hp.current - hpCost) };
+      else if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - cost) };
+      if (spell.isMagisphere && useIp) st.ip = { ...st.ip, current: Math.max(0, st.ip.current - pi) };
       const next = { ...p, stats: st };
       return bond ? spendFabula(next) : next;
     });
@@ -183,27 +213,35 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   // Com "Confirmar antes de ações importantes" ligado, pergunta antes de gastar PM ou PI.
   const cast = () => {
     if (lackMp || lackIp) return;
-    const pays = [useMp && cost > 0 && `${cost} PM`, spell.isMagisphere && useIp && "2 PI", bond && "1 Ponto de Fabula"].filter(Boolean);
+    const pays = [bled ? `${hpCost} PV` : useMp && cost > 0 && `${cost} PM`, spell.isMagisphere && useIp && `${pi} PI`, bond && "1 Ponto de Fabula"].filter(Boolean);
     // Feitiço caro (20 PM ou mais) ou ritual: o botão carrega antes de soltar.
     const go = () => (big ? charge(castBtn.current, doCast) : doCast());
     if (!pays.length) return go();
     guard({ title: `Gastar ${pays.join(" e ")}?`, text: `Para lançar ${t(spell.name || "") || "o feitiço"}.`, ok: "Lançar" }, go);
   };
   const doCast = () => {
+    if (bled) paidWithHp();
     pay();
-    setPaid({ cost, count, names: picked.map((x) => x.name) });
+    setPaid({ cost, count, bled: bled ? hpCost : 0, names: picked.map((x) => x.name) });
     setPreparing(false);
     setShowing(true);
     setSendState(spell.isOffensive && !gamble && fight && foes.length ? "sending" : "");
     // A Aposta com vários dados pede uma escolha no cartão; o resto cabe na ilha.
     if (gamble && count > 1) requestAnimationFrame(() => panel.current?.scrollIntoView({ block: "nearest", behavior: "smooth" }));
     castRings(castBtn.current, color, big);
-    if (useMp && cost > 0) manaOrb(castBtn.current);
+    if (useMp && !bled && cost > 0) manaOrb(castBtn.current);
     const burst = (strong = false) => setFlash({ id: crypto.randomUUID(), kind: castKind(spell, t), strong });
     if (allyIds.length && !spell.isOffensive && !gamble) {
+      // Pago com PV, o feitiço não devolve os seus próprios PV.
+      const healsHp = /^instant/i.test(t(spell.duration || "")) && !!healFrom(plainText(spell.description), { level: Number(player.lvl) || 0 })?.hp;
+      const ids = bled && healsHp ? allyIds.filter((x) => x !== SELF_ID) : allyIds;
+      if (ids.length < allyIds.length) toast("Vismagus: o feitiço não recupera os seus PV.");
+      const friends = allyIds.filter((x) => x !== SELF_ID);
+      if (mend && mending && friends.length)
+        applyToTargets({ allies, ids: friends, setPlayer, from: player, kind: "spell", effect: { title: "Poder Curativo", text: `Recupera ${mend} PV.`, duration: "Instantânea", fromName: player.name || "Aliado" } });
       applyToTargets({
         allies,
-        ids: allyIds,
+        ids,
         setPlayer,
         from: player,
         kind: "spell",
@@ -233,8 +271,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       setResult({ kind: "gamble", rolls, chosen: rolls.length === 1 ? 0 : null });
       if (rolls.length === 1) shareGamble(rolls, 0);
     } else if (spell.isOffensive) {
-      const s1 = attrs[spell.attr1] || 6;
-      const s2 = attrs[spell.attr2] || 6;
+      const s1 = attrs[test.a] || 6;
+      const s2 = attrs[test.b] || 6;
       const d1 = rollDie(s1);
       const d2 = rollDie(s2);
       burst(d1 === d2 && d1 >= 6);
@@ -242,8 +280,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         title: spell.name || "Feitiço",
         text: bond ? bondsText([bond]) : "",
         dice: [
-          { attr: spell.attr1, size: s1, value: d1 },
-          { attr: spell.attr2, size: s2, value: d2 },
+          { attr: test.a, size: s1, value: d1 },
+          { attr: test.b, size: s2, value: d2 },
         ],
         total: d1 + d2 + bonus + (bond?.value || 0),
         totalLabel: "Teste de magia",
@@ -259,8 +297,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         hr: Math.max(d1, d2),
         crit: d1 === d2 && d1 >= 6,
         fumble: d1 === 1 && d2 === 1,
-        bond,
+        bond, conds, attrs: test,
       });
+      if (!(d1 === 1 && d2 === 1) && spellDamageOf(spell, t(spell.description), Math.max(d1, d2), player).damage != null) tellDealt(player.id, true);
       evoke.clear();
     } else {
       burst();
@@ -293,8 +332,8 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
     return k >= 0 ? gambleTone(k) : null;
   };
 
-  const a1 = attributes[spell.attr1]?.shortcaps;
-  const a2 = attributes[spell.attr2]?.shortcaps;
+  const a1 = attributes[result?.attrs?.a || test.a]?.shortcaps;
+  const a2 = attributes[result?.attrs?.b || test.b]?.shortcaps;
   const dealt = result?.kind === "test" ? spellDamageOf(spell, t(spell.description), result.hr, player) : {};
 
   return (
@@ -321,9 +360,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         cost={
           <div className="flex flex-col items-end gap-0.5">
             <span className={cn("font-semibold", lackMp ? "text-red-600 dark:text-red-400" : useMp ? "text-[#0284c7] dark:text-sky-400" : "text-muted-foreground")} title={reduced ? "Custo em Crise" : undefined}>
-              {lackMp ? `Faltam ${cost - mp} PM` : useMp ? <><Num value={cost} /> PM</> : "Sem gastar PM"}
+              {bled ? <span className="text-rose-700 dark:text-rose-400"><Num value={hpCost} /> PV → <Num value={hp - hpCost} /></span> : lackMp ? `Faltam ${cost - mp} PM` : useMp ? <><Num value={cost} /> PM</> : "Sem gastar PM"}
             </span>
-            {useMp && cost > 0 && mpMax > 0 && !lackMp && (
+            {useMp && cost > 0 && mpMax > 0 && !lackMp && !bled && (
               <span data-cost-preview="" className="inline-flex items-center gap-1.5 text-[#0284c7] dark:text-sky-400">
                 <span className="aq-cost-bar" aria-hidden="true">
                   <i style={{ width: `${Math.min(100, (mp / mpMax) * 100)}%` }} />
@@ -332,7 +371,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
                 <span className="aq-cost-after"><span className="sr-only">Restam </span>→ <Num value={mp - cost} /></span>
               </span>
             )}
-            {spell.isMagisphere && useIp && <span className={lackIp ? "text-red-600 dark:text-red-400" : "text-[#059669] dark:text-emerald-400"}>2 PI (tem {ip})</span>}
+            {spell.isMagisphere && useIp && <span className={lackIp ? "text-red-600 dark:text-red-400" : "text-[#059669] dark:text-emerald-400"}>{pi} PI (tem {ip})</span>}
           </div>
         }
       >
@@ -378,16 +417,24 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         )}
       </div>
       )}
+      {preparing && (blades.length > 0 || canBleed || inflicts.choose.length > 0 || (mend > 0 && aims.ally)) && (
+        <div className="flex flex-col gap-2 text-xs">
+          {inflicts.choose.length > 0 && <IslandChips label="Condição que o alvo sofre" value={cond} onChange={(v) => setCond(cond === v ? "" : v)} items={inflicts.choose.map((v) => ({ v, label: statusName(v) }))} />}
+          {blades.length > 0 && <IslandChips label="Lâmina Mágica: testar com" value={bladeKey} onChange={(v) => setBladeKey(bladeKey === v ? "" : v)} items={blades.map((w) => ({ v: w.key, label: `Lâmina Mágica: ${attributes[w.att1]?.shortcaps} + ${attributes[w.att2]?.shortcaps}${w.prec ? ` +${w.prec}` : ""} (${t(w.name)})` }))} />}
+          {canBleed && <IslandChips label="Como pagar" value={bled ? "hp" : ""} onChange={() => setBleed(!bleed)} items={[{ v: "hp", label: `Vismagus: pagar ${hpCost} PV no lugar de ${cost} PM` }]} />}
+          {mend > 0 && aims.ally && <IslandChips label="Poder Curativo" value={mending ? "on" : ""} onChange={() => setMending(!mending)} items={[{ v: "on", label: `Poder Curativo: +${mend} PV em cada aliado` }]} />}
+        </div>
+      )}
       {preparing && spell.isOffensive && !gamble && fight && (
         <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} max={multi ? maxT : 1} dmgType={seen?.type} pierce={pierce} />
       )}
       {preparing && choosing && (
-        <div role="group" aria-label="Tipo de dano" className="flex flex-wrap items-center gap-1.5 text-xs">
-          <span className="font-medium text-muted-foreground">Resistência a:</span>
+        <div role="group" aria-label={choiceAsk(choosing)} className="flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="font-medium text-muted-foreground">{choiceAsk(choosing)}</span>
           {choosing.types.map((k) => (
             <button key={k} type="button" aria-pressed={dtype === k} onClick={() => setDtype(dtype === k ? "" : k)}
               className={cn("flex min-h-8 items-center gap-1 rounded-full border px-2.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring", dtype === k ? "border-violet-500 bg-violet-500/15 font-semibold" : "hover:bg-muted")}>
-              {damageType(k)?.label}
+              {choiceLabel(k)}
             </button>
           ))}
         </div>
@@ -451,7 +498,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
             title: `${t(spell.name) || "Feitiço"}${dealt.mpLoss != null ? ` (alvo perde ${dealt.mpLoss} PM)` : ""}`,
             vs: "mdef",
             max: paid.count,
-            ...(result.kind === "test" && { total: result.total, crit: result.crit, fumble: result.fumble, ...dealt }),
+            ...(result.kind === "test" && { total: result.total, crit: result.crit, fumble: result.fumble, ...dealt, mploss: dealt.mpLoss, conds: result.conds }),
           }}
         />
       )}

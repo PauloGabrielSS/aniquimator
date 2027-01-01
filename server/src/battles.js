@@ -161,6 +161,9 @@ export function cleanAction(b = {}, npcKeys = []) {
     damage: opt(b.damage, 0, 9999),
     type: TYPES.includes(b.type) ? b.type : undefined,
     vs: b.vs === "mdef" ? "mdef" : "def",
+    // O que entra em quem for atingido quando o mestre aceita: condições e PM perdidos.
+    conds: Array.isArray(b.conds) && b.conds.some((c) => CONDITIONS.includes(c)) ? CONDITIONS.filter((c) => b.conds.includes(c)) : undefined,
+    mploss: opt(b.mploss, 1, 9999),
     // Objetivo: em qual relógio, e se é para preencher ou apagar.
     clock: b.clock && typeof b.clock === "object" ? { i: int(b.clock.i, 0, 8), name: str(b.clock.name, 30) } : undefined,
     erase: b.erase === true || undefined,

@@ -16,6 +16,8 @@ import { answerHit, battlePath, liveKey, useBattle, useOpenBattles } from "@loca
 import { damageAfterAffinity, statusName } from "../../libs/combat";
 import { effectiveAffinities, effectiveImmunities, passives } from "../../libs/passives";
 import useReceivedEffects from "../../hooks/useReceivedEffects";
+import { lastStand } from "../../libs/triggers";
+import { removeGroupEffect } from "@local-db/groups";
 import { damageType } from "../../libs/damageTypes";
 import { AFFINITY } from "../../libs/affinity";
 import { TypeIcon } from "../player/stats/types";
@@ -47,7 +49,10 @@ function HitCard({ hit, groupId, queue, pc }) {
   // Redução de dano (Maestria Defensiva) vale antes das afinidades.
   const cut = hit.mode === "damage" && n > 0 ? auto.reduce : null;
   const delta = hit.mode === "damage" ? -damageAfterAffinity({ affinities: affs }, Math.max(0, n - (cut?.value || 0)), { type: hit.type, guard }) : hit.mode === "mploss" ? -n : n;
-  const after = Math.max(0, Math.min(st.max, st.current + delta));
+  const raw = Math.max(0, Math.min(st.max, st.current + delta));
+  // Piedade e Imbatível: quem ia a 0 PV fica com 1.
+  const save = pool === "hp" && raw === 0 && st.current > 0 && hit.amount > 0 ? lastStand(pc, received) : null;
+  const after = save ? 1 : raw;
   const conds = hit.conds.filter((c) => !imms[c]);
   const immune = hit.conds.filter((c) => imms[c]);
   const aff = hit.mode === "damage" && affs[hit.type];
@@ -59,8 +64,12 @@ function HitCard({ hit, groupId, queue, pc }) {
     try {
       // Primeiro o servidor: se já foi respondido em outro aparelho, a ficha não muda de novo.
       await answerHit(groupId, hit.id, status, status === "accepted" ? taken : "");
-      if (status === "accepted")
-        await updateDoc(ref, { ...(hit.amount && { [`stats.${pool}.current`]: after }), ...Object.fromEntries(conds.map((c) => [`statuses.${c}`, true])) });
+      if (status === "accepted") {
+        const kept = save?.apply(pc);
+        if (save?.received) removeGroupEffect(save.received.groupId, save.received.id).catch(() => {});
+        await updateDoc(ref, { ...(kept?.uses !== pc.uses && kept?.uses && { uses: kept.uses }), ...(kept?.selfEffects !== pc.selfEffects && kept?.selfEffects && { selfEffects: kept.selfEffects }), ...(hit.amount && { [`stats.${pool}.current`]: after }), ...Object.fromEntries(conds.map((c) => [`statuses.${c}`, true])) });
+        if (save) toast.success(`${save.name}: ${pc.name} fica com 1 PV`);
+      }
     } catch (e) {
       toast.error(e.message);
       setBusy(false);
@@ -81,6 +90,7 @@ function HitCard({ hit, groupId, queue, pc }) {
           <AmountField value={amount} onChange={setAmount} className="h-10 w-24 max-sm:w-36" inputClassName="text-lg" />
           <span className="inline-flex items-center gap-1">{label}{hit.type && <><TypeIcon type={hit.type} /> {damageType(hit.type)?.label}</>}</span>
           {cut && <span className="rounded-md bg-sky-500/10 px-1.5 py-0.5 text-xs font-semibold text-sky-700 dark:text-sky-300">{cut.name} −{cut.value}</span>}
+          {save && <span className="rounded-md bg-emerald-500/15 px-1.5 py-0.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300">{save.name}</span>}
           {AFFINITY[aff] && <span className={cn("rounded-md px-1.5 py-0.5 text-xs font-semibold", AFFINITY[aff].tone)}>{AFFINITY[aff].name}</span>}
           <span className="ml-auto font-bold tabular-nums">{st.current} → <span className={cn(after < st.current ? "text-rose-700 dark:text-rose-400" : after > st.current && "text-emerald-700 dark:text-emerald-400")}>{after}</span> <span className="text-xs font-normal text-muted-foreground">{UNIT[pool]}</span></span>
         </div>

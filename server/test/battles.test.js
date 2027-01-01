@@ -330,3 +330,10 @@ test("o cenário da mesa não fecha sozinho, e o combate que começa nele conta 
   now += 5000;
   assert.equal((await b.put("g", "c", cleanBattle({ calm: true, scenario: true }), false, "m")).openedAt, fight.openedAt);
 });
+
+test("condições e PM do pedido: só o que existe, e nada quando vazio", () => {
+  const a = cleanAction({ kind: "attack", title: "x", conds: ["slow", "voando", "slow"], mploss: 20, targets: ["n"] }, ["n"]);
+  assert.deepEqual([a.conds, a.mploss], [["slow"], 20]);
+  const b = cleanAction({ kind: "attack", title: "x", conds: "slow", mploss: "" }, []);
+  assert.deepEqual([b.conds, b.mploss], [undefined, undefined]);
+});

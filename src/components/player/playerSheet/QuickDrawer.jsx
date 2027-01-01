@@ -16,7 +16,7 @@ export default function QuickDrawer({ open, onOpenChange, handle = false, highli
     const back = document.activeElement;
     box.current?.focus({ preventScroll: true });
     // Uma janela aberta por cima trata o próprio Esc.
-    const esc = (e) => e.key === "Escape" && !document.querySelector('[role="dialog"][data-state="open"]') && onOpenChange(false);
+    const esc = (e) => e.key === "Escape" && !e.defaultPrevented && !document.querySelector('[role="dialog"][data-state="open"]') && onOpenChange(false);
     window.addEventListener("keydown", esc);
     return () => {
       window.removeEventListener("keydown", esc);

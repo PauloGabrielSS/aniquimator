@@ -1,3 +1,4 @@
+import { ipCost } from "../../../libs/passives";
 import React, { useState } from "react";
 import { ChevronDown, EyeOff, Info, Pencil, Settings2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -49,7 +50,7 @@ export default function SpellSymbolist({ symbol, onEditSymbols, isEditMode, onEd
 
       {player && (
         <div className="rounded-xl border p-3">
-          <ActiveSymbols
+          <ActiveSymbols cost={ipCost(player, 2)}
             learned={symbols}
             active={symbol.active || []}
             level={symbolismLevel(player)}

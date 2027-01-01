@@ -1,4 +1,5 @@
 import { activeArcanum } from "./arcanaLook";
+import { skillLevel } from "./passives";
 
 // Cura lida do texto de um feitiço, poção, iguaria, arcano ou habilidade, para
 // entrar sozinha em PV/PM e nas condições, já com os bônus de quem cura e de quem recebe. Só o que é imediato e tem valor certo: gatilhos
@@ -85,6 +86,8 @@ export function withGiverBonus(heal, player, source) {
   if (!heal || !source) return heal;
   const plus = { hp: 0, mp: 0 };
   let crisis = 0;
+  // Fórmula Secreta: cada quantidade que a poção ou magisfera restaura sobe.
+  if (source !== "spell" && !player?.passivesOff?.secretformula) plus.hp = plus.mp = skillLevel(player, "Secret Formula") * 5;
   for (const text of equipped(player)) {
     let m;
     if (source !== "potion" && (m = /seus feitiços que recuperam PV recuperam \+(\d+)/i.exec(text))) add(plus, "PV", m[1]);

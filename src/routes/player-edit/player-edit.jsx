@@ -48,6 +48,7 @@ import { UNLOCKED, hasPlainSpells, unlockedTabs } from "@/libs/unlockedTabs";
 import { SheetPage, SheetPlaces, SheetTabPanels, SheetTabs, SheetNav, STICK_TOP, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
 import { useSheetVisual } from "@/lib/sheetVisual";
 import SheetSearch from "../../components/player/playerSheet/SheetSearch";
+import SheetTriggers from "../../components/player/playerSheet/SheetTriggers";
 import QuickDrawer from "../../components/player/playerSheet/QuickDrawer";
 import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
@@ -610,7 +611,7 @@ export default function PlayerEdit() {
   const PROTO = tabsLayout;
   const mini = desk && (railMini || !locked || !roomy);
   const gap = <div style={{ height: 12 }} />;
-  const quickProps = { player: playerTemp, setPlayer: setPlayerTemp, isEditMode: canEdit, highlight: myTurn, desk: true };
+  const quickProps = { player: playerTemp, setPlayer: setPlayerTemp, isEditMode: canEdit, highlight: myTurn, desk: true, places, onGo: goPlace };
   const quick = <QuickActions {...quickProps} mini={mini} onMini={!roomy ? () => setDrawer(true) : locked ? toggleRail : undefined} />;
   // Quem só pode ver o resumo continua sem os números.
   const profile = hideStats ? (
@@ -715,11 +716,10 @@ export default function PlayerEdit() {
       <div className="tw flex flex-col gap-3">
         <InfoWhoCard player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} />
         <InfoProfileCard physical player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
-        <InfoBondsCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
+        <InfoBondsCard quick player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={false} />
         <InfoQuirkCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <PlayerCamp player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         <PlayerCompanion player={playerTemp} isEditMode={false} />
-        <InfoTimelineCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={realEdit && !simulation} />
       </div>
     ) : (
       <>
@@ -796,6 +796,7 @@ export default function PlayerEdit() {
       />
       )}
       <StatusIsland player={playerTemp} battle={myBattle} showCrisis={!hideStats && !playerTemp?.sheetPrefs?.noCrisisFx} showBattle={!playerTemp?.sheetPrefs?.noBattleIsland} />
+      {canEdit && playerTemp && <SheetTriggers key={`poderes-${simRun}`} player={playerTemp} setPlayer={setPlayerTemp} received={receivedEffects} />}
       {/* Janelas abertas pelo menu "⋯" (valem em qualquer aba). */}
       {isOwner && !simulation && playerTemp && <SheetHistory trigger={false} open={tool === "history"} onOpenChange={(v) => setTool(v ? "history" : null)} player={playerTemp} setPlayer={setPlayerTemp} onRestored={updateMaxStats} />}
       {canEdit && playerTemp && <SheetSettings open={tool === "settings"} onOpenChange={(v) => setTool(v ? "settings" : null)} player={playerTemp} setPlayer={setPlayerTemp} />}

@@ -229,6 +229,7 @@ export function derivePlayer(player) {
     ["Acessório", accessory?.initModifier || 0],
     ["Tecnosferas", tech.init],
     ["Modificadores", mods.init || 0],
+    ...auto.init,
   ];
   init.value = sum(initBits, (b) => b[1]);
   initBits.forEach(([label, v]) => v && init.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));

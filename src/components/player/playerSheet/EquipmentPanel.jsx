@@ -41,11 +41,12 @@ import { weaponFx } from "@/libs/celFx";
 import { damageType } from "../../../libs/damageTypes";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
-import { attrShort, getEquipment, normalizeCustom, rollAttack } from "../../../libs/playerEquipment";
+import { attrShort, currentDice, getEquipment, normalizeCustom, rollAttack } from "../../../libs/playerEquipment";
 import { allItems, applyEquip, handsOf, isUnarmed, SlotPicker } from "../equipment/EquipmentInventory";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { playSfx } from "@/lib/sfx";
 import { spendFabula } from "../../../libs/fabula";
+import { paidWithHp, tellDealt } from "../../../libs/triggers";
 import { askFabula, guard } from "@/components/shell/ConfirmHost";
 import { toast } from "@/components/shell/toast";
 import { evolveCustom, FORM_COST_LABEL, formCostOf, payResource, resourceHave, spellsOf, unevolveCustom } from "../../../libs/customWeaponForm";
@@ -108,7 +109,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
       ...old,
       dice,
       precision: a + b + old.precParts.weapon + old.precParts.bonus + bondsTotal(old.bonds),
-      damage: high + old.damageParts.weapon + old.damageParts.bonus,
+      damage: old.mute ? 0 : high + old.damageParts.weapon + old.damageParts.bonus,
       damageParts: { ...old.damageParts, high },
       critFail: a === 1 && b === 1,
       critSuccess: a === b && a >= 6,
@@ -153,18 +154,38 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
     setDetails(false);
     setPrep(weapon);
   };
-  const rollNow = (weapon, foes, bond) => {
+  const rollNow = (base, foes, bond, plan) => {
+    let weapon = base;
+    let lost = 0;
+    if (plan?.shadow) {
+      // Golpe das Sombras: o dado de Vigor sai agora. Quem chegaria a 0 PV não ataca.
+      const size = currentDice(player).might;
+      lost = Math.floor(Math.random() * size) + 1;
+      const hp = player.stats?.hp?.current ?? 0;
+      paidWithHp();
+      if (lost >= hp) {
+        setPlayer((p) => ({ ...p, stats: { ...p.stats, hp: { ...p.stats.hp, current: 0 } } }));
+        toast.error(`Golpe das Sombras: o dado de Vigor deu ${lost} e levou os seus PV a 0. Não há ataque.`);
+        return setPrep(null);
+      }
+      weapon = { ...base, damage: base.damage + plan.shadow + lost };
+      toast(`Golpe das Sombras: −${lost} PV e +${plan.shadow + lost} de dano`);
+    }
+    if (lost || plan?.mp) setPlayer((p) => ({ ...p, stats: { ...p.stats, hp: { ...p.stats.hp, current: p.stats.hp.current - lost }, mp: { ...p.stats.mp, current: Math.max(0, p.stats.mp.current - (plan.mp || 0)) } } }));
     if (!foes) setDetails(true);
     const result = rollAttack(player, weapon, eq.mods);
+    if (plan?.mute) Object.assign(result, { mute: true, damage: 0 });
+    else if (!result.critFail) tellDealt(player.id, false);
     if (bond) {
       result.bonds = [bond];
       result.precision += Number(bond.value);
       setPlayer((p) => spendFabula(p));
     }
-    setRoll({ weapon, result, foes: foes || roll?.foes, auto: !!foes, id: Date.now(), ref: crypto.randomUUID() });
+    // "Rolar de novo" repete o ataque como ficou, sem gastar outra vez.
+    setRoll({ weapon, result, plan: plan && { ...plan, shadow: 0, mp: 0 }, foes: foes || roll?.foes, auto: !!foes, id: Date.now(), ref: crypto.randomUUID() });
     shareRoll(player, {
       title: `Ataque: ${weapon.name || "Arma"}${bond ? ` (Laço com ${bond.name})` : ""}`,
-      text: bondsText(result.bonds),
+      text: [bondsText(result.bonds), ...(plan?.notes || [])].filter(Boolean).join(" · "),
       dice: result.dice,
       total: result.precision,
       totalLabel: "Precisão",
@@ -226,7 +247,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
           setPrep(null);
           setRoll(null);
         }}
-        onReroll={() => roll && rollNow(roll.weapon)}
+        onReroll={() => roll && rollNow(roll.weapon, undefined, undefined, roll.plan)}
         t={t}
         fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         onFabula={isEditMode ? fabulaReroll : undefined}

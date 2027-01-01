@@ -905,6 +905,10 @@ function CombatSim({ id, user, onDirty }) {
       addLog(`${a.name}: ${a.title}${a.total != null ? ` (${a.total})` : ""}`);
       rows.forEach((r) => {
         if (r.dealt) changeStat({ npc: r.npc, stat: "HP", delta: -r.dealt, type });
+        if (r.mploss) changeStat({ npc: r.npc, stat: "MP", delta: -r.mploss });
+        // No NPC as condições são guardadas com a inicial maiúscula ("Slow").
+        const conds = (r.conds || []).map((c) => c[0].toUpperCase() + c.slice(1)).filter((c) => !(statsNow(r.npc.combatId)?.statusEffects || []).includes(c));
+        if (conds.length && statsNow(r.npc.combatId)) patchNpc(r.npc.combatId, (now) => ({ statusEffects: [...(now.statusEffects || []), ...conds] }));
       });
       // Conta o que realmente saiu do alvo, sem o excesso de um golpe que derruba.
       const dealt = rows.reduce((t, r) => t + Math.max(0, Math.min(r.dealt, r.npc.combatStats.currentHp)), 0);

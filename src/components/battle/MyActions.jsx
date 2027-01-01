@@ -32,6 +32,13 @@ import { IslandChips } from "../player/playerSheet/PrepIsland";
 import CompanionPanel from "./CompanionPanel";
 import { ActionStatus, TargetPicker } from "./SendToBattle";
 import { guard } from "@/components/shell/ConfirmHost";
+import SheetTriggers from "../player/playerSheet/SheetTriggers";
+import useReceivedEffects from "../../hooks/useReceivedEffects";
+import { skillLevel } from "../../libs/passives";
+import { applyHeal } from "../../libs/healing";
+import { addSelfEffect } from "../../libs/selfEffects";
+import { withstandHeal } from "../../libs/triggers";
+import { ATTR_LABEL, withAttr } from "../../libs/effectBoosts";
 
 // Ação planejada fora da vez: fica guardada nesta aba e é enviada sozinha quando a vez chega.
 const planKey = (battle, id) => `aniq.plan.${battle.openedAt}.${id}`;
@@ -59,10 +66,14 @@ function useCharNames() {
 export const isDown = (m) => m.state?.v?.hp?.[0] === 0;
 
 /** Guarda: escolhe quem proteger (ou só a si mesmo). */
-function GuardForm({ player, battle, groupId, battleRef, onClose }) {
+function GuardForm({ player, setPlayer, battle, groupId, battleRef, onClose }) {
   const names = useCharNames();
   const allies = (battle.party || []).filter((m) => m.id !== player.id && !isDown(m)).map((m) => ({ ...m, name: names.get(m.id) || "Personagem" }));
   const [who, setWho] = useState(null);
+  // Resistir: sem cobrir ninguém, recupera PV e sobe Vigor ou Vontade.
+  const level = skillLevel(player, "Withstand");
+  const back = withstandHeal(player);
+  const [attr, setAttr] = useState("");
   const anchor = useRef(null);
   useOnlyOne(true, onClose);
   const [busy, setBusy] = useState(false);
@@ -71,6 +82,10 @@ function GuardForm({ player, battle, groupId, battleRef, onClose }) {
     const name = allies.find((m) => m.id === who)?.name;
     try {
       await sendAction(battleRef || groupId, { charId: player.id, name: player.name, kind: "note", title: name ? `Guarda, protegendo ${name}` : "Guarda", targets: [] });
+      if (!who && level && attr) {
+        setPlayer((p) => applyHeal(p, { hp: back }).player);
+        addSelfEffect(setPlayer, { kind: "skill", title: withAttr("Resistir", attr), text: `${ATTR_LABEL[attr]} um passo maior.`, duration: "Até o fim do seu próximo turno" });
+      }
       onClose();
     } catch (err) {
       toast.error(err.message);
@@ -95,7 +110,7 @@ function GuardForm({ player, battle, groupId, battleRef, onClose }) {
         title={who ? `Guarda, protegendo ${allies.find((m) => m.id === who)?.name}` : "Guarda"}
         count={who ? "" : "Só você"}
         onCancel={onClose}
-        top={allies.length > 0 && <div className="px-4 pt-3"><IslandChips label="Proteger quem" value={who ?? ""} onChange={(v) => setWho(v || null)} items={[{ v: "", label: "Só eu" }, ...allies.map((m) => ({ v: m.id, label: m.name }))]} /></div>}
+        top={(allies.length > 0 || level > 0) && <div className="flex flex-col gap-2 px-4 pt-3">{!who && level > 0 && <IslandChips label="Resistir" value={attr} onChange={(v) => setAttr(attr === v ? "" : v)} items={["VIG", "VON"].map((v) => ({ v, label: `Resistir: +${back} PV e ${ATTR_LABEL[v]} maior` }))} />}{allies.length > 0 && <IslandChips label="Proteger quem" value={who ?? ""} onChange={(v) => setWho(v || null)} items={[{ v: "", label: "Só eu" }, ...allies.map((m) => ({ v: m.id, label: m.name }))]} />}</div>}
       >
         <Button className="rounded-full" disabled={busy} onClick={send}><Shield className="size-4" /> Ficar em guarda</Button>
       </CastIsland>
@@ -186,6 +201,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
     if (why == null) return;
     sendAction(battleRef || groupId, { charId: member.id, name: player.name, kind: "fabula", title: (why.trim() || "Usar um Ponto de Fabula").slice(0, 80), targets: [] }).then(flashSent).catch((e) => toast.error(e.message));
   };
+  const received = useReceivedEffects(member.id);
   const rules = useTableRules([groupId]);
   const eq = useMemo(() => (player ? getEquipment(player) : { weapons: [], mods: {} }), [player]);
   const attack = useAttackRoll(player || {}, setPlayer, true, eq);
@@ -229,6 +245,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
   const row = "flex min-h-11 items-center gap-2.5 rounded-xl border bg-background/60 px-3 py-1.5";
   return (
     <section className={cn("overflow-hidden rounded-2xl border bg-card", myTurn && "border-emerald-500/60 ring-2 ring-emerald-500/30")}>
+      <SheetTriggers player={player} setPlayer={setPlayer} received={received} />
       <div className="flex flex-wrap items-center justify-end gap-2 px-3 py-2">
         <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-9 min-w-0 flex-1 basis-40 items-center gap-2 text-left">
           <ChevronDown className={cn("size-4 shrink-0 text-muted-foreground transition-transform", !open && "-rotate-90")} />
@@ -308,7 +325,7 @@ export default function MyActions({ member, battle, groupId, battleRef, leaderNa
           {other === "note" ? (
             <OtherAction player={player} battle={battle} groupId={groupId} battleRef={battleRef} myTurn={myTurn} onClose={() => (setOther(null), setPlan(readPlan(battle, member.id)))} />
           ) : other === "guard" ? (
-            <GuardForm player={player} battle={battle} groupId={groupId} battleRef={battleRef} onClose={() => setOther(null)} />
+            <GuardForm setPlayer={setPlayer} player={player} battle={battle} groupId={groupId} battleRef={battleRef} onClose={() => setOther(null)} />
           ) : other ? (
             <CheckForm key={other} kind={other} player={player} setPlayer={setPlayer} battle={battle} groupId={groupId} battleRef={battleRef} onDone={() => setOther(null)} />
           ) : (

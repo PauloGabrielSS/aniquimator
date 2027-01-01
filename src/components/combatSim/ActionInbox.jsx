@@ -2,11 +2,12 @@ import React, { useState } from "react";
 import { Check, Inbox, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { STUDY_GIVES, beats, clockSections, damageAfterAffinity, npcDefenses, npcLabel, studyLevel } from "../../libs/combat";
+import { STUDY_GIVES, beats, clockSections, damageAfterAffinity, npcDefenses, npcLabel, statusName, studyLevel } from "../../libs/combat";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
 import { DAMAGE_TYPES } from "../../libs/damageTypes";
 import { selectCls } from "../gm/MaterialGenerator";
+import { FREE_STATUS } from "../../libs/npcs";
 import AmountField from "../shell/AmountField";
 
 const AFF = { vu: "vulnerável", rs: "resistente", im: "imune", ab: "absorve" };
@@ -24,7 +25,11 @@ function Request({ action: a, npcs, onApply, onDecline }) {
     const auto = !rolled || beats(a, defense);
     const hit = flip[npc.combatId] ?? auto;
     const dealt = hit && rolled ? damageAfterAffinity(npc, damage, { type, ignoreResistance: pierce }) : 0;
-    return { npc, defense, hit, dealt, aff: npc.affinities?.[type] };
+    // Condições e PM que o poder ou feitiço tira: só em quem foi atingido e não é imune.
+    const free = (c) => npc.immunities?.[c] || (FREE_STATUS[npc.species] || []).includes(c);
+    const conds = hit ? (a.conds || []).filter((c) => !free(c)) : [];
+    const immune = hit ? (a.conds || []).filter(free) : [];
+    return { npc, defense, hit, dealt, conds, immune, mploss: hit ? a.mploss || 0 : 0, aff: npc.affinities?.[type] };
   });
   const run = async (fn) => {
     setBusy(true);
@@ -63,12 +68,18 @@ function Request({ action: a, npcs, onApply, onDecline }) {
               {r.hit && <span className="text-xs tabular-nums">{r.dealt < 0 ? `+${-r.dealt}` : `−${r.dealt}`} PV{AFF[r.aff] ? <span className="text-muted-foreground"> · {AFF[r.aff]}</span> : ""}</span>}
             </>
           )}
+          {(r.conds.length > 0 || r.immune.length > 0 || r.mploss > 0) && (
+            <span className="basis-full text-xs">
+              {[...r.conds.map((c) => `Fica ${statusName(c).toLowerCase()}`), r.mploss && `perde ${r.mploss} PM`].filter(Boolean).join(" e ")}
+              {r.immune.length > 0 && <span className="text-muted-foreground"> Imune a {r.immune.map((c) => statusName(c).toLowerCase()).join(", ")}</span>}
+            </span>
+          )}
         </div>
       ))}
       {rolled && !rows.length && <p className="m-0 text-xs text-muted-foreground">O alvo não está mais no encontro.</p>}
       <div className="flex justify-end gap-2">
         <Button size="sm" variant="ghost" disabled={busy} onClick={() => run(() => onDecline(a))}><X /> Recusar</Button>
-        <Button size="sm" disabled={busy} onClick={() => run(apply)}><Check /> {rolled ? "Aplicar" : "Feito"}</Button>
+        <Button size="sm" disabled={busy} onClick={() => run(apply)}><Check /> {rolled || a.conds || a.mploss ? "Aplicar" : "Feito"}</Button>
       </div>
     </li>
   );

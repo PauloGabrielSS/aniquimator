@@ -12,6 +12,7 @@ import { damageType } from "./damageTypes";
 import { ATTR_LABEL, boostAttrs, boostId, boostSummary, defText, effectBoosts } from "./effectBoosts";
 import { tableEffectsOn } from "./tableEffects";
 
+const CONDS = { slow: "Lento", dazed: "Atordoado", weak: "Fraco", shaken: "Abalado", enraged: "Furioso", poisoned: "Envenenado" };
 const RANGE_NAME = { melee: "corpo a corpo", ranged: "à distância", spell: "feitiços" };
 
 export const skillLevel = (player, name) =>
@@ -73,7 +74,7 @@ export function passives(player, received = []) {
   const off = player?.passivesOff || {};
   const lvl = Number(player?.lvl) || 0;
   const crisis = inCrisis(player);
-  const out = { list: [], max: { hp: [], mp: [], ip: [] }, def: [], mdef: [], attr: { DES: [], AST: [], VIG: [], VON: [] }, floors: [], partial: [], damage: [], type: null, aff: {}, imm: {}, insight: null, reduce: null, arcanumDiscount: null };
+  const out = { list: [], max: { hp: [], mp: [], ip: [] }, def: [], mdef: [], attr: { DES: [], AST: [], VIG: [], VON: [] }, floors: [], partial: [], damage: [], type: null, aff: {}, imm: {}, insight: null, reduce: null, init: [], ipOff: 0, weapons: [], fixedAff: {}, arcanumDiscount: null };
 
   /** Registra um efeito; `apply` só roda se ele não foi desligado. */
   const add = (id, name, text, apply, live = false) => {
@@ -85,6 +86,8 @@ export function passives(player, received = []) {
   const dmg = (name, value, when) => out.damage.push({ name, value, when });
   const affinity = (from, kind, ...types) => types.forEach((type) => (out.aff[type] ||= []).push({ v: kind, from }));
   const immune = (from, ...conds) => conds.forEach((c) => (out.imm[c] = from));
+  const soften = (name, value) => (out.reduce = out.reduce ? { name: `${out.reduce.name} e ${name}`, value: out.reduce.value + value } : { name, value });
+  const choose = (choice) => (out.list[out.list.length - 1].choice = choice);
 
   // ---- Poderes heroicos ----
   [["PV Extras", "hp", "PV"], ["PM Extras", "mp", "PM"]].forEach(([h, k, label]) => {
@@ -105,6 +108,36 @@ export function passives(player, received = []) {
     }, true);
   }
 
+  if (hasHeroic(player, "Bolsos Fundos")) add("h:Bolsos Fundos", "Bolsos Fundos", "Custos em PI −1 (mínimo 1)", () => (out.ipOff = 1));
+  if (hasHeroic(player, "Imunidade à Condição")) {
+    const id = "h:Imunidade à Condição";
+    const picked = CONDS[player.passiveChoice?.[id]] ? player.passiveChoice[id] : "";
+    add(id, "Imunidade à Condição", picked ? `Imune a ${CONDS[picked].toLowerCase()}` : "Escolha a condição", () => picked && immune("Imunidade à Condição", picked));
+    choose({ value: picked, options: Object.entries(CONDS).map(([v, label]) => ({ v, label })) });
+  }
+  const held = [...(player?.weapons || []).filter((w) => w?.isEquipped).map((w) => ({ name: w.name, category: w.category, melee: !!w.melee })), ...(player?.customWeapons || []).filter((w) => w?.isEquipped).map((w) => {
+    const second = w.activeForm === "secondary";
+    return { name: second ? w.secondWeaponName || `${w.name} (forma 2)` : w.name, category: (second && w.secondSelectedCategory) || w.category, melee: ((second ? w.secondSelectedRange : w.range) || "weapon_range_melee") === "weapon_range_melee" };
+  })];
+  if (hasHeroic(player, "Adepto das Lâminas")) {
+    const dagger = held.some((w) => w.melee && /dagger/i.test(w.category || ""));
+    add("h:Adepto das Lâminas", "Adepto das Lâminas", dagger ? "+1 de Defesa e Def. Mágica (adaga equipada)" : "Com adaga corpo a corpo: +1 de Defesa e Def. Mágica", () => dagger && [out.def, out.mdef].forEach((d) => d.push(["Adepto das Lâminas", 1])), dagger);
+  }
+  if (hasHeroic(player, "Câmera Lenta")) {
+    const dodge = skillLevel(player, "Dodge");
+    const time = skillLevel(player, "Stolen Time");
+    const light = !(player.shields || []).some((s) => s.isEquipped) && !(player.armor || []).some((a) => a.isEquipped && a.martial);
+    add("h:Câmera Lenta", "Câmera Lenta", `Iniciativa +${dodge + time}${light ? `, dano sofrido −${dodge} e +${time} de dano` : " (sem escudo nem armadura marcial, também reduz o dano sofrido e aumenta o seu)"}`, () => {
+      if (dodge + time) out.init.push(["Câmera Lenta", dodge + time]);
+      if (light && dodge) soften("Câmera Lenta", dodge);
+      if (light && time) dmg("Câmera Lenta", time);
+    });
+  }
+  if (hasHeroic(player, "Pulso das Larvas")) {
+    const grave = Number(player.counters?.grave) > 0;
+    add("h:Pulso das Larvas", "Pulso das Larvas", `${grave ? "" : "Com 1 Ponto de Túmulo: "}Imune a trevas e veneno, Resistente a físico e Vulnerável a luz`, () => grave && (out.fixedAff = { dark: "im", poison: "im", physical: "rs", light: "vu" }), grave);
+  }
+
   // ---- Habilidades ----
   const adrenaline = skillLevel(player, "Adrenaline");
   if (adrenaline) add("adrenaline", "Adrenalina", crisis ? `+${adrenaline * 2} em todo dano (em crise)` : `Em crise: +${adrenaline * 2} em todo dano`, () => crisis && dmg("Adrenalina", adrenaline * 2), crisis);
@@ -118,7 +151,7 @@ export function passives(player, received = []) {
   const mastery = skillLevel(player, "Defensive Mastery");
   if (mastery) {
     const geared = (player.shields || []).some((s) => s.isEquipped) || (player.armor || []).some((a) => a.isEquipped && a.martial);
-    add("defmastery", "Maestria Defensiva", geared ? `Todo dano sofrido −${mastery}` : "Pede escudo ou armadura marcial equipada", () => geared && (out.reduce = { name: "Maestria Defensiva", value: mastery }), geared);
+    add("defmastery", "Maestria Defensiva", geared ? `Todo dano sofrido −${mastery}` : "Pede escudo ou armadura marcial equipada", () => geared && soften("Maestria Defensiva", mastery), geared);
   }
   const emergency = skillLevel(player, "Emergency Arcanum");
   if (emergency) add("emergencyarcanum", "Arcano de Emergência", crisis ? `Invocar custa −${emergency * 5} PM (em crise)` : `Em crise: invocar custa −${emergency * 5} PM`, () => crisis && (out.arcanumDiscount = { name: "Arcano de Emergência", value: emergency * 5 }), crisis);
@@ -169,18 +202,28 @@ export function passives(player, received = []) {
   }
 
   // ---- Feitiços, danças, símbolos e magissementes ----
+  const enchanted = (src) => {
+    const picked = player?.passiveChoice?.[src.id];
+    return (held.find((w) => w.name === picked) || held[0])?.name;
+  };
   if (hasHeroic(player, "Muralha de Espinhos")) add("h:Muralha de Espinhos", "Muralha de Espinhos", "Resistência a Luz e Veneno", () => affinity("Muralha de Espinhos", "rs", "light", "poison"));
-  resistSources(player, received).forEach((src) => {
+  resistSources(player, received.length ? received : tableEffectsOn(player?.id)).forEach((src) => {
     if (out.list.some((x) => x.id === src.id)) return;
     const bits = [
       src.rs?.length && `Resistência a ${src.rs.map((k) => damageType(k)?.label || k).join(" e ")}`,
       src.type && `dano vira ${damageType(src.type)?.label || src.type}`,
+      src.weapon && `dano da arma vira ${damageType(src.weapon)?.label || src.weapon}`,
+      src.imm?.length && `Imune a ${src.imm.map((k) => CONDS[k].toLowerCase()).join(" e ")}`,
     ].filter(Boolean);
     add(src.id, src.from, bits.join(" · ") || "Escolha o efeito", () => {
       if (src.rs?.length) affinity(src.from, "rs", ...src.rs);
       if (src.type) out.type = { name: src.from, key: src.type };
+      if (src.imm?.length) immune(src.from, ...src.imm);
+      if (src.weapon) out.weapons.push({ name: src.from, key: src.weapon, on: enchanted(src) });
     });
-    if (src.choice) out.list[out.list.length - 1].choice = src.choice;
+    if (src.choice) choose(src.choice);
+    // Uma arma só: com mais de uma na mão, a pessoa diz qual.
+    else if (src.weapon && held.length > 1) choose({ value: enchanted(src), options: held.map((w) => ({ v: w.name, label: w.name })) });
   });
 
   // ---- Atributos e Defesas aumentados por efeitos ativos (feitiços, poções, habilidades, símbolos e formas próprias) ----
@@ -202,6 +245,9 @@ export function passives(player, received = []) {
   if (germinated(player, "magiseed_ocean_lotus")) add("seed:lotus", "Lótus plantada", "Destreza e Astúcia +1 passo", () => ["DES", "AST"].forEach((k) => out.attr[k].push(["Lótus plantada", 1])));
   if (germinated(player, "magiseed_regal_protea")) add("seed:protea", "Prótea plantada", "Vigor e Vontade +1 passo", () => ["VIG", "VON"].forEach((k) => out.attr[k].push(["Prótea plantada", 1])));
 
+  const formula = skillLevel(player, "Secret Formula");
+  if (formula) add("secretformula", "Fórmula Secreta", `Suas poções e magisferas: +${formula * 5} na cura e +${formula} no dano (o dano das poções você soma)`, () => dmg("Fórmula Secreta", formula, (x) => x.magisphere));
+
   // ---- Lembretes (dependem da jogada) ----
   const cheap = skillLevel(player, "Cheap Shot");
   if (cheap) add("cheapshot", "Golpe Baixo", `Alvo único com condições: +${cheap} +1 por condição dele`);
@@ -217,13 +263,15 @@ export function passives(player, received = []) {
  * ctx: { range: "melee" | "ranged" | "spell", category, name, type }
  */
 export function damageMods(player, ctx, all = passives(player)) {
-  const type = all.type ? all.type.key : ctx.type;
+  const own = ctx.range !== "spell" && all.weapons.find((w) => !w.on || w.on === ctx.name); // arma encantada
+  const by = own || all.type;
+  const type = by ? by.key : ctx.type;
   const hits = all.damage.filter((d) => !d.when || d.when({ ...ctx, type }));
   return {
     bonus: hits.reduce((n, d) => n + d.value, 0),
     prec: hits.reduce((n, d) => n + (d.prec || 0), 0),
     type,
-    parts: [...hits.map((d) => `${d.name}: +${d.value}`), ...(all.type && type !== ctx.type ? [`${all.type.name}: ${type ? "muda o tipo" : "sem tipo"}`] : [])],
+    parts: [...hits.map((d) => `${d.name}: +${d.value}`), ...(by && type !== ctx.type ? [`${by.name}: ${type ? "muda o tipo" : "sem tipo"}`] : [])],
   };
 }
 
@@ -247,6 +295,8 @@ export function affinityBreakdown(player, received = [], all = passives(player, 
     const score = a.sources.filter((x) => x.v === "rs").length - (has("vu") ? 1 : 0);
     a.v = has("ab") ? "ab" : has("im") || score >= 2 ? "im" : score === 1 ? "rs" : score < 0 ? "vu" : "";
   });
+  // Pulso das Larvas: estas não mudam, venha o que vier.
+  Object.entries(all.fixedAff).forEach(([type, v]) => (out[type] = { v, sources: [{ from: "Pulso das Larvas", v }] }));
   return out;
 }
 
@@ -263,3 +313,6 @@ export function effectiveAffinities(player, received = [], all = passives(player
 export function effectiveImmunities(player, all = passives(player)) {
   return { ...(player?.immunities || {}), ...Object.fromEntries(Object.keys(all.imm).map((c) => [c, true])) };
 }
+
+/** Custo em PI depois de Bolsos Fundos. */
+export const ipCost = (player, n) => (n > 1 && player ? Math.max(1, n - passives(player).ipOff) : n);

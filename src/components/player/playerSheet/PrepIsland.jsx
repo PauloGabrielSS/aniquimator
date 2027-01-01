@@ -5,6 +5,8 @@ import { cn } from "@/lib/utils";
 import { toast } from "@/components/shell/toast";
 import useFoes, { tellMaster } from "@/hooks/useFoes";
 import InlineMd from "../../shell/InlineMd";
+import { ipCost } from "../../../libs/passives";
+import { paidWithHp } from "../../../libs/triggers";
 import { TargetPicker } from "../../battle/SendToBattle";
 import AllyPicker, { SELF_ID, applyToTargets, useGroupAllies } from "./AllyPicker";
 import CastIsland, { IslandCost, useOnlyOne } from "./CastIsland";
@@ -39,13 +41,14 @@ export function IslandChips({ label, items, value, onChange }) {
  * - `costs`: [{ stat: "mp"|"ip"|"hp", n }] ou função da quantidade de alvos. Sai da
  *   ficha ao confirmar; com `onPay(costs)`, quem chama desconta. `pay` falso não gasta.
  * - `allies`: { max?, self?, all?, label?, effect?, kind? }. `effect` vai para quem foi marcado.
- * - `foes`: quantos adversários (em combate aberto); `foeNote` é o aviso ao mestre.
+ * - `foes`: quantos adversários (em combate aberto); `foeNote` é o aviso ao mestre (texto ou função, lida ao confirmar) e
+ *   `foeExtra` o que ele aplica sozinho: { conds, mploss }.
  * - `fx`: elemento que sai da borda da ilha durante o preparo (`CelEdge`).
  * - `live`: resultado que o pai calcula só depois do `onUse` (uma rolagem); vale no lugar de `done`.
  * - `onUse({ ids, picked, marked, count })` ao confirmar; `done` é o que a ilha mostra depois.
  */
 export default function PrepIsland({
-  player, setPlayer, title, color, preview, text, costs, pay = true, onPay, foes: foeMax = 0, foeNote, allies: al, minCount = 1,
+  player, setPlayer, title, color, preview, text, costs, pay = true, onPay, foes: foeMax = 0, foeNote, foeExtra, allies: al, minCount = 1,
   dmgType, pierce, fx, children, ok = "Usar", icon, disabled, hint, onUse, done, live, silent, onClose,
 }) {
   const anchor = useRef(null);
@@ -74,20 +77,21 @@ export default function PrepIsland({
   const picked = !al ? [] : ids.map((id) => (id === SELF_ID ? { id, name: "Em mim", img: player.info?.imgurl } : people.find((a) => a.id === id))).filter(Boolean);
   const targets = [...picked, ...(foeMax ? marked : [])];
   const count = Math.max(minCount, targets.length);
-  const bill = (typeof costs === "function" ? costs(count) : costs || []).filter((c) => c.n > 0);
+  const bill = (typeof costs === "function" ? costs(count) : costs || []).filter((c) => c.n > 0).map((c) => (c.stat === "ip" ? { ...c, n: ipCost(player, c.n) } : c));
   const have = (stat) => player?.stats?.[stat]?.current ?? 0;
   const lack = pay && bill.some((c) => have(c.stat) < c.n);
 
   const use = async () => {
     setBusy(true);
     try {
-      if (foeMax && marked.length && foeNote) await tellMaster(fight, player, foeNote, marked.map((x) => x.id));
+      if (foeMax && marked.length && foeNote) await tellMaster(fight, player, typeof foeNote === "function" ? foeNote() : foeNote, marked.map((x) => x.id), foeExtra);
     } catch (e) {
       toast.error(e.message);
       setBusy(false);
       return;
     }
     if (pay && bill.length) {
+      if (bill.some((c) => c.stat === "hp")) paidWithHp();
       if (onPay) onPay(bill);
       else setPlayer((p) => ({ ...p, stats: bill.reduce((s, c) => ({ ...s, [c.stat]: { ...s[c.stat], current: Math.max(0, (s[c.stat]?.current || 0) - c.n) } }), p.stats) }));
     }

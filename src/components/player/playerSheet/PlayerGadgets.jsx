@@ -1,3 +1,4 @@
+import { ipCost } from "../../../libs/passives";
 import { useSpend } from "@/lib/spend";
 import React, { useRef, useState } from "react";
 import { currentText, infusionName } from "../../../libs/savedTexts";
@@ -192,7 +193,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                         )}
                       </div>
                       <Md className="text-xs text-muted-foreground">{text}</Md>
-                      {can && prep === `inf${i}` && <Prep {...prepProps(`inf${i}`)} cost={2} foes={/vamp/i.test(infusionName(e.name, t)) ? 1 : 30} color={d?.color} dmgType={d?.key} title={`Infusão ${infusionName(e.name, t)}`} text={text} hint="No ataque que acertou" ok="Aplicar" />}
+                      {can && prep === `inf${i}` && <Prep {...prepProps(`inf${i}`)} cost={ipCost(player, 2)} foes={/vamp/i.test(infusionName(e.name, t)) ? 1 : 30} color={d?.color} dmgType={d?.key} title={`Infusão ${infusionName(e.name, t)}`} text={text} hint="No ataque que acertou" ok="Aplicar" />}
                     </div>
                   );
                 })}
@@ -255,7 +256,7 @@ export default function PlayerGadgets({ player, setPlayer, isEditMode }) {
                           Atual: {damageType(hasCannon.type)?.label || hasCannon.type} — criar outro substitui este.
                         </span>
                       )}
-                      {can && prep === "cannon" && <Prep {...prepProps("cannon")} cost={3} color={cannonLook?.color} title={`${t("Magicannon")} (${cannonLook?.label})`} hint={equip ? "Equipar ao criar" : "Vai para a mochila"} onUse={createCannon} ok="Criar" />}
+                      {can && prep === "cannon" && <Prep {...prepProps("cannon")} cost={ipCost(player, 3)} color={cannonLook?.color} title={`${t("Magicannon")} (${cannonLook?.label})`} hint={equip ? "Equipar ao criar" : "Vai para a mochila"} onUse={createCannon} ok="Criar" />}
                       <div className="mt-auto"><PrepButton id="cannon" /></div>
                     </>
                   )}

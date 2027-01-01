@@ -1,3 +1,4 @@
+import { ipCost } from "../../../libs/passives";
 import { useSpend } from "@/lib/spend";
 import React from "react";
 import { Sparkles } from "lucide-react";
@@ -52,7 +53,7 @@ export default function PlayerSymbol({ player, setPlayer, isEditMode }) {
               {entries.length > 1 && (
                 <span className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">{t(cls)}</span>
               )}
-              <ActiveSymbols
+              <ActiveSymbols cost={ipCost(player, 2)}
                 altar
                 learned={spell.symbols || []}
                 active={spell.active || []}
