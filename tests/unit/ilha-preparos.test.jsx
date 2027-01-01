@@ -84,6 +84,7 @@ describe("preparos na ilha", () => {
   it("Invocação: trocar os mananciais na roda e dois alvos com Invocações Conectadas", async () => {
     await mount(PlayerInvoker, base([{ name: "Invoker", skills: [{ skillName: "Invocation", currentLvl: 1 }, { skillName: "LinkedInvocation", currentLvl: 1 }], spells: [{ spellType: "invocation", activeWellsprings: ["Fire", "Air"] }] }]));
     expect(document.body.textContent).toContain("abre no NP 2");
+    expect([...document.querySelectorAll("button")].find((b) => /Pyro Explosão/.test(b.textContent)).textContent).toMatch(/^Pyro/); // sem "0" solto antes do emblema
     await click(/Trocar mananciais/);
     await act(async () => new Promise((r) => setTimeout(r, 300)));
     await click(/^Terra$/);

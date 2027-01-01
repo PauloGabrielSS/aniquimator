@@ -98,7 +98,7 @@ function Effect({ inv, level, expand }) {
   const dmg = f.dmg + lvDmg + (inv.type === "blast" ? expand || 0 : 0);
   return (
     <span className="flex flex-wrap items-center gap-1">
-      Causa <b>{dmg}</b> de dano de <TypeChip k={f.el} />{f.status ? <> e o alvo fica <b>{f.status}</b></> : null}.
+      Causa <b>{dmg}</b> de dano de <TypeChip k={f.el} />{f.status ? <> e o alvo fica <b>{f.status}</b></> : null}
     </span>
   );
 }
@@ -110,7 +110,7 @@ const inkOn = (color) => `color-mix(in oklab, ${color} 22%, black)`;
 function InvocationRow({ inv, effect, onPrepare, have, active, flash }) {
   const body = (
     <>
-      {flash && <CastFlash key={flash} kind={inv.fx.heal ? "heal" : inv.fx.hex ? "arcane" : auraOf(inv.ws)} color={WELLSPRINGS[inv.ws].color} />}
+      {flash > 0 && <CastFlash key={flash} kind={inv.fx.heal ? "heal" : inv.fx.hex ? "arcane" : auraOf(inv.ws)} color={WELLSPRINGS[inv.ws].color} />}
       <InvocationBadge inv={inv} className="size-11 shrink-0" />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold leading-tight">{inv.name}</span>
