@@ -93,3 +93,33 @@ it("as poções ficam nas Ações rápidas, e quem só vê a ficha não tem bot�
   expect(by(b.box, "Tirar Lento")).toBeNull();
   await b.close();
 });
+
+it("a lateral recolhida mostra só os ícones, e cada um faz a ação", async () => {
+  const box = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(box);
+  const spell = { name: "Ignis", spellType: "default", mp: 10, isOffensive: true, showInPlayerSheet: true, maxTargets: 1 };
+  const start = { ...hero(), classes: [{ name: "Elementalist", lvl: 1, skills: [], spells: [spell] }] };
+  let opened = 0;
+  const Rail = () => {
+    const [p, setP] = useState(start);
+    return <QuickActions desk mini onMini={() => opened++} player={p} setPlayer={setP} isEditMode />;
+  };
+  await act(async () => root.render(<TooltipProvider><MemoryRouter><Rail /></MemoryRouter></TooltipProvider>));
+  const rail = by(box, "Ações rápidas");
+  expect(rail.textContent).not.toContain("Ignis");
+  await click(rail.querySelector('[aria-label^="Preparar Ignis"]'));
+  expect(document.querySelector('[data-slot="popover-content"]').textContent).toContain("Ignis");
+  await click(by(rail, "Abrir as ações rápidas"));
+  expect(opened).toBe(1);
+  await act(async () => (root.unmount(), box.remove()));
+});
+
+it("as defesas mostram a armadura em uso e se o total está acima ou abaixo do natural", async () => {
+  const start = { ...hero(), statuses: {}, armor: [{ name: "Traje de seda", def: 0, mdef: 2, init: -1, martial: false, isEquipped: true }] };
+  const { box, close } = await put({ start, can: false });
+  const home = box.querySelector('[data-slot="character-overview"]');
+  expect(home.querySelectorAll('[aria-label="Equipado: Traje de seda"]').length).toBe(3);
+  expect(home.textContent).toContain("Acima do natural: 2");
+  expect(home.textContent).toContain("Abaixo do natural: 1");
+  await close();
+});

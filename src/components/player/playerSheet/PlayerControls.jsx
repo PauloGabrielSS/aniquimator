@@ -50,7 +50,8 @@ function Step({ value, onClick, label }) {
 }
 
 /** Descansar: vai direto, com Desfazer no aviso (só mexe nesta ficha). */
-export function RestButton({ player, setPlayer, ...rest }) {
+/** `mini`: só o ícone (lateral recolhida da ficha no PC). */
+export function RestButton({ player, setPlayer, mini = false, ...rest }) {
   const go = () => {
     const before = player;
     setPlayer((p) => applyMoment(p, "rest"));
@@ -59,11 +60,11 @@ export function RestButton({ player, setPlayer, ...rest }) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <Button variant="outline" onClick={go} {...rest}>
-          <BedDouble /> Descansar
+        <Button variant="outline" size={mini ? "icon" : "default"} aria-label="Descansar" onClick={go} {...rest}>
+          <BedDouble /> {!mini && "Descansar"}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>Recupera todos os PV e PM e cura todas as condições (PI não voltam). Também encerra a cena e libera as habilidades de uma vez por descanso.</TooltipContent>
+      <TooltipContent side={mini ? "left" : "top"}>{mini && <b className="block">Descansar</b>}Recupera todos os PV e PM e cura todas as condições (PI não voltam). Também encerra a cena e libera as habilidades de uma vez por descanso.</TooltipContent>
     </Tooltip>
   );
 }

@@ -179,7 +179,36 @@ export const PLACES = [
   { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: NotebookPen },
 ];
 
-export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES, desk = false }) {
+function PlaceTab({ o, on, mobile, onPlace }) {
+  const Icon = o.icon;
+  return (
+    <button type="button" role="tab" aria-selected={on} onClick={() => onPlace(o.key)}
+      className={mobile
+        ? cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.6875rem] font-medium", on ? "text-primary" : "text-muted-foreground")
+        : cn("relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
+      <Icon className={cn(mobile ? "size-5" : "size-4", on && "text-primary")} />
+      <span className="truncate whitespace-nowrap">{mobile ? o.short : o.label}</span>
+      {!mobile && on && <motion.span layoutId="sheet-nav-under" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" transition={{ ...SPRING }} />}
+    </button>
+  );
+}
+
+/** Distância do alto da janela em que a faixa de abas e a lateral grudam, logo abaixo da barra do alto. */
+export const STICK_TOP = "top-[calc(72px+var(--aniq-sheet-head,140px))]";
+
+/** Visual em abas no PC: as abas ficam embaixo do card do perfil e grudam no alto ao rolar. */
+export function SheetPlaces({ place, onPlace, places, ref }) {
+  const luxo = useLuxo();
+  return (
+    <div className={cn("sticky z-[900]", STICK_TOP)}>
+      <nav ref={ref} data-luxo="nav" role="tablist" aria-label="Abas da ficha" className={cn("flex items-stretch rounded-2xl border bg-card/95 px-2 shadow-sm backdrop-blur-md", luxo && "dark")}>
+        {places.map((o) => <PlaceTab key={o.key} o={o} on={place === o.key} onPlace={onPlace} />)}
+      </nav>
+    </div>
+  );
+}
+
+export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header, badge, places = PLACES, desk = false, tabsBelow = false }) {
   // Altura do cabeçalho fixo: as ações rápidas grudam logo abaixo dele.
   const headRef = useRef(null);
   const luxo = useLuxo();
@@ -195,20 +224,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
     document.documentElement.style.setProperty("--aniq-sheet-nav-h", "64px");
     return () => document.documentElement.style.removeProperty("--aniq-sheet-nav-h");
   }, []);
-  const tab = (o, mobile) => {
-    const on = place === o.key;
-    const Icon = o.icon;
-    return (
-      <button key={o.key} type="button" role="tab" aria-selected={on} onClick={() => onPlace(o.key)}
-        className={mobile
-          ? cn("flex min-h-14 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[0.6875rem] font-medium", on ? "text-primary" : "text-muted-foreground")
-          : cn("relative flex items-center gap-2 px-3 py-2.5 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", on ? "text-foreground" : "text-muted-foreground hover:text-foreground")}>
-        <Icon className={cn(mobile ? "size-5" : "size-4", on && "text-primary")} />
-        <span className="truncate whitespace-nowrap">{mobile ? o.short : o.label}</span>
-        {!mobile && on && <motion.span layoutId="sheet-nav-under" className="absolute inset-x-2 -bottom-px h-0.5 rounded-full bg-primary" transition={{ ...SPRING }} />}
-      </button>
-    );
-  };
+  const tab = (o, mobile) => <PlaceTab key={o.key} o={o} on={place === o.key} mobile={mobile} onPlace={onPlace} />;
   return (
     <div className={cn("tw sticky z-[1000] mb-4", IS_EMBED ? "top-1" : "top-[60px]")}>
       <div ref={headRef} data-luxo="nav" className={cn("rounded-2xl border bg-card/95 shadow-sm backdrop-blur-md", luxo && "dark")}>
@@ -224,9 +240,11 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
           )}
           {menu && <div className="flex shrink-0">{menu}</div>}
         </div>
-        <nav role="tablist" aria-label="Abas da ficha" className={cn("hidden items-stretch border-t px-1 md:flex", !desk && "mt-2")}>
-          {places.map((o) => tab(o, false))}
-        </nav>
+        {!tabsBelow && (
+          <nav role="tablist" aria-label="Abas da ficha" className={cn("hidden items-stretch border-t px-1 md:flex", !desk && "mt-2")}>
+            {places.map((o) => tab(o, false))}
+          </nav>
+        )}
         {!locked && (
           <div className="mt-2 flex items-center gap-2 rounded-b-2xl border-t border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-800 dark:text-amber-200 md:mt-0">
             <PencilLine className="size-3.5 shrink-0" /> Modo edição: itens, textos e cartões podem ser mudados ou removidos.

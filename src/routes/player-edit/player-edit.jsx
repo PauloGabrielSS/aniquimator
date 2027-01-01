@@ -44,7 +44,7 @@ import EditPlayerEquipment from "../../components/player/equipment/EditPlayerEqu
 import { startBarFlight } from "@/lib/barFlight";
 import { useMedia } from "@/hooks/useMedia";
 import SheetModeStack from "../../components/player/playerSheet/SheetModeStack";
-import { SheetTabPanels, SheetTabs, SheetNav, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
+import { SheetPlaces, SheetTabPanels, SheetTabs, SheetNav, STICK_TOP, PLACES, useSwipeTabs } from "../../components/player/playerSheet/SheetTabs";
 import { useSheetVisual } from "@/lib/sheetVisual";
 import QuickActions from "../../components/player/playerSheet/QuickActions";
 import ClassDetailDialog from "../../components/player/playerSheet/ClassDetailDialog";
@@ -105,7 +105,8 @@ import PlayerSymbol from "../../components/player/playerSheet/PlayerSymbol";
 import PlayerMagiseed from "../../components/player/playerSheet/PlayerMagiseed";
 import PlayerDance from "../../components/player/playerSheet/PlayerDance";
 import CompactSheet from "../../components/player/playerSheet/CompactSheet";
-import { ArrowLeft, ArrowRight, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, SearchX, Settings2, Share2 } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ArrowLeft, ArrowRight, BarChart3, BookOpen, Swords, ChevronLeft, ChevronRight, FlaskConical, Handshake, History, Hourglass, Maximize2, Minimize2, MoreHorizontal, Pin, SearchX, Settings2, Share2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { accessoryMax, withMaxStats } from "../../libs/playerDerived";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
@@ -440,12 +441,36 @@ export default function PlayerEdit() {
     !locked ||
     (playerTemp?.classes || []).some((c) => (c.spells || []).some(Boolean)) ||
     (!!playerTemp && ritualDisciplines(playerTemp).length > 0);
-  const places = PLACES.filter((o) => o.key !== "spells" || hasSpellsTab);
-  const shownPlace = places.some((o) => o.key === place) ? place : "main";
+  // No PC o perfil fica sempre à vista, acima das abas; a Principal vira Estatísticas, só na edição.
+  const places = PLACES.filter((o) => (o.key !== "spells" || hasSpellsTab) && (o.key !== "main" || !desk || (canEdit && !locked))).map((o) => (desk && o.key === "main" ? { ...o, label: "Estatísticas", icon: BarChart3 } : o));
+  const shownPlace = places.some((o) => o.key === place) ? place : desk ? "skills" : "main";
+  const placesRef = useRef(null);
+  const deskContent = useRef(null);
   const goPlace = (k) => {
     setPlace(k);
-    window.scrollTo({ top: 0 });
+    if (!desk) return window.scrollTo({ top: 0 });
+    // Só volta ao começo da aba quando as abas já estão grudadas no alto; com o perfil à vista, nada pula.
+    const nav = placesRef.current?.getBoundingClientRect();
+    const box = deskContent.current?.getBoundingClientRect();
+    if (nav && box && box.top < nav.bottom) window.scrollBy({ top: box.top - nav.bottom - 16 });
   };
+  // Lateral do PC recolhida: só os ícones. Na edição ela fica recolhida, para os formulários terem largura.
+  const [railMini, setRailMini] = useState(() => {
+    try {
+      return localStorage.getItem("aniq.rail") === "mini";
+    } catch {
+      return false;
+    }
+  });
+  const toggleRail = () =>
+    setRailMini((v) => {
+      try {
+        localStorage.setItem("aniq.rail", v ? "open" : "mini");
+      } catch {
+        /* só nesta página */
+      }
+      return !v;
+    });
   const swipe = useSwipeTabs(places, shownPlace, goPlace);
   useLook(playerTemp?.sheetPrefs?.luxo ? "luxo" : "");
   // Vez do personagem no combate da mesa (visual em abas).
@@ -570,12 +595,14 @@ export default function PlayerEdit() {
   ));
 
   const PROTO = tabsLayout;
+  const mini = desk && (railMini || !locked);
   const gap = <div style={{ height: 12 }} />;
-  const quick = <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={hasSpellsTab ? () => goPlace("spells") : undefined} highlight={myTurn} desk={desk} />;
+  const quick = <QuickActions player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onMore={hasSpellsTab ? () => goPlace("spells") : undefined} highlight={myTurn} desk={desk} mini={mini} onMini={locked ? toggleRail : undefined} />;
   const effectsCard = (compact) => <ReceivedEffects effects={receivedEffects} uid={user?.uid} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} compact={compact} />;
   const pinnedNotes = <InfoNotesCard pinnedOnly player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} onEdit={() => goPlace("notes")} />;
-  const protoContent = () => {
-    if (shownPlace === "main") return (
+  const pinnedCount = (playerTemp?.notes || []).filter((n) => n?.pinned).length;
+  // Aviso da vez e teste dos momentos: na Principal (celular) ou acima do perfil (PC).
+  const notices = (
       <>
         {/* A ilha de situação já avisa a vez; este aviso fica para quem a desligou. */}
         {playerTemp?.sheetPrefs?.noBattleIsland && (myTurn || playersPhase) && (
@@ -593,34 +620,27 @@ export default function PlayerEdit() {
             <MomentBar ref={moments} hideButtons player={playerTemp} setPlayer={setPlayerTemp} effects={receivedEffects} simulation={simulation} onSimulation={changeSimulation} onlySimulation={!canEdit} />
           </div>
         )}
-        {desk ? (
-          <div className="tw grid grid-cols-[minmax(0,1fr)_320px] items-start gap-4">
-            <div className="flex min-w-0 flex-col gap-4">
-              <SheetHome player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
-              {canEdit && !locked && (
-                <>
-                  <div className="rounded-2xl border bg-card p-5"><SpecialCounters player={playerTemp} setPlayer={setPlayerTemp} /></div>
-                  <StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} />
-                </>
-              )}
-            </div>
-            <div className="sticky top-[calc(72px+var(--aniq-sheet-head,140px))] flex flex-col gap-4">
-              {quick}
-              <div className="empty:hidden">{pinnedNotes}</div>
-              {canEdit && <RestButton player={playerTemp} setPlayer={setPlayerTemp} className="h-10 w-full bg-card" />}
-            </div>
-          </div>
-        ) : (
-          <div className="tw min-w-0">
-            <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} editing={!locked} onMaxChange={updateMaxStats} foldState />
-            {/* Efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
-            {effectsCard(true)}
-            <div className="mt-3">{quick}</div>
-            <div className="mt-3 empty:hidden">{pinnedNotes}</div>
-            {canEdit && <div className="mt-3"><PlayerControls player={playerTemp} setPlayer={setPlayerTemp} foldKey="aniq.fold.controls" /></div>}
-            {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
-          </div>
-        )}
+      </>
+  );
+  const protoContent = () => {
+    if (shownPlace === "main" && desk) return (
+      <div className="tw flex flex-col gap-4">
+        <div className="rounded-2xl border bg-card p-5"><SpecialCounters player={playerTemp} setPlayer={setPlayerTemp} /></div>
+        <StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} />
+      </div>
+    );
+    if (shownPlace === "main") return (
+      <>
+        {notices}
+        <div className="tw min-w-0">
+          <CharacterOverview player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} hideStats={hideStats} effects={receivedEffects} uid={user?.uid} nameExtra={musicChip} editing={!locked} onMaxChange={updateMaxStats} foldState />
+          {/* Efeitos ativos, ações rápidas e notas fixadas logo depois do retrato. */}
+          {effectsCard(true)}
+          <div className="mt-3">{quick}</div>
+          <div className="mt-3 empty:hidden">{pinnedNotes}</div>
+          {canEdit && <div className="mt-3"><PlayerControls player={playerTemp} setPlayer={setPlayerTemp} foldKey="aniq.fold.controls" /></div>}
+          {canEdit && !locked && <div className="mt-3"><StatsTab player={playerTemp} setPlayer={setPlayerTemp} isEditMode updateMaxStats={updateMaxStats} /></div>}
+        </div>
       </>
     );
     // Habilidades: resumo das classes (clicável), habilidades, Poder Zero e companheiro.
@@ -698,6 +718,7 @@ export default function PlayerEdit() {
         onLock={() => setLocked((v) => !v)}
         canLock={canEdit}
         desk={desk && !hideStats}
+        tabsBelow={desk}
         header={hideStats || !playerTemp ? null : desk ? <SheetVitals player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} /> : <CharacterMiniStatus points player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} effects={receivedEffects} uid={user?.uid} />}
         badge={viewers.length ? <SheetViewers viewers={viewers} groups={myGroups} /> : null}
       />
@@ -758,7 +779,35 @@ export default function PlayerEdit() {
           />
         )}
         {canEdit && playerTemp.guide && <CreationGuide player={playerTemp} setPlayer={setPlayerTemp} tab={openTab} onGo={(v) => handleTabChange(null, v)} />}
-        {PROTO ? (
+        {PROTO && desk ? (
+          <>
+            {notices}
+            <div className={cn("tw grid items-start gap-4", mini ? "grid-cols-[minmax(0,1fr)_56px]" : "grid-cols-[minmax(0,1fr)_320px]")}>
+              <div className="flex min-w-0 flex-col gap-4">
+                <SheetHome player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} isEditMode={canEdit} effects={receivedEffects} uid={user?.uid} music={musicChip} editing={!locked} onMaxChange={updateMaxStats} />
+                <SheetPlaces ref={placesRef} place={shownPlace} onPlace={goPlace} places={places} />
+                {/* Altura mínima: trocar para uma aba curta não faz a página pular. */}
+                <div ref={deskContent} className="min-h-[calc(100dvh-16rem)] min-w-0">
+                  <SheetTabPanels key={`proto-${simRun}`} value={PLACES.findIndex((o) => o.key === shownPlace)}>
+                    {protoContent()}
+                  </SheetTabPanels>
+                </div>
+              </div>
+              <div className={cn("sticky flex flex-col gap-4", STICK_TOP)}>
+                {quick}
+                {mini ? pinnedCount > 0 && (
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <UiButton type="button" variant="outline" size="icon" aria-label={`Notas fixadas: ${pinnedCount}`} title="Notas fixadas" className="size-11 self-center rounded-2xl bg-card"><Pin /></UiButton>
+                    </PopoverTrigger>
+                    <PopoverContent side="left" align="start" sideOffset={10} className="tw max-h-[80dvh] w-80 overflow-y-auto border-0 bg-transparent p-0 shadow-none">{pinnedNotes}</PopoverContent>
+                  </Popover>
+                ) : <div className="empty:hidden">{pinnedNotes}</div>}
+                {canEdit && <RestButton mini={mini} player={playerTemp} setPlayer={setPlayerTemp} className={mini ? "size-11 self-center rounded-2xl bg-card" : "h-10 w-full bg-card"} />}
+              </div>
+            </div>
+          </>
+        ) : PROTO ? (
         <div onTouchStart={swipe.onTouchStart} onTouchEnd={swipe.onTouchEnd}>
         <SheetTabPanels key={`proto-${simRun}`} value={PLACES.findIndex((o) => o.key === shownPlace)}>
           {protoContent()}

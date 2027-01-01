@@ -1,6 +1,7 @@
 import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
+import { GiBreastplate, GiRoundShield } from "react-icons/gi";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
@@ -519,7 +520,7 @@ export function Hint({ children, title, lines, side = "top", className }) {
 }
 
 /** `inline`: ícone ao lado, com o valor grande e o nome embaixo, para as defesas da Principal no PC. */
-function Tile({ label, value, sub, icon: Icon, tone, className, badge, inline = false, ref, ...rest }) {
+function Tile({ label, value, sub, icon: Icon, tone, className, badge, aside, inline = false, ref, ...rest }) {
   if (inline)
     return (
       <div ref={ref} tabIndex={0} {...rest} className={cn("flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
@@ -528,6 +529,7 @@ function Tile({ label, value, sub, icon: Icon, tone, className, badge, inline = 
           <b className={cn("text-2xl leading-none tabular-nums", tone)}>{value}</b>
           <span className="text-xs leading-tight text-muted-foreground">{label}</span>
         </span>
+        {aside}
       </div>
     );
   return (
@@ -1327,7 +1329,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
 }
 
 /** Iniciativa clicável: rola DES + AST + bônus de iniciativa (Livro Básico, conflitos). */
-function InitiativeTile({ d, sizes, player, band }) {
+function InitiativeTile({ d, sizes, player, band, aside }) {
   const [open, setOpen] = useState(false);
   const [res, setRes] = useState(null);
   const mod = d.init.value || 0;
@@ -1356,6 +1358,7 @@ function InitiativeTile({ d, sizes, player, band }) {
         <PopoverTrigger asChild>
           <Tile
             inline={band}
+            aside={aside}
             label={band ? "Iniciativa" : "INIC"}
             icon={Zap}
             value={(mod > 0 ? "+" : "") + mod}
@@ -1402,21 +1405,48 @@ function InitiativeTile({ d, sizes, player, band }) {
   );
 }
 
+/** Canto do cartão de defesa: o equipamento que mexe nela e se o total está acima ou abaixo do natural. */
+function DefenseAside({ gear = [], delta, natural }) {
+  if (!gear.length && !delta) return null;
+  return (
+    <span className="ml-auto flex shrink-0 flex-col items-end gap-1">
+      {gear.length > 0 && (
+        <span className="flex gap-1 text-muted-foreground">
+          {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-4" /></span>)}
+        </span>
+      )}
+      {delta !== 0 && (
+        <span title={`${Math.abs(delta)} ${delta > 0 ? "acima" : "abaixo"} de ${natural}`} className={cn("flex items-center gap-0.5 text-[0.6875rem] font-semibold leading-none tabular-nums", delta > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
+          <span aria-hidden="true" className="text-[0.5rem]">{delta > 0 ? "▲" : "▼"}</span>
+          <span className="sr-only">{delta > 0 ? "Acima do natural: " : "Abaixo do natural: "}</span>
+          {Math.abs(delta)}
+        </span>
+      )}
+    </span>
+  );
+}
+
 export function DefenseTiles({ d, sizes, player, band = false }) {
+  // Só nos cartões do PC (`band`): armadura e escudos em uso, e a diferença para o dado do atributo sem nada.
+  const worn = (list, Icon) => (band ? (player?.[list] || []).filter((x) => x?.isEquipped).map((x) => ({ Icon, name: x.name || "sem nome" })) : []);
+  const armor = worn("armor", GiBreastplate);
+  const gear = [...armor, ...worn("shields", GiRoundShield)];
+  const penalty = band ? (player?.armor || []).some((x) => x?.isEquipped && (Number(x.init) || Number(x.initModifier))) : false;
+  const aside = (value, attr, name) => (band ? <DefenseAside gear={gear} delta={value - d.attrs[attr].base} natural={`${d.attrs[attr].base}, o dado de ${name}`} /> : null);
   return (
     <>
       <DefenseCard kind="def" value={d.def.value} parts={d.def.parts}>{(btn) => (
       <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile inline={band} label={band ? "Defesa" : "DEF"} icon={Shield} value={d.def.value} {...btn} />
+        <Tile inline={band} aside={aside(d.def.value, "DES", "Destreza")} label={band ? "Defesa" : "DEF"} icon={Shield} value={d.def.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       <DefenseCard kind="mdef" value={d.mdef.value} parts={d.mdef.parts}>{(btn) => (
       <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile inline={band} label={band ? "Defesa Mágica" : "DEF M."} icon={Sparkles} value={d.mdef.value} {...btn} />
+        <Tile inline={band} aside={aside(d.mdef.value, "AST", "Astúcia")} label={band ? "Defesa Mágica" : "DEF M."} icon={Sparkles} value={d.mdef.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       {sizes && player ? (
-        <InitiativeTile d={d} sizes={sizes} player={player} band={band} />
+        <InitiativeTile d={d} sizes={sizes} player={player} band={band} aside={band ? <DefenseAside gear={penalty ? armor : []} delta={d.init.value || 0} natural="0" /> : null} />
       ) : (
         <Hint title={`Iniciativa: ${d.init.value > 0 ? "+" : ""}${d.init.value}`} lines={d.init.parts}>
           <Tile label="INIC" icon={Zap} value={(d.init.value > 0 ? "+" : "") + d.init.value} />
