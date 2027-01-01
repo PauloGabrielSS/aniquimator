@@ -119,7 +119,7 @@ it("as defesas mostram a armadura em uso e se o total está acima ou abaixo do n
   const { box, close } = await put({ start, can: false });
   const home = box.querySelector('[data-slot="character-overview"]');
   expect(home.querySelectorAll('[aria-label="Equipado: Traje de seda"]').length).toBe(3);
-  expect(home.textContent).toContain("Acima do natural: 2");
-  expect(home.textContent).toContain("Abaixo do natural: 1");
+  expect(by(home, "Acima do natural: 2")).toBeTruthy();
+  expect(by(home, "Abaixo do natural: 1")).toBeTruthy();
   await close();
 });

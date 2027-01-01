@@ -1,7 +1,7 @@
 import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
-import { GiBreastplate, GiRoundShield } from "react-icons/gi";
+import { ChevronDown as Down, ChevronUp as Up, ShieldHalf, Shirt } from "lucide-react";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
@@ -1411,17 +1411,12 @@ function InitiativeTile({ d, sizes, player, band, aside }) {
 function DefenseAside({ gear = [], delta, natural }) {
   if (!gear.length && !delta) return null;
   return (
-    <span className="ml-auto flex shrink-0 flex-col items-end gap-1">
-      {gear.length > 0 && (
-        <span className="flex gap-1 text-muted-foreground">
-          {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-4" /></span>)}
-        </span>
-      )}
+    <span className="ml-auto flex shrink-0 items-center gap-1 text-muted-foreground/60">
+      {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-3.5" strokeWidth={1.75} /></span>)}
       {delta !== 0 && (
-        <span title={`${Math.abs(delta)} ${delta > 0 ? "acima" : "abaixo"} de ${natural}`} className={cn("flex items-center gap-0.5 text-[0.6875rem] font-semibold leading-none tabular-nums", delta > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
-          <span aria-hidden="true" className="text-[0.5rem]">{delta > 0 ? "▲" : "▼"}</span>
-          <span className="sr-only">{delta > 0 ? "Acima do natural: " : "Abaixo do natural: "}</span>
-          {Math.abs(delta)}
+        // Só a seta: o número fica na dica, e as parcelas nos detalhes do cartão.
+        <span role="img" aria-label={`${delta > 0 ? "Acima" : "Abaixo"} do natural: ${Math.abs(delta)}`} title={`${Math.abs(delta)} ${delta > 0 ? "acima" : "abaixo"} de ${natural}`} className={delta > 0 ? "text-emerald-700/80 dark:text-emerald-400/70" : "text-rose-700/80 dark:text-rose-400/70"}>
+          {delta > 0 ? <Up className="size-3.5" /> : <Down className="size-3.5" />}
         </span>
       )}
     </span>
@@ -1431,8 +1426,8 @@ function DefenseAside({ gear = [], delta, natural }) {
 export function DefenseTiles({ d, sizes, player, band = false }) {
   // Só nos cartões do PC (`band`): armadura e escudos em uso, e a diferença para o dado do atributo sem nada.
   const worn = (list, Icon) => (band ? (player?.[list] || []).filter((x) => x?.isEquipped).map((x) => ({ Icon, name: x.name || "sem nome" })) : []);
-  const armor = worn("armor", GiBreastplate);
-  const gear = [...armor, ...worn("shields", GiRoundShield)];
+  const armor = worn("armor", Shirt);
+  const gear = [...armor, ...worn("shields", ShieldHalf)];
   const penalty = band ? (player?.armor || []).some((x) => x?.isEquipped && (Number(x.init) || Number(x.initModifier))) : false;
   const aside = (value, attr, name) => (band ? <DefenseAside gear={gear} delta={value - d.attrs[attr].base} natural={`${d.attrs[attr].base}, o dado de ${name}`} /> : null);
   return (

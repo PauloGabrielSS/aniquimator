@@ -1,5 +1,6 @@
 import { IS_EMBED } from "@/lib/desktopNotify";
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
+import { toast } from "@/components/shell/toast";
 import { AnimatePresence, motion } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import { Backpack, BarChart3, GraduationCap, IdCard, Info, LayoutDashboard, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
@@ -179,6 +180,61 @@ export const PLACES = [
   { key: "notes", slug: "notas", label: "Notas", short: "Notas", icon: NotebookPen },
 ];
 
+const HOLD_MS = 600;
+
+/**
+ * Cadeado da ficha: segurar abre a edição (para não destravar sem querer no meio do jogo); um clique fecha.
+ * O fundo enche enquanto a pessoa segura, e um toque curto explica o gesto.
+ */
+export function LockButton({ locked, onLock }) {
+  const [holding, setHolding] = useState(false);
+  const timer = useRef(0);
+  const justOpened = useRef(false);
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const start = () => {
+    justOpened.current = false;
+    if (!locked || timer.current) return;
+    setHolding(true);
+    timer.current = setTimeout(() => {
+      timer.current = 0;
+      justOpened.current = true;
+      setHolding(false);
+      onLock();
+    }, HOLD_MS);
+  };
+  // `short`: soltou antes da hora (sair com o dedo ou o mouse só cancela).
+  const stop = (short) => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = 0;
+    setHolding(false);
+    if (short) toast("Segure o cadeado para editar a ficha.", "info");
+  };
+  const isKey = (e) => e.key === "Enter" || e.key === " ";
+  return (
+    <button
+      type="button"
+      aria-pressed={!locked}
+      aria-label={locked ? "Segure para abrir a edição" : "Fechar a edição"}
+      title={locked ? "Segure para editar" : "Fechar a edição"}
+      onPointerDown={(e) => e.button === 0 && start()}
+      onPointerUp={() => stop(true)}
+      onPointerLeave={() => stop(false)}
+      onPointerCancel={() => stop(false)}
+      onKeyDown={(e) => isKey(e) && !e.repeat && start()}
+      onKeyUp={(e) => isKey(e) && stop(true)}
+      onBlur={() => stop(false)}
+      onContextMenu={(e) => e.preventDefault()}
+      // O clique que vem ao soltar, logo depois de abrir, não pode fechar de novo.
+      onClick={() => (justOpened.current ? (justOpened.current = false) : !locked && onLock())}
+      className={cn("relative grid size-9 shrink-0 touch-manipulation select-none place-items-center overflow-hidden rounded-lg border outline-none [-webkit-touch-callout:none] focus-visible:ring-2 focus-visible:ring-ring", locked ? "text-muted-foreground hover:text-foreground" : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300")}
+    >
+      <span aria-hidden="true" className="absolute inset-0 origin-bottom bg-amber-500/35" style={{ transform: `scaleY(${holding ? 1 : 0})`, transition: holding ? `transform ${HOLD_MS}ms linear` : "transform 160ms ease-out" }} />
+      {locked ? <Lock className="relative size-4" /> : <LockOpen className="relative size-4" />}
+    </button>
+  );
+}
+
 function PlaceTab({ o, on, mobile, onPlace }) {
   const Icon = o.icon;
   return (
@@ -232,11 +288,7 @@ export function SheetNav({ place, onPlace, menu, locked, onLock, canLock, header
         <div className={desk ? "flex items-center gap-2 pr-3" : "flex items-center gap-2 px-2 pt-2"}>
           <div className={cn("min-w-0 flex-1", desk ? "self-stretch" : "[&>*]:!mb-0")}>{header}</div>
           {canLock && (
-            <button type="button" onClick={onLock} aria-pressed={!locked} title={locked ? "Abrir para editar" : "Fechar a edição"}
-              className={cn("inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg border px-2.5 text-sm font-medium", locked ? "text-muted-foreground hover:text-foreground" : "border-amber-500/50 bg-amber-500/15 text-amber-700 dark:text-amber-300")}>
-              {locked ? <Lock className="size-4" /> : <LockOpen className="size-4" />}
-              <span className="hidden sm:inline">{locked ? "Jogando" : "Editando"}</span>
-            </button>
+            <LockButton locked={locked} onLock={onLock} />
           )}
           {menu && <div className="flex shrink-0">{menu}</div>}
         </div>
