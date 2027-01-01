@@ -197,16 +197,17 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, a
     <li
       style={paint(skill, cls)}
       className={cn(
-        "relative flex flex-col overflow-hidden rounded-xl border pl-13 transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)]",
+        "relative flex flex-col overflow-hidden rounded-xl border pl-13 transition-[border-color,translate,scale] duration-200 hover:-translate-y-0.5 has-[>button:active]:scale-[0.99] hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)]",
         PLAIN,
         ready && "border-[color-mix(in_oklab,var(--cls)_42%,var(--border))]",
         active && "border-[var(--cls)]"
       )}
     >
-      <button type="button" aria-haspopup="dialog" onClick={onOpen} className={cn("flex min-w-0 flex-1 items-start py-3 pl-3.5 pr-3 text-left outline-none", used && "opacity-50 grayscale")}>
-        <span aria-hidden="true" className="absolute inset-y-0 left-0 grid w-13 place-items-center bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]">
-          <SkillGlyph skill={skill} className={cn("size-7", INK)} />
-        </span>
+      {/* Presa ao card, não ao botão: o botão encolhe ao ser apertado e levaria a lombada junto. */}
+      <span aria-hidden="true" data-spine className={cn("pointer-events-none absolute inset-y-0 left-0 grid w-13 place-items-center bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]", used && "opacity-50 grayscale")}>
+        <SkillGlyph skill={skill} className={cn("size-7", INK)} />
+      </span>
+      <button type="button" data-no-press aria-haspopup="dialog" onClick={onOpen} className={cn("-ml-13 flex min-w-0 flex-1 items-start py-3 pl-[4.125rem] pr-3 text-left outline-none", used && "opacity-50 grayscale")}>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="min-w-0 text-[0.9375rem] font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
