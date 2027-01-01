@@ -95,8 +95,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
   const luxo = useLuxo();
   const row = desk ? "grid min-h-12 grid-cols-[1.75rem_minmax(0,1fr)_auto_6.25rem] items-center [&>:first-child]:justify-self-center gap-2.5 border-t py-1.5" : "grid grid-cols-[1.75rem_minmax(0,1fr)_auto_6.25rem] items-center [&>:first-child]:justify-self-center gap-2 rounded-lg border px-2.5 py-1.5";
   const named = cn("text-sm font-medium", desk ? "line-clamp-2 break-words leading-snug" : "truncate"); // no PC o nome quebra em vez de cortar
-  const Block = desk ? React.Fragment : Group;
-  const block = (title) => (desk ? {} : { title });
+  const Block = desk ? Divided : Group;
   const action = "w-full justify-center";
   const count = eq.weapons.length + shownSpells.length + shownItems.length + shownTests.length;
   const can = isEditMode && !!setPlayer;
@@ -120,7 +119,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
         {open && (
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="overflow-hidden">
             <div className={desk ? "px-4 pb-2" : "flex flex-col gap-3 p-3"}>
-              <Block {...block("Armas equipadas")}>
+              <Block title="Armas">
                 {eq.weapons.length === 0 && <p className={cn("m-0 text-sm text-muted-foreground", desk && "border-t py-3")}>Nenhuma arma equipada.</p>}
                 {eq.weapons.map((w, i) => {
                   const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
@@ -135,7 +134,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                 })}
               </Block>
               {shownSpells.length > 0 && (
-                <Block {...block("Feitiços")}>
+                <Block title="Feitiços">
                   {shownSpells.map((s) => {
                     const cost = spellMp(s, player).mp;
                     const short = cost > mpNow;
@@ -158,7 +157,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                 </Block>
               )}
               {shownItems.length > 0 && (
-                <Block {...block("Itens")}>
+                <Block title="Itens">
                   {shownItems.map((it, i) => {
                     const qty = Number(it.quantity ?? 1);
                     return (
@@ -173,7 +172,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                 </Block>
               )}
               {shownTests.length > 0 && (
-                <Block {...block("Testes")}>
+                <Block title="Testes">
                   {shownTests.map((x) => (
                     <div key={testKey(x)} data-luxo="row" className={row}>
                       <Dices className="size-4 text-primary" />
@@ -185,14 +184,16 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                 </Block>
               )}
               {desk && can && (
-                <PotionShop player={player} setPlayer={setPlayer} row={(p, use, short) => (
-                  <div key={p.id} data-luxo="row" className={row}>
-                    <PotionIcon color={p.color} className="size-5" />
-                    <span className={named} title={p.effect}>{p.name}</span>
-                    <span className="text-right text-xs tabular-nums text-muted-foreground">{p.cost} PI</span>
-                    <Button size="sm" variant="outline" className={action} disabled={short > 0} onClick={use}>{short ? `Faltam ${short}` : "Usar"}</Button>
-                  </div>
-                )} />
+                <Block title="Poções">
+                  <PotionShop player={player} setPlayer={setPlayer} row={(p, use, short) => (
+                    <div key={p.id} data-luxo="row" className={row}>
+                      <PotionIcon color={p.color} className="size-5" />
+                      <span className={named} title={p.effect}>{p.name}</span>
+                      <span className="text-right text-xs tabular-nums text-muted-foreground">{p.cost} PI</span>
+                      <Button size="sm" variant="outline" className={action} disabled={short > 0} onClick={use}>{short ? `Faltam ${short}` : "Usar"}</Button>
+                    </div>
+                  )} />
+                </Block>
               )}
               {onMore && !desk && <Button variant="ghost" size="sm" className="self-start" onClick={onMore}>Ver todos os feitiços</Button>}
             </div>
@@ -210,6 +211,16 @@ function Group({ title, children }) {
   return (
     <div className="flex flex-col gap-1.5">
       <p data-luxo="title" className="m-0 text-xs font-semibold text-muted-foreground">{title}</p>
+      {children}
+    </div>
+  );
+}
+
+/** No PC: nome da categoria com um fio ao lado; a primeira linha dispensa a borda de cima. */
+function Divided({ title, children }) {
+  return (
+    <div className="[&>*:nth-child(2)]:border-t-0">
+      <h3 data-luxo="title" className="m-0 flex items-center gap-2.5 pt-2 text-xs font-medium text-muted-foreground after:h-px after:flex-1 after:bg-border">{title}</h3>
       {children}
     </div>
   );
