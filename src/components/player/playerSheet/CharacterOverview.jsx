@@ -2,6 +2,7 @@ import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
 import { ChevronDown as Down, ChevronUp as Up, ShieldHalf, Shirt } from "lucide-react";
+import { DieShape } from "@/components/DieShape";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
 import React, { useMemo, useState } from "react";
@@ -1309,7 +1310,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
             count > 0 && "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent"
           )}
           badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
-          label={band ? a.name : a.short}
+          label={band ? <>{a.name} <DieShape size={at.current} className="size-4 text-primary opacity-50" /></> : a.short}
           value={
             <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="relative inline-block">
               {/* O dado de antes fica ao lado, fora do fluxo: o cartão não cresce e o dado atual segue no centro. */}
