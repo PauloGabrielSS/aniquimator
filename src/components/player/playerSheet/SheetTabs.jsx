@@ -283,9 +283,15 @@ const PAPER = "color-mix(in oklab, var(--card) 62%, var(--background))";
 const paperOf = (color) => (color ? `color-mix(in oklab, ${color} 15%, ${PAPER})` : PAPER);
 const edgeOf = (color) => (color ? `color-mix(in oklab, ${color} 65%, var(--border))` : "var(--border)");
 
+/** Curva que liga o pé da aba aberta à borda da página (12 px, para fora). */
+function Flare({ side, color }) {
+  const at = side === "left" ? "0 0" : "100% 0";
+  return <span aria-hidden="true" className={cn("absolute bottom-0 size-3", side === "left" ? "-left-3" : "-right-3")} style={{ background: `radial-gradient(circle at ${at}, transparent 11px, ${edgeOf(color)} 11.5px, ${edgeOf(color)} 12px, ${paperOf(color)} 12.5px)` }} />;
+}
+
 /**
  * Visual em abas no PC: marcadores de fichário presos no alto da página do conteúdo (`SheetPage`), embaixo do
- * card do perfil; grudam no alto ao rolar. As abas liberadas (com `color`, libs/unlockedTabs.jsx) vêm na cor
+ * card do perfil; grudam no alto ao rolar. A aba aberta se funde à página, e as outras são botões soltos. As abas liberadas (com `color`, libs/unlockedTabs.jsx) vêm na cor
  * da classe. Sem espaço para todos os nomes, encolhem para o ícone: primeiro as liberadas, depois as fixas.
  */
 export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
@@ -303,14 +309,16 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
   // Conta pela quantidade de letras, sem medir: nada pisca ao trocar de aba. Encolhe só o necessário, da última
   // para a primeira.
   const shorts = new Set();
-  const tight = () => places.reduce((n, o) => n + 4 + (shorts.has(o.key) ? 38 : 46 + o.label.length * 7.8), 32) > width;
+  const tight = () => places.reduce((n, o) => n + 6 + (shorts.has(o.key) ? 38 : 46 + o.label.length * 7.8), 56) > width;
   for (const o of [...places.filter((x) => x.color).reverse(), ...places.filter((x) => !x.color).reverse()]) {
     if (!width || !tight()) break;
     if (o.key !== place) shorts.add(o.key);
   }
+  // Nem só com ícones cabe: vão duas fileiras, e a aberta fica na de baixo, ligada à página.
+  const twoRows = !!width && tight();
   return (
-    <div ref={box} className={cn("sticky z-[900] before:absolute before:inset-x-0 before:-top-3 before:bottom-0 before:-z-10 before:bg-background", STICK_TOP)}>
-      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="flex flex-wrap-reverse items-start gap-1 border-b px-4 transition-[border-color] duration-200" style={{ borderColor: edgeOf(color) }}>
+    <div ref={box} className={cn("sticky z-[900] before:absolute before:inset-x-0 before:-top-3 before:-bottom-[15px] before:-z-10 before:bg-background", STICK_TOP)}>
+      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="relative z-[1] flex flex-wrap-reverse items-start gap-x-1.5 px-7">
         <AnimatePresence initial={false}>
           {places.map((o) => {
             const on = place === o.key;
@@ -329,20 +337,22 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 14 }}
                 transition={{ ...SPRING }}
-                style={{ "--cc": o.color || "var(--primary)", ...(on && { background: paperOf(color), borderLeftColor: edgeOf(color), borderRightColor: edgeOf(color), borderTopColor: "var(--cc)" }) }}
+                style={{ "--cc": o.color || "var(--primary)", ...(on && { order: twoRows ? -1 : undefined, background: paperOf(color), borderLeftColor: edgeOf(color), borderRightColor: edgeOf(color), borderTopColor: "var(--cc)" }) }}
                 className={cn(
-                  "relative -mb-px flex items-center gap-2 whitespace-nowrap rounded-t-lg border border-b-0 text-sm outline-none transition-[padding,background-color,color] duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex items-center gap-2 whitespace-nowrap text-sm outline-none transition-[background-color,color,translate] duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
                   small ? "px-2.5" : "px-3",
                   on
-                    ? "z-[1] border-t-[3px] border-t-[var(--cc)] pt-2.5 pb-2.5 font-semibold text-foreground"
+                    ? "z-[1] rounded-t-xl border border-b-0 border-t-[3px] pt-2.5 pb-3 font-semibold text-foreground"
                     : cn(
-                        "mb-0 min-h-[2.3125rem] border-transparent pt-2 pb-2 font-medium hover:pb-3",
+                        "mb-2 h-9 rounded-full font-medium shadow-sm hover:-translate-y-0.5 active:translate-y-0",
                         o.color
                           ? "bg-[color-mix(in_oklab,var(--cc)_16%,var(--card))] text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_44%,black)] dark:text-[color-mix(in_oklab,var(--cc)_50%,white)]"
-                          : "bg-muted/60 text-muted-foreground hover:text-foreground"
+                          : "bg-muted text-muted-foreground hover:text-foreground"
                       )
                 )}
               >
+                {on && <Flare side="left" color={color} />}
+                {on && <Flare side="right" color={color} />}
                 <Icon className={cn("size-4 shrink-0", on && "text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:text-[color-mix(in_oklab,var(--cc)_55%,white)]")} />
                 {!small && <span>{o.label}</span>}
                 {isNew(o) && <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-amber-500" />}
@@ -351,6 +361,8 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
           })}
         </AnimatePresence>
       </nav>
+      {/* Tampa da página: repete a borda de cima e os cantos dela, para o desenho continuar inteiro ao rolar. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-[calc(100%-1px)] h-4 rounded-t-2xl border border-b-0 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }} />
     </div>
   );
 }
@@ -358,7 +370,7 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
 /** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. `color`: a da aba liberada aberta. */
 export function SheetPage({ children, color, ref }) {
   return (
-    <div ref={ref} className="-mt-4 min-h-[calc(100dvh-16rem)] min-w-0 rounded-b-2xl border border-t-0 p-3 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
+    <div ref={ref} className="-mt-[17px] min-h-[calc(100dvh-16rem)] min-w-0 rounded-2xl border p-4 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
       {children}
     </div>
   );
