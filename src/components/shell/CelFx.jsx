@@ -12,6 +12,7 @@ const mix = (color, pct, base) => `color-mix(in oklab, ${color} ${pct}%, ${base}
 /** Tons cheios a partir da cor do elemento no site. O fogo tem os próprios, que precisam de três. */
 const tonesOf = (name, color) => {
   if (!color || name === "fire" || name === "portrait") return FX_TONES[name];
+  if (name === "dark") return [color, color, "#060205"]; // fitas, anel e disco
   if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira
   if (name === "bolt") return [color, mix(color, 38, "white")]; // ele é a luz: miolo claro
@@ -160,16 +161,15 @@ export function CelEdge({ kind, color, width, className }) {
   );
   return (
     <svg ref={ref} aria-hidden="true" data-fx={name} width={width} height={42} className={cn("pointer-events-none block overflow-visible", className)}>
-      {fx.lit && <path d={hug(fx.caps[0], width)} style={{ fill: body(tones[0]) }} />}
       {fx.lit && <Lit d={fx.layers[0][first]} color={tones[0]} transform={`scale(${(width / fx.wide).toFixed(4)} 1)`} />}
-      {!fx.lit && fx.layers.slice(0, fx.under || 0).map(layer)}
+      {fx.layers.slice(0, fx.under || 0).map(layer)}
       {fx.parts && (
         <g clipPath={`url(#${id})`}>
           <clipPath id={id}><rect x={-30} y={-90} width={width + 60} height={132} /></clipPath>
           <g transform={`scale(${(width / fx.wide).toFixed(4)} 1)`}><Parts fx={fx} color={color || PART_COLOR[name]} first={first} /></g>
         </g>
       )}
-      {!fx.lit && fx.layers.slice(fx.under || 0).map((l, j) => layer(l, j + (fx.under || 0)))}
+      {fx.layers.map((l, j) => j >= (fx.under || 0) && !(fx.lit && !j) && layer(l, j))}
     </svg>
   );
 }
@@ -240,10 +240,10 @@ export function CelCorner({ kind, color, beat, className }) {
     <span aria-hidden="true" data-fx={name} className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]", className)}>
       <svg ref={ref} width={TILE} height={42} className="absolute -bottom-1 max-w-none origin-bottom-left overflow-visible" style={{ left: `calc(max(50%, 100% - 185px) - ${fx.shift || 0}px)`, transform: `scale(${fx.corner || 1.55})` }}>
         <g transform={plain ? undefined : `translate(${TILE}) scale(-1 1)`}>
-          {!fx.lit && fx.layers.slice(0, fx.under || 0).map(layer)}
+          {fx.layers.slice(0, fx.under || 0).map(layer)}
           {fx.parts && <Parts fx={fx} color={color || PART_COLOR[name]} first={rest} tone={(c) => mix(c, 22, "var(--card)")} />}
           {fx.lit && <Lit d={fx.layers[0][rest]} color={color || FX_TONES[name][0]} tone={(c) => mix(c, 24, "var(--card)")} />}
-          {!fx.lit && fx.layers.slice(fx.under || 0).map((l, j) => layer(l, j + (fx.under || 0)))}
+          {fx.layers.map((l, j) => j >= (fx.under || 0) && !(fx.lit && !j) && layer(l, j))}
         </g>
       </svg>
     </span>

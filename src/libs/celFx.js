@@ -5,7 +5,7 @@
 // um ponto em que a forma estreita e solta um pedaço, tamanhos desiguais e no máximo três tons. O ritmo varia como
 // no anime: golpe rápido (um desenho por quadro), impacto parado (o mesmo desenho por vários).
 // Efeito: { exp: [quanto cada desenho fica, em 1/24 s], tile? | size?, caps? (altura do pé, para arredondar as pontas), half? (quantos
-// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), lit? (recebe luz), parts? (peças que
+// desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), lit? (a primeira camada recebe luz), parts? (peças que
 // se movem inteiras), rest? (o desenho que fica quando nada se mexe), under? (camadas atrás das peças), seq? (o que toca ao rolar a
 // arma), corner? e shift? (tamanho e recuo no fundo dela), layers: [[desenho, ...] por tom] }.
 
@@ -100,40 +100,43 @@ function flames({ seed, count, len, w, amp, wave = 1, turns = 1, y = 40, n = 16,
 const make = {};
 make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5], half: 12 });
 
-// Trevas: névoa baixa e pesada que rola devagar, com tentáculos que sobem, enrolam a ponta e rasgam pelas partes finas.
-// É matéria, não luz: um desenho só, e quem mostra escolhe os tons (`lit`: corpo quase preto, fio de cor do lado da luz).
+// Trevas: um vazio que puxa tudo. As fitas da direita correm rente à borda e entram por baixo do disco; as da esquerda
+// sobem em arco e entram por cima. Giram todas no mesmo sentido, aceleram e somem atrás dele. Só as fitas recebem luz.
 make.dark = () => {
-  const W = 528, N = 32, r = rng(19), size = [1, 0.55, 0.8, 0.42, 0.92, 0.6];
-  const clouds = Array.from({ length: 19 }, (_, i) => ({ x: ((i + 0.5) * W) / 19 + (r() - 0.5) * 12, s: 14 * size[i % 6] + 3, p: (i * 0.618) % 1 }));
-  const arms = [[70, 1, 1, 0], [188, -1, 0.62, 0.45], [292, 1, 0.86, 0.72], [392, -1, 1.05, 0.25], [470, 1, 0.58, 0.6]]; // x, lado, tamanho, atraso
-  const ball = (x, y, s) => smooth(Array.from({ length: 10 }, (_, i) => { const a = (-i / 10) * TAU; return [x + s * Math.cos(a), y + s * Math.sin(a)]; }));
-  const arm = ([x, side, k, late], t) => {
-    const u = (t + late) % 1, grow = ease(clamp(u / 0.5)), tear = clamp((u - 0.5) / 0.45), M = 22, pts = [[x, 40]];
-    for (let j = 1; j <= M; j++) {
-      const v = (j / M) * grow, curl = clamp((v - 0.5) / 0.5), a = -Math.PI / 2 + side * (v * 0.5 + curl * curl * 5.1 + 0.25 * Math.sin(TAU * u)), z = 3.6 * k * grow * (1 - curl * 0.38), p = pts[j - 1];
-      pts.push([p[0] + z * Math.cos(a), p[1] + z * Math.sin(a) - tear * 0.12]);
-    }
-    const w = pts.map((_, j) => { const q = j / M, v = q * grow; return k * step(grow * 1.7) * (8.6 * (1 - v) ** 1.05 + 2.6 * v * (q > 0.9 ? Math.sqrt((1 - q) / 0.1) : 1) + 0.4) - tear * (3.2 + 5 * v) * (0.7 + 0.5 * Math.sin(v * 15 + x)); });
-    let d = "", run = [];
-    const close = () => {
-      const g = run, n = g.length - 1;
-      run = [];
-      if (n < 2) return;
-      const tip = (z) => (z > 0.86 ? Math.sqrt(Math.max(0.02, (1 - z) / 0.14)) : 1);
-      d += strip(g.map((j) => pts[j]), (z) => w[g[Math.round(z * n)]] * (g[0] === 0 ? tip(z) : Math.sin(Math.PI * (0.06 + 0.88 * z)) ** 0.6), smooth);
-    };
-    w.forEach((h, j) => (h > 0.45 ? run.push(j) : close()));
-    close();
-    return d;
+  const W = 528, N = 72, X = 196, Y = 6, R = 22, EDGE = 35, r = rng(61), frames = (draw) => Array.from({ length: N }, (_, i) => draw(i / N));
+  const turn = (p) => (p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? [...p].reverse() : p); // mesmo sentido: as formas somam
+  const shape = (p) => smooth(turn(p));
+  // O caminho de cada fita, em passos iguais: a borda, a entrada na órbita e a espiral.
+  const ways = Array.from({ length: 30 }, (_, i) => {
+    const right = i % 3 !== 0, far = 0.5 + r() * 0.5, lane = r() * 7, pts = [];
+    if (right) for (let k = 0; k <= 40; k++) { const v = k / 40; pts.push([X + (W - X) * far * (1 - v), 40 - lane * (1 - v) ** 0.7 + (Y + EDGE - 40) * v]); }
+    else { const x0 = X - (X - 6) * far; for (let k = 0; k <= 40; k++) { const v = k / 40, b = [(1 - v) ** 3, 3 * v * (1 - v) ** 2, 3 * v * v * (1 - v), v ** 3]; pts.push([b[0] * x0 + b[1] * (x0 + (X - x0) * 0.6) + b[2] * (X - 52) + b[3] * X, b[0] * (40 - lane * 0.4) + b[1] * 40 + b[2] * (Y - EDGE) + b[3] * (Y - EDGE)]); } }
+    for (let k = 1; k <= 50; k++) { const v = k / 50, a = (right ? 0.25 : 0.75) * TAU + v * 1.35 * TAU, q = EDGE - (EDGE - 11) * v ** 0.9; pts.push([X + q * Math.cos(a), Y + q * Math.sin(a)]); }
+    const run = [0];
+    pts.forEach((p, k) => k && run.push(run[k - 1] + Math.hypot(p[0] - pts[k - 1][0], p[1] - pts[k - 1][1])));
+    const at = (s) => { let k = 1; while (k < run.length - 1 && run[k] < s) k++; const v = clamp((s - run[k - 1]) / (run[k] - run[k - 1] || 1)); return [pts[k - 1][0] + (pts[k][0] - pts[k - 1][0]) * v, pts[k - 1][1] + (pts[k][1] - pts[k - 1][1]) * v]; };
+    return { at, len: run.at(-1), p: (i * 0.382) % 1, w: 2.2 + r() * r() * 6, wave: r() * TAU };
+  });
+  const ribbons = frames((t) => {
+    const pool = [[-26, 43]];
+    for (let j = 0; j <= 24; j++) pool.push([-16 + (j * (W + 32)) / 24, 42 - (2.2 + 1.7 * Math.sin(j * 1.7 + 4 + TAU * t) + 1.2 * Math.sin(j * 2.9 - TAU * t)) * Math.min(1, j / 2, (24 - j) / 2)]);
+    return shape([...pool, [W + 26, 43]]) + ways.map((o) => {
+      const u = (t + o.p) % 1, head = o.len * Math.min(1, (u * 1.16) ** 1.5), tail = o.len * Math.max(0, u * 1.16 - 0.15) ** 1.5; // acelera e estica perto do disco
+      if (head - tail < 6 || tail >= o.len) return "";
+      const pts = Array.from({ length: 15 }, (_, j) => { const s = tail + ((Math.min(head, o.len) - tail) * j) / 14, [x, y] = o.at(s); return [x, y + 1.3 * Math.sin(s * 0.055 + o.wave - TAU * t) * clamp(1 - s / o.len * 1.6)]; });
+      return strip(pts, (v) => o.w * Math.min(1, 0.35 + u) * Math.sin(Math.PI * (0.05 + 0.9 * v)) ** 0.8, shape);
+    }).join("");
+  });
+  // O anel: três luas de espessuras diferentes, girando em volta do disco.
+  const moon = (q, thick, a0, sweep) => {
+    const out = [], back = [];
+    for (let j = 0; j <= 18; j++) { const a = a0 + (sweep * j) / 18, z = Math.sin((Math.PI * j) / 18); out.push([X + (q + thick * z) * Math.cos(a), Y + (q + thick * z) * Math.sin(a)]); back.unshift([X + (q - 0.6 * z) * Math.cos(a), Y + (q - 0.6 * z) * Math.sin(a)]); }
+    return shape([...out, ...back]);
   };
-  return {
-    exp: Array(N).fill(3), wide: W, caps: [8], lit: true,
-    layers: [loop(N, (t) => {
-      const floor = [[-2, 42], [-2, 35], ...Array.from({ length: 23 }, (_, j) => [j * 24, 34 + 1.6 * Math.sin(j * 1.3 + TAU * t) + 1.1 * Math.sin(j * 2.1 - TAU * t)]), [W + 2, 35], [W + 2, 42]].reverse();
-      const fog = clouds.map((c) => { const a = TAU * (t + c.p), q = Math.sin(a); return ball(c.x + 5 * Math.cos(a), 38 - c.s * (0.32 + 0.16 * q), c.s * (0.86 + 0.12 * q)); });
-      return smooth(floor) + fog.join("") + arms.map((a) => arm(a, t)).join("");
-    })],
-  };
+  const size = (t) => R * (1 + 0.05 * Math.sin(2 * TAU * t));
+  const ring = frames((t) => moon(size(t), 7, TAU * t - 2.4, 3.7) + moon(size(t) * 1.02, 4.4, TAU * t + 1.5, 2.1) + moon(size(t) * 1.4, 2.4, 2 * TAU * t + 0.4, 1.8));
+  const disc = frames((t) => shape(Array.from({ length: 18 }, (_, j) => { const q = size(t) + 0.7 * Math.sin(j * 2.1 + TAU * t), a = (j / 18) * TAU; return [X + q * Math.cos(a), Y + q * Math.sin(a)]; })));
+  return { exp: Array(N).fill(2), wide: W, lit: true, corner: 1, shift: 96, layers: [ribbons, ring, disc] };
 };
 
 // Terra: espigões rasgam o chão em sequência, um lado de cada vez, seguram e recolhem na mesma ordem, com poeira e cacos.
@@ -385,7 +388,7 @@ export function celFx(name) {
 /** Tons de cada efeito, do fundo para a frente. */
 export const FX_TONES = {
   fire: ["#8f2f17", "#e2601f", "#f8bf45"],
-  dark: ["#ed153e"],
+  dark: ["#ed153e", "#ed153e", "#060205"], // fitas, anel e disco
   ice: ["#27414c", "#a9def3", "#f4fcff"], // névoa, estilhaços e brilhos
   earth: ["#5a4a3c", "#9a8872"], // a poeira; as pedras tiram os tons da cor do elemento
   poison: ["#5f9130", "#cdea88"],
