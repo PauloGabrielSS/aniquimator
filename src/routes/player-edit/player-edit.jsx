@@ -504,7 +504,7 @@ export default function PlayerEdit() {
   }
 
   // Cards que aparecem nos dois modos da Ficha (Personagem e Combate).
-  const skillsCard = <PlayerSkills key="skills" showcase={desk} onOpenClass={setOpenClass} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
+  const skillsCard = <PlayerSkills key="skills" showcase={desk} onOpenClass={setOpenClass} onClassAdded={() => updateMaxStats()} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />;
   const ritualsCard = (
     <PlayerRituals
       key="rituals"

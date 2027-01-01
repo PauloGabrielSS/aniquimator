@@ -84,3 +84,42 @@ it("o grimório abre a página do feitiço escolhido e prepara nela", async () =
   expect(button(box.querySelector("article"), "Fechar")).toBeTruthy();
   await close();
 });
+
+it("segurar o emblema abre os detalhes, com a barra só depois de um atraso; clique rápido só filtra", async () => {
+  vi.useFakeTimers();
+  const onOpenClass = vi.fn();
+  const { box, close } = await put(PlayerSkills, { showcase: true, onOpenClass });
+  const b = button(box.querySelector('[aria-label="Classes"]'), "Shikai");
+  const fire = (type) => act(async () => b.dispatchEvent(new MouseEvent(type, { bubbles: true, button: 0 })));
+  const wait = (ms) => act(async () => vi.advanceTimersByTime(ms));
+  await fire("pointerdown");
+  await wait(150);
+  expect(box.querySelector("[data-hold]")).toBeNull();
+  await fire("pointerup");
+  await fire("click");
+  expect(b.getAttribute("aria-pressed")).toBe("true");
+  await wait(1000);
+  expect(onOpenClass).not.toHaveBeenCalled();
+  await fire("pointerdown");
+  await wait(300);
+  expect(box.querySelector("[data-hold]")).toBeTruthy();
+  await wait(450);
+  expect(onOpenClass).toHaveBeenCalledWith(0);
+  await fire("pointerup");
+  await fire("click"); // o clique ao soltar não mexe no filtro
+  expect(b.getAttribute("aria-pressed")).toBe("true");
+  await close();
+  vi.useRealTimers();
+});
+
+it("o + de nova classe só aparece com nível livre", async () => {
+  const levels = hero.classes.reduce((n, c) => n + c.lvl, 0);
+  const a = await put(PlayerSkills, { showcase: true });
+  expect(!!button(a.box, "Nova classe")).toBe(levels < hero.lvl);
+  await a.close();
+  hero.lvl = levels + 2;
+  const b = await put(PlayerSkills, { showcase: true });
+  expect(button(b.box, "Nova classe")).toBeTruthy();
+  await b.close();
+  hero.lvl = levels;
+});

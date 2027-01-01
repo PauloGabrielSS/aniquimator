@@ -1,5 +1,8 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Check, Compass, Crown, Infinity as InfinityIcon, Layers, RotateCcw, Search, Swords, Undo2, Zap } from "lucide-react";
+import { Check, Compass, Crown, Infinity as InfinityIcon, Layers, Plus, RotateCcw, Search, Swords, Undo2, Zap } from "lucide-react";
+import { motion } from "motion/react";
+import useHold, { HOLD_FILL } from "@/hooks/useHold";
+import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
 import SkillPrep, { canPrepare } from "./SkillPrep";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
@@ -344,29 +347,58 @@ function SkillsByUse({ asked, groups, t, noTag = false, onPrepare, player, setPl
   );
 }
 
-/** Vitrine: os emblemas das classes em fila, da de maior nível para a de menor; clicar mostra só as habilidades dela. */
-function ClassShowcase({ player, selected, onSelect, t }) {
-  const list = (player.classes || []).map((c) => ({ c, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 })).sort((a, b) => b.lvl - a.lvl);
+/** Uma classe da vitrine: clicar filtra, segurar enche o anel em volta do emblema e abre os detalhes. */
+function ShowcaseClass({ c, name, lvl, on, dim, onPick, onHold }) {
+  const { filling, props } = useHold(onHold, onPick);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      title={onHold ? "Clique para filtrar; segure para ver os detalhes" : undefined}
+      {...props}
+      className={cn("group/cls flex w-28 touch-manipulation select-none flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center outline-none transition-[background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-muted" : "hover:bg-muted/50", dim && "opacity-55 hover:opacity-100")}
+    >
+      <span className="relative grid place-items-center transition-transform duration-200 group-hover/cls:-translate-y-1 group-active/cls:scale-95">
+        <ClassBadge name={c.name} look={c.look} size="lg" level={lvl} mastered={lvl >= 10} className="size-16" />
+        {filling && (
+          <svg data-hold aria-hidden="true" viewBox="0 0 80 80" fill="none" strokeWidth="4" className="pointer-events-none absolute -inset-2 size-20 -rotate-90 text-primary">
+            <circle cx="40" cy="40" r="37" stroke="currentColor" opacity="0.2" />
+            <motion.circle cx="40" cy="40" r="37" stroke="currentColor" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: HOLD_FILL / 1000, ease: "linear" }} />
+          </svg>
+        )}
+      </span>
+      <span className="w-full min-w-0">
+        <span className="block break-words text-sm font-semibold leading-tight">{name}</span>
+        <span className={cn("block text-xs", lvl >= 10 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lvl >= 10 ? "Dominada" : `Nível ${lvl}`}</span>
+      </span>
+    </button>
+  );
+}
+
+/**
+ * Vitrine: os emblemas das classes em fila, da de maior nível para a de menor; clicar mostra só as habilidades dela e
+ * segurar abre os detalhes. O "+" aparece enquanto a ficha pode começar outra classe (`canAddClass`).
+ */
+function ClassShowcase({ player, setPlayer, selected, onSelect, onOpenClass, onAdded, t }) {
+  const [adding, setAdding] = useState(false);
+  const canAdd = !!setPlayer && canAddClass(player);
+  const list = (player.classes || []).map((c, i) => ({ c, i, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 })).sort((a, b) => b.lvl - a.lvl);
   return (
     <div role="group" aria-label="Classes" className="flex flex-wrap justify-center gap-x-1 gap-y-2">
-      {list.map(({ c, name, lvl }) => {
+      {list.map(({ c, i, name, lvl }) => {
         const on = selected === c.name;
-        return (
-          <button
-            key={c.name}
-            type="button"
-            aria-pressed={on}
-            onClick={() => onSelect(on ? "" : c.name)}
-            className={cn("group/cls flex w-28 flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center outline-none transition-[background-color,opacity] focus-visible:ring-2 focus-visible:ring-ring", on ? "bg-muted" : "hover:bg-muted/50", selected && !on && "opacity-55 hover:opacity-100")}
-          >
-            <ClassBadge name={c.name} look={c.look} size="lg" level={lvl} mastered={lvl >= 10} className="size-16 transition-transform duration-200 group-hover/cls:-translate-y-1 group-active/cls:scale-95" />
-            <span className="w-full min-w-0">
-              <span className="block break-words text-sm font-semibold leading-tight">{name}</span>
-              <span className={cn("block text-xs", lvl >= 10 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lvl >= 10 ? "Dominada" : `Nível ${lvl}`}</span>
-            </span>
-          </button>
-        );
+        return <ShowcaseClass key={`${c.name}-${i}`} c={c} name={name} lvl={lvl} on={on} dim={!!selected && !on} onPick={() => onSelect(on ? "" : c.name)} onHold={onOpenClass && (() => onOpenClass(i))} />;
       })}
+      {canAdd && (
+        <button type="button" aria-haspopup="dialog" onClick={() => setAdding(true)} className="group/cls flex w-28 flex-col items-center gap-2 rounded-2xl px-1 py-3 text-center outline-none transition-colors hover:bg-muted/50 focus-visible:ring-2 focus-visible:ring-ring">
+          <span className="grid size-16 place-items-center rounded-full border-2 border-dashed border-primary/70 text-primary transition-[background-color,translate,scale] duration-200 group-hover/cls:-translate-y-1 group-hover/cls:bg-primary/15 group-active/cls:scale-95"><Plus className="size-7" /></span>
+          <span className="w-full min-w-0">
+            <span className="block text-sm font-semibold leading-tight">Nova classe</span>
+            <span className="block text-xs text-muted-foreground">Há nível livre</span>
+          </span>
+        </button>
+      )}
+      {adding && <QuickAddClass player={player} setPlayer={setPlayer} onClose={() => setAdding(false)} onAdded={onAdded} />}
     </div>
   );
 }
@@ -375,7 +407,7 @@ function ClassShowcase({ player, selected, onSelect, t }) {
  * Habilidades aprendidas (e Heroicas), organizadas por uso (ação, reação, passiva…).
  * `showcase` (PC): a vitrine das classes em cima, que também filtra a lista; `onOpenClass` abre os detalhes da classe.
  */
-export default function PlayerSkills({ player, setPlayer, isEditMode, showcase = false, onOpenClass }) {
+export default function PlayerSkills({ player, setPlayer, isEditMode, showcase = false, onOpenClass, onClassAdded }) {
   const canSelf = isEditMode && setPlayer ? setPlayer : undefined;
   const { t } = useTranslate();
   const [query, setQuery] = useState("");
@@ -412,7 +444,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
 
   const total = groups.reduce((n, g) => n + g.skills.length, 0);
   const classes = player.classes || [];
-  if (total === 0 && !(showcase && classes.length)) return null;
+  if (total === 0 && !(showcase && (classes.length || (canSelf && canAddClass(player))))) return null;
   const shownIndex = showcase ? classes.findIndex((c) => c.name === picked) : -1;
   const shownClass = classes[shownIndex];
 
@@ -485,7 +517,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
             })}
           </div>
         )}
-        {showcase && <ClassShowcase player={player} selected={shownClass?.name || ""} onSelect={setPicked} t={t} />}
+        {showcase && <ClassShowcase player={player} setPlayer={canSelf} selected={shownClass?.name || ""} onSelect={setPicked} onOpenClass={onOpenClass} onAdded={onClassAdded} t={t} />}
         {shownClass && (
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b pb-3">
             <h4 className="m-0 mr-auto text-lg font-bold leading-tight">{t(shownClass.name)} <span className="text-sm font-normal text-muted-foreground">nível {parseInt(shownClass.lvl, 10) || 0} de 10</span></h4>
