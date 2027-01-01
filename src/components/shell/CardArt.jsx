@@ -22,7 +22,7 @@ export function useCardArt(Icon) {
   if (!ctx) return null;
   const Art = ctx.art?.get(Icon) || ctx.icon;
   return {
-    head: "relative isolate min-h-[4.5rem] overflow-hidden bg-[linear-gradient(95deg,color-mix(in_oklab,var(--cc)_26%,var(--card)),var(--card)_62%)] dark:bg-[linear-gradient(95deg,color-mix(in_oklab,var(--cc)_38%,var(--card)),var(--card)_62%)]",
+    head: "relative isolate min-h-[4.5rem] overflow-hidden bg-[color-mix(in_oklab,var(--cc)_17%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cc)_24%,var(--card))]",
     style: { "--cc": ctx.color || "var(--primary)" },
     title: "text-xl",
     text: "pl-[4.5rem]",

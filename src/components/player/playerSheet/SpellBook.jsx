@@ -85,7 +85,7 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
   const size = attrs?.[s.attr];
   const many = gamble || Number(s.maxTargets) !== 1;
   return (
-    <article className="flex min-h-full flex-col rounded-xl border p-5" style={{ background: `color-mix(in oklab, ${color} 7%, var(--card))`, borderColor: `color-mix(in oklab, ${color} 30%, var(--border))` }}>
+    <article className="flex min-h-full flex-col rounded-xl border p-5" style={{ background: `color-mix(in oklab, ${color} 15%, var(--card))`, borderColor: `color-mix(in oklab, ${color} 30%, var(--border))` }}>
       <div className="flex items-start gap-4">
         <Art spell={s} cls={cls} className="size-14 rounded-2xl" glyph="size-8" />
         <div className="min-w-0 flex-1">

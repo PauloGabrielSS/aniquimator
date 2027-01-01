@@ -488,9 +488,7 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
 /* Cartões do Simbolista: seguem o tema (claro/escuro e paleta), com um
    brilho na cor do símbolo (--sigil). */
 .aq-sigil-card {
-  background:
-    radial-gradient(120% 85% at 50% 0%, color-mix(in oklab, var(--sigil, var(--primary)) 18%, transparent), transparent 70%),
-    var(--card);
+  background: color-mix(in oklab, var(--sigil, var(--primary)) 13%, var(--card));
   color: var(--card-foreground);
   border: 1px solid color-mix(in oklab, var(--sigil, var(--primary)) 28%, var(--border));
 }

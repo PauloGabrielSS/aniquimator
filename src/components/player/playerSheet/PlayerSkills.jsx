@@ -357,7 +357,7 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, a
     <li
       style={paint(skill, cls)}
       className={cn(
-        "flex flex-col overflow-hidden rounded-xl border border-[color-mix(in_oklab,var(--cls)_42%,var(--border))] bg-[linear-gradient(100deg,color-mix(in_oklab,var(--cls)_30%,var(--card)),color-mix(in_oklab,var(--cls)_9%,var(--card))_65%)] transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)] dark:bg-[linear-gradient(100deg,color-mix(in_oklab,var(--cls)_46%,var(--card)),color-mix(in_oklab,var(--cls)_13%,var(--card))_65%)]",
+        "flex flex-col overflow-hidden rounded-xl border border-[color-mix(in_oklab,var(--cls)_42%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_17%,var(--card))] transition-[border-color,translate] duration-200 hover:-translate-y-0.5 hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)] dark:bg-[color-mix(in_oklab,var(--cls)_27%,var(--card))]",
         active && "border-[var(--cls)]"
       )}
     >
