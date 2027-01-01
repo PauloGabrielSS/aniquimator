@@ -101,3 +101,32 @@ it("o cenário fica no alto: combate na frente, e o novo começa com o mapa vazi
   expect(snap).toMatchObject({ calm: true, scenario: true, title: "Vila", party: [{ id: "a" }] });
   expect(snap.board.pins).toEqual([]); // o mestre põe cada um
 });
+
+it("no celular, o Mundo abre as subabas num balão; no PC, são bolhas à vista", async () => {
+  const real = window.matchMedia;
+  db.group = mesa(true);
+  const tap = (b) => act(async () => (b.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, button: 0 })), b.click()));
+  const balloon = () => document.querySelector('[role="dialog"][aria-label="Páginas de Mundo"]');
+  const world = (box) => [...box.querySelectorAll('[role="tab"]')].find((b) => b.textContent.includes("Mundo"));
+  window.matchMedia = (q) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {} });
+  const { box, close } = await put("/groups/g");
+  await tap(world(box));
+  expect(where.search).toBe("?aba=npcs");
+  expect(balloon()).toBeTruthy();
+  await tap(button(balloon(), "Locais"));
+  expect(where.search).toBe("?aba=mapas");
+  expect(balloon()).toBeNull();
+  expect(world(box).textContent).toContain("· Locais");
+  await tap(world(box));
+  expect(balloon()).toBeTruthy();
+  await tap(world(box));
+  expect(balloon()).toBeNull();
+  window.matchMedia = (q) => ({ ...real.call(window, q), matches: true, addEventListener() {}, removeEventListener() {} });
+  await tap(world(box));
+  expect(balloon()).toBeNull();
+  const nav = box.querySelector('nav[aria-label="Páginas de Mundo"]');
+  await tap(button(nav, "Wiki"));
+  expect(where.search).toBe("?aba=wiki");
+  window.matchMedia = real;
+  await close();
+});

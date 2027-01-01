@@ -3,6 +3,7 @@ import { appCopy } from "@/components/shell/appDialog";
 import PartyChest from "./PartyChest";
 import Wiki from "./Wiki";
 import WorldMaps from "./WorldMaps";
+import { SubBalloon, SubBubbles, isWide } from "./SubTabs";
 import BondsSky from "./BondsSky";
 import { openTableTv } from "@/lib/tableTv";
 import DiscordIcon from "@/components/shell/DiscordIcon";
@@ -10,6 +11,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-
 import { AnimatePresence } from "motion/react";
 import {
   ArrowLeft,
+  ChevronDown,
   Check,
   ClipboardList,
   Link2,
@@ -418,6 +420,8 @@ function GroupScreen() {
   const setTab = React.useCallback((next: string) => setParams({ ...(view && { ver: "jogador" }), ...(next !== base && { aba: next }) } as any, { replace: true }), [setParams, view]);
   const setView = (on: boolean) => setParams({ ...(on && { ver: "jogador" }), ...(asked !== base && { aba: asked }) } as any, { replace: true });
   const exitView = () => setView(false);
+  const [balloon, setBalloon] = React.useState(false); // subabas num balão, no celular
+  const balloonTab = React.useRef<HTMLButtonElement>(null);
   const lastSub = React.useRef<Record<string, string>>({}); // última subaba aberta em cada seção
   const [chatPeer, setChatPeer] = React.useState<string | null>(null);
   const chatSummaryState = useChatSummary(groupId, view ? undefined : user?.uid);
@@ -626,7 +630,10 @@ function GroupScreen() {
     const c = allChars.find((x: any) => x.id === id) as any;
     return { name: c?.name, img: c?.info?.imgurl };
   };
-  const COUNT: Record<string, number> = { npcs: npcs.length, lojas: table.shops.length, wiki: (table as any).wiki?.length || 0, mapas: (table as any).maps?.length || 0, membros: group.members.length };
+  // No celular, muitas subabas cabem num balão que sai da aba; senão, ficam à vista.
+  const ballooned = bar.includes(section) && section.tabs.length > 2;
+  const subs = { tabs: section.tabs, tab, count: {} as Record<string, number>, requests, onPick: setTab, label: `Páginas de ${section.label}` };
+  const COUNT: Record<string, number> = subs.count = { npcs: npcs.length, lojas: table.shops.length, wiki: (table as any).wiki?.length || 0, mapas: (table as any).maps?.length || 0, membros: group.members.length };
 
   return (
     <PlayerViewShell onExit={exitView}>
@@ -686,33 +693,37 @@ function GroupScreen() {
       <div className="tw flex items-center gap-2">
       {!bar.includes(section) && <Button variant="ghost" size="sm" onClick={() => setTab("mesa")}><ArrowLeft /> Voltar à mesa</Button>}
       <Tabs value={section.id} onValueChange={(id) => setTab(openable(id))} className={cn("tw min-w-0", !bar.includes(section) && "hidden")}>
-        <TabsList className="max-w-full">
+        <TabsList className="max-w-full max-md:h-11!">
           {bar.map((x) => {
             const Icon = SECTION_ICON[x.id];
-const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : 0;
+            const badge = x.id === "chat" ? (tab !== "chat" && chatSummaryState.unread.length) || 0 : 0;
+            const here = ballooned && x.id === section.id;
             return (
-              <TabsTrigger key={x.id} value={x.id} className="gap-1.5" aria-controls="mesa-conteudo">
+              <TabsTrigger
+                key={x.id}
+                ref={here ? balloonTab : undefined}
+                value={x.id}
+                className={cn("gap-1.5", here && "max-md:min-w-0 max-md:shrink")}
+                aria-controls="mesa-conteudo"
+                aria-expanded={here && balloon ? true : undefined}
+                onClick={() => setBalloon((was) => x.tabs.length > 2 && !isWide() && !(was && here))}
+              >
                 <Icon className="hidden size-3.5 sm:block" /> {x.label}
+                {here && <span className="inline-flex min-w-0 items-center gap-0.5 text-primary md:hidden"><span className="truncate">· {TAB_LABEL[tab]}</span><ChevronDown className={cn("size-3.5 transition-transform duration-150", balloon && "rotate-180")} /></span>}
                 {badge > 0 && <span aria-label={`${badge} não lidas`} className="grid min-w-4 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-4 text-primary-foreground">{badge}</span>}
               </TabsTrigger>
             );
           })}
         </TabsList>
       </Tabs>
+      {ballooned && <SubBalloon {...subs} open={balloon} onClose={() => setBalloon(false)} anchor={balloonTab} />}
       {group.isOwner && <MasterGuide group={group} characters={allChars} tab={tab} onGo={setTab} />}
       </div>
 
       {/* As seções de cima controlam este bloco (aria-controls="mesa-conteudo"): o conteúdo mora aqui, não nas abas de cima. */}
       <Tabs id="mesa-conteudo" value={tab} onValueChange={setTab} className="tw">
         {section.tabs.length > 1 && (section.id !== "preparar" || group.isOwner) && (
-          <TabsList variant="line" className="mt-3 max-w-full justify-start border-b px-0">
-            {section.tabs.map((k) => (
-              <TabsTrigger key={k} value={k} className="flex-none">
-                {TAB_LABEL[k]} {COUNT[k] > 0 && <span className="text-xs tabular-nums text-muted-foreground">{COUNT[k]}</span>}
-                {k === "membros" && requests > 0 && <span className="size-2 rounded-full bg-primary" aria-label={`${requests} querem entrar`} />}
-              </TabsTrigger>
-            ))}
-          </TabsList>
+          <SubBubbles {...subs} className={ballooned ? "max-md:hidden" : undefined} />
         )}
 
         <TabsContent value="chat" className="pt-4">
