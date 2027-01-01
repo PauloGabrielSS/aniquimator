@@ -352,7 +352,7 @@ export default function BattleHud({ battle, chars, data, allies, enemies, mine, 
       style={full ? undefined : { height: h }}
     >
       {master ? (
-        <BattleBoard {...camera} editable scene={master.board?.id} dropAt={master.dropAt} tok={master.board?.tok} pins={[...(master.board?.pins || []), ...auto.filter((a) => !(master.board?.pins || []).some((p) => p.k === a.k))]} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={master.onPins} />
+        <BattleBoard {...camera} history={master.history} editable scene={master.board?.id} dropAt={master.dropAt} tok={master.board?.tok} pins={[...(master.board?.pins || []), ...auto.filter((a) => !(master.board?.pins || []).some((p) => p.k === a.k))]} tokens={master.tokens.map((x) => (x.key === aim ? { ...x, aimed: true } : x))} bg={master.bg} img={master.board?.img} onChange={master.onPins} />
       ) : (
         <PlayerBoard battle={shown} chars={chars} bref={battle.board ? bref : null} aim={aim} {...camera} />
       )}

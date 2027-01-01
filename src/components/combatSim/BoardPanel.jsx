@@ -28,7 +28,7 @@ const Tog = ({ on, label, onClick, children }) => (
  * Painel do mestre para o mapa do combate. `board` é a cena em foco (libs/scenes.js); `scenes`, a lista de cenas.
  * `hideBoard`: a HUD já mostra o mapa, então aqui ficam só as opções.
  */
-export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onChange, menu, scenes, hideBoard = false }) {
+export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onChange, menu, scenes, history, hideBoard = false }) {
   const set = (patch) => onChange({ ...board, ...patch });
   const bg = board.bg || "none";
   const img = { ...MAP_IMG_DEFAULT, ...(board.img || {}) };
@@ -68,7 +68,7 @@ export default function BoardPanel({ board = {}, tokens, combatBg, groupId, onCh
           ))}
         </div>
       </div>
-      {!hideBoard && <BattleBoard pins={board.pins || []} tokens={tokens} bg={shownBg} img={board.img} tok={board.tok} editable menu={menu} onChange={(pins) => set({ pins })} />}
+      {!hideBoard && <BattleBoard pins={board.pins || []} tokens={tokens} bg={shownBg} img={board.img} tok={board.tok} editable history={history} menu={menu} onChange={(pins) => set({ pins })} />}
       {desktop?.openWindow && groupId && (
         <Button variant="outline" size="sm" className="self-start" onClick={() => desktop.openWindow(`/mapa/${encodeURIComponent(groupId)}`)}>
           <ExternalLink /> Abrir o mapa em outra janela

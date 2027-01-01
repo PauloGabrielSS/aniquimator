@@ -57,6 +57,7 @@ import { MasterTokenMenu } from "../../components/combatSim/TokenMenu";
 import SceneBar from "../../components/combatSim/SceneBar";
 import StartFightDialog from "../../components/combatSim/StartFightDialog";
 import { EndFightDialog, SceneDock } from "../../components/combatSim/FightDialogs";
+import { applyStep, diffList, emptyHistory, historyKey, pushStep, walk } from "../../libs/listHistory";
 import { focusId, mapOn, moveOnFocus, movePin, placeAll, switchScene } from "../../libs/scenes";
 import { showPortrait } from "@/components/table/PortraitCard";
 import { groupStyle } from "../../components/combatSim/groupStyle";
@@ -86,6 +87,12 @@ import { cn } from "@/lib/utils";
 
 const MAX_LOGS = 50;
 const MAX_UNDO = 30;
+const sceneId = (board) => board?.id || "cena-1";
+/** Só as fichas do mapa mudaram: a mesma cena, imagem e opções. */
+const onlyPins = (a, b) => {
+  const rest = ({ pins: _p, ...x } = {}) => JSON.stringify(Object.entries(x).sort(([m], [n]) => (m < n ? -1 : 1)));
+  return !!b && (!a || rest(a) === rest(b));
+};
 
 export default function CombatSimulator() {
   const [user, loading] = useAuthState(auth);
@@ -163,6 +170,8 @@ function CombatSim({ id, user, onDirty }) {
   latest.current = enc;
   const step = useRef(null); // ação em andamento que poderá ser desfeita
   const [undo, setUndo] = useState([]);
+  // Movimentos no mapa têm história própria, por token e por cena: desfazer não volta quem outra pessoa moveu depois.
+  const [mapHistory, setMapHistory] = useState(emptyHistory);
   const change = (fn) => {
     if (readOnly || !latest.current) return;
     const e = latest.current;
@@ -183,7 +192,13 @@ function CombatSim({ id, user, onDirty }) {
     } finally {
       const done = step.current;
       step.current = null;
-      if (Object.keys(done.before).some((k) => k !== "logs") || done.cleared) setUndo((u) => [...u, done].slice(-MAX_UNDO));
+      done.at = Date.now();
+      const keys = Object.keys(done.before);
+      const board = latest.current?.board;
+      if (!done.cleared && keys.length === 1 && keys[0] === "board" && onlyPins(done.before.board, board)) {
+        const changes = diffList(done.before.board?.pins, board?.pins, "k");
+        if (changes.length) setMapHistory((h) => pushStep(h, { scene: sceneId(board), changes, at: done.at }));
+      } else if (keys.some((k) => k !== "logs") || done.cleared) setUndo((u) => [...u, done].slice(-MAX_UNDO));
     }
   };
   const undoLast = () => {
@@ -202,10 +217,36 @@ function CombatSim({ id, user, onDirty }) {
       }
       if (back.clocks) back.clocks = back.clocks.map((c) => ({ ...c, public: (e.clocks || []).find((x) => (c.id ? x.id === c.id : x.name === c.name))?.public ?? c.public }));
       const mine = new Set(last.logs.map((l) => `${l.timestamp}|${l.text}`));
+      // O mestre pode ter aberto outra cena depois: o mapa de antes volta para a cena dele, não para a que está na tela.
+      if (back.board && !back.scenes && sceneId(back.board) !== sceneId(e.board)) {
+        const old = back.board;
+        delete back.board;
+        back.scenes = (e.scenes || []).map((x) => (x.id === sceneId(old) ? { ...x, ...old } : x));
+      }
       return { ...back, logs: last.cleared ? logs : (e.logs || []).filter((l) => !mine.has(`${l.timestamp}|${l.text}`)) };
     });
     toast(`Desfeito: ${last.label}`);
   };
+  /** Desfaz (ou refaz) o último movimento no mapa, na cena em que ele foi feito. */
+  const walkMap = (back) => {
+    const e = latest.current;
+    if (readOnly || !e) return;
+    const r = walk(mapHistory, back, ({ scene, changes }) => {
+      if (sceneId(e.board) === scene) {
+        const pins = applyStep(e.board?.pins, changes, back, "k");
+        return pins && { board: { ...e.board, pins } };
+      }
+      const other = (e.scenes || []).find((x) => x.id === scene);
+      const pins = other && applyStep(other.pins, changes, back, "k");
+      return pins ? { scenes: e.scenes.map((x) => (x === other ? { ...x, pins } : x)), name: other.name } : null;
+    });
+    setMapHistory(r.history);
+    if (!r.result) return;
+    const { name, ...patch } = r.result;
+    change(() => patch);
+    if (name) toast(`${back ? "Desfeito" : "Refeito"} na cena ${name}`);
+  };
+  const mapTools = { canUndo: mapHistory.past.length > 0, canRedo: mapHistory.future.length > 0, undo: () => walkMap(true), redo: () => walkMap(false) };
   const save = (e) => {
     const now = new Date();
     setDirty(false);
@@ -1008,15 +1049,18 @@ function CombatSim({ id, user, onDirty }) {
     change((e) => ({ clocks: e.clocks.map((x, j) => (j === i ? { ...x, public: how === "alt" ? "vague" : true } : x)) }));
   };
 
-  // Ctrl+Z desfaz, menos dentro de campos de texto e com janela aberta.
+  // Ctrl+Z desfaz o mais recente, no combate ou no mapa; Ctrl+Shift+Z e Ctrl+Y refazem no mapa. Menos dentro de campos de texto e com janela aberta.
   const undoRef = useRef(null);
-  undoRef.current = undoLast;
+  undoRef.current = (what) => {
+    if (what === "redo") return walkMap(false);
+    return (mapHistory.past.at(-1)?.at || 0) > (undo.at(-1)?.at || 0) ? walkMap(true) : undoLast();
+  };
   useEffect(() => {
     const key = (e) => {
-      if (!(e.ctrlKey || e.metaKey) || e.shiftKey || e.key.toLowerCase() !== "z") return;
-      if (e.target.closest?.("input, textarea, [contenteditable]") || document.querySelector("[role=dialog]")) return;
+      const what = historyKey(e);
+      if (!what || document.querySelector("[role=dialog]")) return;
       e.preventDefault();
-      undoRef.current();
+      undoRef.current(what);
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -1239,6 +1283,7 @@ function CombatSim({ id, user, onDirty }) {
           scenes: sceneTools,
           bg: board.bg === "combat" ? enc.look?.bg : board.bg === "url" ? board.url : undefined,
           onPins: (pins) => setBoard({ pins }),
+          history: mapTools,
           onStat: (key) => openStat("HP", npcOf(key)),
           onActions: openActions,
           selected: selectedId,
@@ -1341,7 +1386,7 @@ function CombatSim({ id, user, onDirty }) {
             node: !readOnly && npcs.some((n) => n.id) && (
               <CombatPanel id="map" icon={MapIcon} title="Mapa do combate" className="h-full" bodyClassName="overflow-y-auto">
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={changeScene} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} history={mapTools} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={changeScene} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <div className="flex flex-col items-start gap-2 text-sm">
                     <p className="m-0 text-muted-foreground">Este combate usa as Zonas. Troque para o mapa para ver e mexer nele aqui.</p>
@@ -1614,7 +1659,7 @@ function CombatSim({ id, user, onDirty }) {
                   ))}
                 </div>
                 {fieldMode(enc) === "board" ? (
-                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={changeScene} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
+                  <BoardPanel board={enc.board} tokens={tokens} combatBg={enc.look?.bg} groupId={live?.groupId} menu={tokenMenu} history={mapTools} hideBoard={hudOn} scenes={<SceneBar enc={enc} onChange={changeScene} />} onChange={(board) => act("Mapa", () => change(() => ({ board })))} />
                 ) : (
                   <ZonesPanel enc={enc} names={names} npcs={npcs} imgOf={(id) => allChars.get(id)?.info?.imgurl} onChange={(zones) => act("Zonas", () => change(() => ({ zones })))} />
                 )}

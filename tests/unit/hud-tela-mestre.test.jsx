@@ -47,6 +47,15 @@ it("a tela inteira do mestre abre com a HUD, abre a ficha ao lado e volta aos bl
   expect(document.querySelector('[role="menu"]').textContent).toContain("Tamanho do token");
   await act(async () => [...document.querySelectorAll('[role="menuitem"]')].find((b) => b.textContent.includes("Tirar do mapa")).click());
   expect(hud().textContent).toContain("2 fora do mapa");
+  // Desfazer e refazer no mapa, pelo botão e pelo teclado.
+  await act(async () => hud().querySelector('[aria-label="Desfazer no mapa"]').click());
+  expect(hud().querySelector('[data-token="n1"]').style.left).toBe("40%");
+  await act(async () => hud().querySelector('[aria-label="Refazer no mapa"]').click());
+  expect(hud().querySelector('[data-token="n1"]')).toBeNull();
+  await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "z", ctrlKey: true })));
+  expect(hud().querySelector('[data-token="n1"]')).toBeTruthy();
+  await act(async () => window.dispatchEvent(new KeyboardEvent("keydown", { key: "y", ctrlKey: true })));
+  expect(hud().querySelector('[data-token="n1"]')).toBeNull();
   await act(async () => [...hud().querySelectorAll("button")].find((b) => b.textContent === "Serpe").click());
   await act(async () => new Promise((r) => setTimeout(r, 50)));
   expect(hud().parentElement.nextElementSibling?.textContent).toContain("Serpe");

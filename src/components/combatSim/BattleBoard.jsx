@@ -1,6 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { EyeOff, Locate, Maximize2, Minimize2, Minus, Plus } from "lucide-react";
+import { EyeOff, Locate, Maximize2, Minimize2, Minus, Plus, Redo2, Undo2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { frameAll, tokenPx } from "@/libs/scenes";
@@ -44,13 +44,13 @@ export const MapImage = React.memo(function MapImage({ src, img = {} }) {
     </div>
   );
 });
-export const Tool = ({ label, onClick, pressed, className, children }) => (
-  <button type="button" aria-pressed={pressed} aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} onClick={(e) => (e.stopPropagation(), onClick())} className={cn("grid size-8 place-items-center rounded-md border bg-background/90 text-foreground shadow-sm transition-transform active:scale-95 hover:bg-accent pointer-coarse:size-11 [&_svg]:size-4", pressed && "border-primary bg-primary text-primary-foreground hover:bg-primary/90", className)}>
+export const Tool = ({ label, onClick, pressed, disabled, className, children }) => (
+  <button type="button" aria-pressed={pressed} aria-label={label} title={label} onPointerDown={(e) => e.stopPropagation()} disabled={disabled} onClick={(e) => (e.stopPropagation(), onClick())} className={cn("disabled:opacity-40 grid size-8 place-items-center rounded-md border bg-background/90 text-foreground shadow-sm transition-transform active:scale-95 hover:bg-accent pointer-coarse:size-11 [&_svg]:size-4", pressed && "border-primary bg-primary text-primary-foreground hover:bg-primary/90", className)}>
     {children}
   </button>
 );
 
-export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img, fill = false, pad, focus, tools, menu, tok, scene, dropAt }) {
+export default function BattleBoard({ pins = [], tokens = [], bg, editable = false, onChange, tv = false, canMove = [], onMove, startFull = false, img, fill = false, pad, focus, tools, menu, tok, scene, dropAt, history }) {
   const boardRef = useRef(null);
   const layerRef = useRef(null);
   const ghostRef = useRef(null);
@@ -382,6 +382,8 @@ export default function BattleBoard({ pins = [], tokens = [], bg, editable = fal
           <Tool label="Aproximar" className={fill && "pointer-coarse:hidden"} onClick={() => zoomCenter(1.5)}><Plus /></Tool>
           <Tool label="Afastar" className={fill && "pointer-coarse:hidden"} onClick={() => zoomCenter(1 / 1.5)}><Minus /></Tool>
           {fill ? <Tool label="Enquadrar todos os tokens" onClick={reset}><Locate /></Tool> : (cam.x !== 0 || cam.y !== 0 || cam.k !== 1) && <Tool label="Voltar ao mapa inteiro" onClick={reset}><Locate /></Tool>}
+          {history && <Tool label="Desfazer no mapa" disabled={!history.canUndo} onClick={history.undo}><Undo2 /></Tool>}
+          {history && <Tool label="Refazer no mapa" disabled={!history.canRedo} onClick={history.redo}><Redo2 /></Tool>}
           {tools || <Tool label={full ? "Sair da tela cheia" : "Mapa em tela cheia"} onClick={() => (setFull((v) => !v), reset())}>{full ? <Minimize2 /> : <Maximize2 />}</Tool>}
         </div>
         {!editable && !fill && mine.size > 0 && onBoard.some((p) => mine.has(p.k)) && <p className="pointer-events-none absolute bottom-2 left-2 m-0 rounded bg-background/85 px-2 py-0.5 text-[0.6875rem] text-muted-foreground">Arraste a sua ficha para se mover.</p>}

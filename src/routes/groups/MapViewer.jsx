@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { BookOpen, Castle, Eye, EyeOff, Flag, Gem, List, LocateFixed, MapPin, Maximize, MousePointer2, Pencil, Skull, Tag, Trash2, UserRound, Users, X, ZoomIn, ZoomOut } from "lucide-react";
+import { BookOpen, Castle, Eye, EyeOff, Flag, Gem, List, LocateFixed, MapPin, Maximize, MousePointer2, Pencil, Redo2, Search, Skull, Tag, Trash2, Undo2, UserRound, Users, X, ZoomIn, ZoomOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { setMap } from "@local-db/table";
+import { applyStep, diffList, emptyHistory, historyKey, pushStep, walk } from "../../libs/listHistory";
 import { NativeSelect } from "../../components/npc/forms/NpcBasicsForm";
 
 // O mapa de um local, em tela grande: arrastar move, roda/pinça dá zoom, e o
@@ -23,6 +24,10 @@ export const MARKER_KINDS = [
 export const KIND = Object.fromEntries(MARKER_KINDS.map(([k, label, Icon, bg]) => [k, { label, Icon, bg }]));
 const MAX_ZOOM = 8;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const plain = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+// A história trata o grupo como mais um item da lista.
+const GROUP = "grupo";
+const asList = (markers, party) => [...markers, ...(party ? [{ id: GROUP, x: party.x, y: party.y }] : [])];
 const newId = () => `m${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`;
 
 function MarkerEditor({ marker, pages, onSave, onRemove, onClose }) {
@@ -66,13 +71,13 @@ function MarkerEditor({ marker, pages, onSave, onRemove, onClose }) {
   );
 }
 
-function Pin({ k, style, selected, names, draggable, ...props }) {
+function Pin({ k, style, selected, dim, names, draggable, ...props }) {
   const kind = KIND[k.kind] || KIND.other;
   return (
     <button
       type="button"
       aria-label={`${k.label} (${kind.label})${k.revealed ? "" : ", escondido"}`}
-      className={cn("absolute z-10 flex -translate-x-1/2 -translate-y-4 touch-none flex-col items-center outline-none", draggable && "cursor-grab active:cursor-grabbing", selected && "z-30", !k.revealed && "opacity-70")}
+      className={cn("absolute z-10 flex -translate-x-1/2 -translate-y-4 touch-none flex-col items-center outline-none", draggable && "cursor-grab active:cursor-grabbing", selected && "z-30", !k.revealed && "opacity-70", dim && "opacity-25")}
       style={style}
       {...props}
     >
@@ -96,6 +101,9 @@ export function MapStage({ gid, map, master, pages, onOpenPage }) {
   const [list, setList] = useState(false);
   const [names, setNames] = useState(true);
   const [drag, setDrag] = useState(null); // { id | "party", x, y, moved }
+  const [find, setFind] = useState("");
+  const [off, setOff] = useState(() => new Set()); // tipos escondidos, só nesta tela
+  const [history, setHistory] = useState(emptyHistory);
   const pointers = useRef(new Map());
   const gesture = useRef(null);
 
@@ -146,10 +154,45 @@ export function MapStage({ gid, map, master, pages, onOpenPage }) {
     return () => el?.removeEventListener("wheel", on);
   }, []);
 
-  const save = (fields) => setMap(gid, map.id, fields).catch((e) => toast.error(e.message));
   const markers = map.markers || [];
-  const putMarker = (m) => save({ markers: markers.some((x) => x.id === m.id) ? markers.map((x) => (x.id === m.id ? m : x)) : [...markers, m] });
-  const picked = markers.find((k) => k.id === sel);
+  const send = (fields) => setMap(gid, map.id, fields).catch((e) => toast.error(e.message));
+  /** Grava marcadores ou grupo e guarda o passo para desfazer. */
+  const save = (fields) => {
+    const after = asList(fields.markers || markers, "party" in fields ? fields.party : map.party);
+    const changes = diffList(asList(markers, map.party), after);
+    if (changes.length) setHistory((h) => pushStep(h, { changes }));
+    return send(fields);
+  };
+  const step = (back) => {
+    const r = walk(history, back, ({ changes }) => applyStep(asList(markers, map.party), changes, back));
+    setHistory(r.history);
+    if (!r.result) return;
+    const ids = new Set(r.entry.changes.map((c) => c.id));
+    const group = r.result.find((x) => x.id === GROUP);
+    const next = r.result.filter((x) => x.id !== GROUP);
+    send({ ...(ids.has(GROUP) && { party: group ? { x: group.x, y: group.y } : null }), ...([...ids].some((id) => id !== GROUP) && { markers: next }) });
+    reveal(next.filter((k) => ids.has(k.id)));
+  };
+  /** Mostra de novo o tipo de um marcador que acabou de mudar: senão a mudança não apareceria. */
+  const reveal = (list) => setOff((was) => (list.some((k) => was.has(k.kind)) ? new Set([...was].filter((t) => !list.some((k) => k.kind === t))) : was));
+  const keys = useRef(null);
+  keys.current = (e) => {
+    const what = master && !editing && historyKey(e);
+    if (!what) return;
+    e.preventDefault();
+    step(what === "undo");
+  };
+  useEffect(() => {
+    const on = (e) => keys.current(e);
+    document.addEventListener("keydown", on);
+    return () => document.removeEventListener("keydown", on);
+  }, []);
+  const seen = markers.filter((k) => !off.has(k.kind));
+  const asked = plain(find);
+  const match = (k) => !asked || plain(`${k.label} ${k.note || ""}`).includes(asked);
+  const found = seen.filter(match);
+  const putMarker = (m) => (reveal([m]), save({ markers: markers.some((x) => x.id === m.id) ? markers.map((x) => (x.id === m.id ? m : x)) : [...markers, m] }));
+  const picked = seen.find((k) => k.id === sel);
   const page = picked && pages.find((p) => p.id === picked.pageId);
 
   const down = (e) => {
@@ -248,14 +291,19 @@ export function MapStage({ gid, map, master, pages, onOpenPage }) {
           <span className="min-w-40 flex-1 text-xs text-muted-foreground">
             {mode === "markers" ? "Clique para pôr um marcador. Arraste para mover." : mode === "party" ? "Clique onde o grupo está, ou arraste o grupo." : "Arraste para mover o mapa. Roda ou pinça dá zoom."}
           </span>
+          <span className="flex gap-1">
+            <Button size="icon-sm" variant="ghost" disabled={!history.past.length} aria-label="Desfazer" title="Desfazer (Ctrl+Z)" onClick={() => step(true)}><Undo2 /></Button>
+            <Button size="icon-sm" variant="ghost" disabled={!history.future.length} aria-label="Refazer" title="Refazer (Ctrl+Shift+Z)" onClick={() => step(false)}><Redo2 /></Button>
+          </span>
           {map.party && mode === "party" && <Button size="sm" variant="ghost" onClick={() => save({ party: null })}><X /> Tirar o grupo</Button>}
         </div>
       )}
+      <div className="relative min-h-0 flex-1">
       <div
         ref={stage}
         tabIndex={0}
         aria-label={`Mapa de ${map.name}. Setas movem, mais e menos dão zoom.`}
-        className={cn("relative min-h-0 flex-1 touch-none overflow-hidden rounded-xl border bg-muted/40 outline-none select-none focus-visible:ring-2 focus-visible:ring-primary", master && mode !== "view" ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
+        className={cn("absolute inset-0 touch-none overflow-hidden rounded-xl border bg-muted/40 outline-none select-none focus-visible:ring-2 focus-visible:ring-primary", master && mode !== "view" ? "cursor-crosshair" : "cursor-grab active:cursor-grabbing")}
         onPointerDown={down}
         onPointerMove={move}
         onPointerUp={up}
@@ -270,8 +318,8 @@ export function MapStage({ gid, map, master, pages, onOpenPage }) {
           className={cn("pointer-events-none absolute max-w-none", moved, !nat && "opacity-0")}
           style={{ left: at.x, top: at.y, width: base.w * at.z || undefined, height: base.h * at.z || undefined }}
         />
-        {nat && markers.map((k) => (
-          <Pin key={k.id} k={k} names={names} selected={sel === k.id} draggable={master && mode === "markers"} style={screen(drag?.id === k.id ? drag : k)}
+        {nat && seen.map((k) => (
+          <Pin key={k.id} k={k} dim={asked && !match(k) && sel !== k.id} names={names} selected={sel === k.id} draggable={master && mode === "markers"} style={screen(drag?.id === k.id ? drag : k)}
             {...pinProps(k.id, k, master && mode === "markers", () => (master && mode === "markers" ? setEditing(k) : setSel(sel === k.id ? null : k.id)))} />
         ))}
         {nat && party && (
@@ -281,36 +329,59 @@ export function MapStage({ gid, map, master, pages, onOpenPage }) {
             <span className="mt-0.5 rounded bg-black/75 px-1.5 text-[0.6875rem] font-semibold text-white">Grupo</span>
           </button>
         )}
+      </div>
 
-        <div data-over className="absolute right-2 bottom-2 z-40 flex cursor-default flex-col rounded-xl border bg-card/95 p-1 shadow-md">
+        <div className="absolute right-2 bottom-2 z-40 flex cursor-default flex-col rounded-xl border bg-card/95 p-1 shadow-md">
           <button type="button" className={tool} aria-label="Aproximar" title="Aproximar" disabled={at.z >= MAX_ZOOM} onClick={() => zoomTo(at.z * 1.4)}><ZoomIn className="size-4" /></button>
           <span className="text-center text-[0.6875rem] font-semibold tabular-nums" aria-live="polite">{Math.round(at.z * 100)}%</span>
           <button type="button" className={tool} aria-label="Afastar" title="Afastar" disabled={at.z <= 1} onClick={() => zoomTo(at.z / 1.4)}><ZoomOut className="size-4" /></button>
           <button type="button" className={tool} aria-label="Ver o mapa inteiro" title="Ver o mapa inteiro" onClick={() => zoomTo(1)}><Maximize className="size-4" /></button>
           {map.party && <button type="button" className={tool} aria-label="Ir até o grupo" title="Ir até o grupo" onClick={() => centerOn(map.party)}><LocateFixed className="size-4" /></button>}
           <button type="button" className={cn(tool, names && "text-primary")} aria-pressed={names} aria-label="Nomes dos marcadores" title="Nomes dos marcadores" onClick={() => setNames(!names)}><Tag className="size-4" /></button>
-          {markers.length > 0 && <button type="button" className={cn(tool, list && "text-primary")} aria-pressed={list} aria-label="Lista de marcadores" title="Lista de marcadores" onClick={() => setList(!list)}><List className="size-4" /></button>}
+          {markers.length > 0 && <button type="button" className={cn(tool, (list || off.size > 0) && "text-primary")} aria-pressed={list} aria-label="Buscar e filtrar marcadores" title="Buscar e filtrar marcadores" onClick={() => (setList(!list), setFind(""))}><List className="size-4" /></button>}
         </div>
 
         {list && markers.length > 0 && (
-          <ul data-over className="absolute top-2 left-2 z-40 m-0 max-h-[60%] w-52 cursor-default list-none overflow-y-auto rounded-xl border bg-card/95 p-1 shadow-md">
-            {markers.map((k) => {
-              const kind = KIND[k.kind] || KIND.other;
-              return (
-                <li key={k.id}>
-                  <button type="button" onClick={() => (setSel(k.id), centerOn(k))} className={cn("flex w-full items-center gap-2 rounded-lg p-1.5 text-left text-sm hover:bg-muted", sel === k.id && "bg-primary/12")}>
-                    <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-white", kind.bg)}><kind.Icon className="size-3" /></span>
-                    <span className="min-w-0 flex-1 truncate">{k.label}</span>
-                    {!k.revealed && <EyeOff className="size-3.5 shrink-0 text-muted-foreground" aria-label="escondido" />}
+          <section aria-label="Marcadores do mapa" className="absolute top-2 left-2 z-40 flex max-h-[min(60%,26rem)] w-[min(15rem,calc(100%-4.5rem))] flex-col gap-2 rounded-xl border bg-card/95 p-2 shadow-md">
+            <label className="relative block">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input type="search" aria-label="Buscar marcador" placeholder="Buscar marcador" value={find} onChange={(e) => setFind(e.target.value)} onKeyDown={(e) => e.key === "Enter" && found[0] && (setSel(found[0].id), centerOn(found[0]))} className="h-9 pl-8" />
+            </label>
+            <div role="group" aria-label="Tipos à vista" className="flex flex-wrap gap-1">
+              {MARKER_KINDS.map(([k, label, Icon, bg]) => {
+                const n = markers.filter((m) => m.kind === k).length;
+                if (!n) return null;
+                const on = !off.has(k);
+                return (
+                  <button key={k} type="button" aria-pressed={on} title={`${on ? "Esconder" : "Mostrar"}: ${label}`} aria-label={`${label}: ${n}`} onClick={() => setOff((was) => { const next = new Set(was); if (!next.delete(k)) next.add(k); return next; })} className={cn("inline-flex h-8 items-center gap-1 rounded-full border pr-2 pl-1 text-xs font-medium tabular-nums hover:bg-muted", !on && "opacity-45")}>
+                    <span className={cn("grid size-5 place-items-center rounded-full text-white", bg)}><Icon className="size-3" /></span>{n}{!on && <EyeOff className="size-3" />}
                   </button>
-                </li>
-              );
-            })}
-          </ul>
+                );
+              })}
+            </div>
+            {found.length ? (
+              <ul className="m-0 min-h-0 flex-1 list-none overflow-y-auto overscroll-contain p-0">
+                {found.map((k) => {
+                  const kind = KIND[k.kind] || KIND.other;
+                  return (
+                    <li key={k.id}>
+                      <button type="button" onClick={() => (setSel(k.id), centerOn(k))} className={cn("flex min-h-10 w-full items-center gap-2 rounded-lg p-1.5 text-left text-sm hover:bg-muted", sel === k.id && "bg-primary/12")}>
+                        <span className={cn("grid size-6 shrink-0 place-items-center rounded-full text-white", kind.bg)}><kind.Icon className="size-3" /></span>
+                        <span className="min-w-0 flex-1 truncate">{k.label}</span>
+                        {!k.revealed && <EyeOff className="size-3.5 shrink-0 text-muted-foreground" aria-label="escondido" />}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <p className="m-0 px-1 pb-1 text-xs text-muted-foreground">{asked ? "Nenhum marcador com esse nome." : "Todos os tipos estão escondidos."}</p>
+            )}
+          </section>
         )}
 
         {picked && (
-          <div data-over className="absolute bottom-2 left-2 z-40 w-[min(20rem,calc(100%-4.5rem))] cursor-default rounded-xl border bg-card p-3 shadow-lg">
+          <div className="absolute bottom-2 left-2 z-40 w-[min(20rem,calc(100%-4.5rem))] cursor-default rounded-xl border bg-card p-3 shadow-lg">
             <div className="flex items-start gap-2">
               <span className="min-w-0 flex-1">
                 <span className="block font-semibold break-words">{picked.label}</span>
