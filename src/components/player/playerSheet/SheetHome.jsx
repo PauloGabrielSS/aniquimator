@@ -42,10 +42,8 @@ function Level({ player, setPlayer, can }) {
   );
 }
 
-// Tamanho do emblema pela quantidade de classes: as sete do nível 50 (quatro dominadas e três em andamento)
-// cabem numa linha só, na largura do retrato (11rem).
-const EMBLEM = { 5: "size-8", 6: "size-[1.625rem]", 7: "size-[1.375rem]" };
-
+// Emblema pequeno, igual para qualquer quantidade: as sete classes do nível 50 (quatro dominadas e três em
+// andamento) cabem numa linha só, na largura do retrato (11rem).
 /** Classes embaixo do retrato, numa linha só de emblemas; o nome e o nível ficam na dica, e clicar abre a classe. */
 function Classes({ player, onOpen }) {
   const { t } = useTranslate();
@@ -53,12 +51,12 @@ function Classes({ player, onOpen }) {
   if (!list.length) return null;
   const n = list.length;
   return (
-    <ul aria-label="Classes" className={cn("m-0 mt-3 flex list-none p-0", n > 7 ? "flex-wrap gap-1" : n > 3 ? "justify-between" : "gap-2")}>
+    <ul aria-label="Classes" className={cn("m-0 mt-3 flex list-none p-0", n === 7 ? "justify-between" : "flex-wrap gap-1.5")}>
       {list.map(({ c, i, name, lvl }) => (
         <li key={`${c.name}-${i}`} className="flex">
           <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side="bottom">
             <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className="rounded-full outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring enabled:hover:scale-110 enabled:active:scale-95">
-              <ClassBadge name={c.name} look={c.look} size="md" level={lvl} mastered={lvl >= 10} className={EMBLEM[Math.min(n, 7)]} />
+              <ClassBadge name={c.name} look={c.look} size="md" level={lvl} mastered={lvl >= 10} className="size-[1.375rem]" />
             </button>
           </Hint>
         </li>
