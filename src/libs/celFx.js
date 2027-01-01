@@ -106,12 +106,14 @@ const BLUNT_ICONS = ["warhammer", "mace", "spiked-mace", "gauntlet", "fist"];
 const CUTS = /axe|machad|foice|espad|l[âa]mina|garra|rasgador|leque/i; // pesada ou de luta que corta
 /** Arma que amassa em vez de cortar: pelo ícone escolhido; sem ele, pela categoria (Pesada e Luta), menos as que o nome diz que cortam. */
 const isBlunt = (w) => (w.icon ? BLUNT_ICONS.includes(w.icon) : /heavy|brawling/i.test(w.category || "") && !CUTS.test(w.name || ""));
-/** O efeito de uma arma: o do tipo de dano; no físico, o do jeito como ela machuca (distância, mãos livres, concussiva ou lâmina). */
+/** Arma de corrente ou chicote: pelo ícone escolhido; sem ele, pela categoria Mangual. */
+const isChain = (w) => (w.icon ? ["flail", "whip", "nunchaku"].includes(w.icon) : /flail/i.test(w.category || ""));
+/** O efeito de uma arma: o do tipo de dano; no físico, o do jeito como ela machuca (distância, mãos livres, corrente, concussiva ou lâmina). */
 export const weaponFx = (w) => {
   if (w.type && !w.noType && w.type !== "physical") return w.type;
   if (!w.melee) return "ranged";
   if (w.name === "Unarmed Strike") return "fist";
-  return isBlunt(w) ? "blunt" : "physical";
+  return isChain(w) ? "chain" : isBlunt(w) ? "blunt" : "physical";
 };
 
 const make = {};
@@ -583,6 +585,56 @@ make.blunt = () => {
   return { exp: Array(N).fill(1.5), wide: W, rest, seq, corner: 1, shift: 165, layers };
 };
 
+// Físico, corrente (chicote, mangual, nunchaku): a corrente descansa na borda. Uma onda a percorre e levanta os elos, outra
+// volta, e ela estica num tranco e vibra. Os elos se alternam de frente (anel) e de lado (barra), como os de verdade.
+make.chain = () => {
+  const W = 528, N = 96, S = 13.5, layers = [[], [], [], []]; // poeira, sombra, aço, luz
+  const waves = [[0, 1, 1], [0.3, 0.7, -1]]; // quando, força, sentido
+  const bump = (x, c, w) => Math.exp(-(((x - c) / w) ** 2)), oval = (rx, ry, x = 0, y = 0) => Array.from({ length: 10 }, (_, j) => [x + rx * 1.03 * Math.cos((j * TAU) / 10), y + ry * 1.03 * Math.sin((j * TAU) / 10)]);
+  const ring = (at, a, b) => smooth([...a].reverse().map(at)) + smooth(b.map(at)); // mesmo sentido de `same`; o de dentro, ao contrário, abre o furo
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", "", ""], tight = step((t - 0.58) / 0.08) * (1 - step((t - 0.86) / 0.13));
+    const way = [], run = [0];
+    for (let j = 0; j < 110; j++) {
+      const s = j / 109;
+      let y = 33 + 2.2 * Math.sin(s * 23) * (1 - tight);
+      for (const [p, k, d] of waves) {
+        const u = (t - p) / 0.42, c = d > 0 ? -0.15 + 1.3 * u : 1.15 - 1.3 * u;
+        if (u > 0 && u < 1) y -= k * (46 * bump(s, c, 0.1) - 9 * bump(s, c - 0.19 * d, 0.07)) * Math.min(1, s * 9, (1 - s) * 9);
+      }
+      y -= tight * (11 * Math.sin(Math.PI * s) ** 0.7 + 2.6 * Math.sin(Math.PI * 4 * s) * Math.cos(i * 1.9) * Math.exp(-Math.max(0, t - 0.62) * 9));
+      way.push([-2 + s * (W + 4), Math.min(35, y)]);
+      if (j) run.push(run[j - 1] + Math.hypot(way[j][0] - way[j - 1][0], way[j][1] - way[j - 1][1]));
+    }
+    const len = run.at(-1), n = Math.floor(len / (S * 1.28)) | 1; // ímpar: as duas pontas ficam iguais
+    const at = (d) => { const e = Math.min(len, Math.max(0, d)); let j = 1; while (j < run.length - 1 && run[j] < e) j++; const k = (e - run[j - 1]) / (run[j] - run[j - 1]); return [way[j - 1][0] + (way[j][0] - way[j - 1][0]) * k, way[j - 1][1] + (way[j][1] - way[j - 1][1]) * k]; };
+    for (const face of [0, 1]) for (let j = face; j < n; j += 2) { // primeiro os anéis; as barras passam por cima
+      const d = ((j + 0.5) * len) / n, [x, y] = at(d), a = at(d - S / 2), b = at(d + S / 2), an = Math.atan2(b[1] - a[1], b[0] - a[0]), c = Math.cos(an), q = Math.sin(an);
+      const put = ([u, v]) => [x + S * (u * c - v * q), y + S * (u * q + v * c)];
+      if (face) {
+        D[1] += same([[-1, -0.14], [-0.8, -0.3], [0.8, -0.3], [1, -0.14], [1, 0.14], [0.8, 0.3], [-0.8, 0.3], [-1, 0.14]].map(put));
+        D[2] += same([[-0.9, -0.06], [-0.75, -0.2], [0.75, -0.2], [0.9, -0.06], [0.8, 0.1], [-0.8, 0.1]].map(put));
+        D[3] += poly([[-0.6, -0.17], [0.3, -0.17], [0.25, -0.07], [-0.6, -0.07]].map(put));
+        continue;
+      }
+      D[1] += ring(put, oval(1.13, 0.81), oval(0.63, 0.31));
+      D[2] += ring(put, oval(1, 0.68, -0.02, -0.03), oval(0.74, 0.42, -0.02, -0.03));
+      D[3] += strip(Array.from({ length: 6 }, (_, k) => { const z = -an + Math.PI * 1.08 + k * 0.23; return put([0.9 * Math.cos(z), 0.58 * Math.sin(z) - 0.04]); }), (v) => S * 0.085 * Math.sin(Math.PI * (0.08 + 0.84 * v)), same); // sempre no alto à esquerda, mesmo com o elo girado
+    }
+    for (const [p, , d] of waves) {
+      const u = (t - p) / 0.42;
+      if (u > 0 && u < 1) for (let k = 0; k < 5; k++) { // poeira que a onda levanta atrás dela
+        const v = (u * 3 + k * 0.2) % 1, c = (d > 0 ? -0.15 + 1.3 * (u - v * 0.1) : 1.15 - 1.3 * (u - v * 0.1)) * W, r = (1 + 0.8 * ((k * 2) % 3)) * (1 - v), x = c - d * (20 + 16 * v) + k * 4, y = 38 - 52 * v * (1 - v);
+        if (c > 10 && c < W - 10 && r > 0.4) D[k % 2 ? 0 : 3] += same([[x - 2 * r * d, y + r], [x - 0.2 * r, y - r], [x + r * d, y], [x, y + r]], new Set([0]));
+      }
+    }
+    D[1] += same([[0, 40], [W, 40], [W, 43], [0, 43]], new Set([0, 1, 2, 3]));
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 20, seq = Array.from({ length: N / 2 }, (_, i) => (rest + i * 2) % N); // ao rolar a arma, a volta inteira no dobro da velocidade
+  return { exp: Array(N).fill(1.5), wide: W, caps: [0, 2.4], rest, seq, corner: 1, shift: 110, layers };
+};
+
 // Físico, à distância: tiro carregado. Um projétil recua devagar, tremendo, enquanto o ar se enrola em volta dele; não atira.
 make.ranged = () => {
   const W = 528, N = 96, S = 2.3, layers = Array.from({ length: 8 }, () => []); // ar atrás (2), sombra, aço, pena, luz, ar na frente (2)
@@ -740,6 +792,7 @@ export const FX_TONES = {
   physical: ["#4b5056", "#a8a6a3", "#f2b552", "#f6f4ee"], // sombra, aço, brasa e faísca
   ranged: ["#4b5056", "#a8a6a3", "#4b5056", "#a8a6a3", "#f0a93c", "#f6f4ee", "#a8a6a3", "#f6f4ee"], // ar atrás, sombra, aço, pena, luz, ar na frente
   blunt: ["#8a8178", "#4b5056", "#a8a6a3", "#f6f4ee"], // poeira, sombra, metal e luz
+  chain: ["#8a8178", "#4b5056", "#a8a6a3", "#f6f4ee"], // poeira, sombra, aço e luz
   fist: ["#4b5056", "#a8a6a3", "#f6f4ee", "#f6f4ee"], // sombra, pedra, luz e pressão
   arcane: ["#61508f", "#a78bfa", "#e4dcff"], // fundo, corpo e luz
   portrait: ["#a3361b", "#ee6b25"],
