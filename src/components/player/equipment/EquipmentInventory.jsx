@@ -31,6 +31,7 @@ import { equipDiff } from "../../../libs/equipCompare";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
 import { playSfx } from "@/lib/sfx";
+import { flyGear } from "@/lib/moves";
 
 export const KINDS = {
   weapon: { label: "Arma", plural: "Armas", icon: Sword, list: "weapons" },
@@ -176,7 +177,7 @@ function applyOrder(setPlayer, keys, place) {
   });
 }
 
-function itemName(entry, t) {
+export function itemName(entry, t) {
   const { kind, item } = entry;
   return t(kind === "custom" ? normalizeCustom(item).name : item.name || "") || KINDS[kind].label;
 }
@@ -555,6 +556,8 @@ function ItemCard({ entry, diff, t, isEditMode, onToggle, onEdit, onDelete, onGi
 
   return (
     <article
+      data-gear={entry.key}
+      data-gear-at="bag"
       className={cn(
         "relative isolate flex flex-col gap-2 rounded-xl border bg-card p-3 transition-colors",
         on ? "border-primary/60 bg-primary/5 shadow-[0_0_0_1px_var(--color-primary)]/10" : "hover:border-foreground/20"
@@ -641,7 +644,7 @@ function ItemRow({ entry, diff, t, isEditMode, onToggle, onEdit, onDelete, onGiv
   const on = !!item.isEquipped;
 
   return (
-    <div className={cn("relative isolate rounded-xl border bg-card transition-colors", on ? "border-primary/50 bg-primary/5" : "hover:border-foreground/20")}>
+    <div data-gear={entry.key} data-gear-at="bag" className={cn("relative isolate rounded-xl border bg-card transition-colors", on ? "border-primary/50 bg-primary/5" : "hover:border-foreground/20")}>
       <DamageAura type={auraOf(kind, item)} />
       <EquipGlint kind={kind} on={on} />
       <div className="flex items-center gap-2.5 px-2.5 py-2">
@@ -906,6 +909,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
   const toggle = (entry) => {
     const want = !entry.item.isEquipped;
     playSfx(want ? "equip" : "stow");
+    flyGear(entry.key, want, itemName(entry, t));
     let swapped = [];
     setPlayer((p) => {
       const out = applyEquip(p, entry, want);

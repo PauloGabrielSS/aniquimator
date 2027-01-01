@@ -42,9 +42,10 @@ import { damageType } from "../../../libs/damageTypes";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, currentDice, getEquipment, normalizeCustom, rollAttack } from "../../../libs/playerEquipment";
-import { allItems, applyEquip, handsOf, isUnarmed, SlotPicker } from "../equipment/EquipmentInventory";
+import { allItems, applyEquip, handsOf, isUnarmed, itemName, SlotPicker } from "../equipment/EquipmentInventory";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { playSfx } from "@/lib/sfx";
+import { flyGear } from "@/lib/moves";
 import { spendFabula } from "../../../libs/fabula";
 import { paidWithHp, tellDealt } from "../../../libs/triggers";
 import { askFabula, guard } from "@/components/shell/ConfirmHost";
@@ -487,7 +488,7 @@ function Slot({ icon: Icon, flip, label, entry, kinds, items, player, isEditMode
   const pick = { player, editable: isEditMode, label, items, kinds, current: entry, onToggle, t };
   const fits = items.filter((e) => kinds.includes(e.kind) && !e.item.isEquipped).length;
   return (
-    <div role="group" aria-label={`${label}: ${entry ? "em uso" : "livre"}`} className={cn("flex min-w-0 flex-col gap-1.5", wide && "sm:col-span-2")}>
+    <div data-gear={entry?.key} data-gear-at={entry ? "slot" : undefined} role="group" aria-label={`${label}: ${entry ? "em uso" : "livre"}`} className={cn("flex min-w-0 flex-col gap-1.5", wide && "sm:col-span-2")}>
       <div className="flex h-6 items-center gap-1.5 text-xs font-semibold text-muted-foreground">
         <Icon className={cn("size-3.5", flip && "-scale-x-100")} /> {label}
         {entry && isEditMode && (
@@ -527,6 +528,7 @@ function BodySlots({ player, setPlayer, eq, card }) {
   const toggle = (entry) => {
     const want = !entry.item.isEquipped;
     playSfx(want ? "equip" : "stow");
+    flyGear(entry.key, want, itemName(entry, t));
     const { swapped } = applyEquip(player, entry, want);
     setPlayer((p) => applyEquip(p, entry, want).next);
     if (swapped.length) toast.success(`Guardado na mochila: ${swapped.filter(Boolean).map((n) => t(n)).join(", ")}`);

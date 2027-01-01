@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Coins, Feather, Info, Minus, Plus } from "lucide-react";
 import { Balloon } from "@/components/ui/balloon";
 import { Button } from "@/components/ui/button";
@@ -6,6 +6,8 @@ import VitalIcon from "@/components/shell/VitalIcon";
 import SpinButtons from "@/components/shell/SpinButtons";
 import { askFabula } from "@/components/shell/ConfirmHost";
 import { playSfx } from "@/lib/sfx";
+import { spendTrail } from "@/lib/moves";
+import Roll from "@/components/shell/Roll";
 import { cn } from "@/lib/utils";
 import { playerCounters } from "../../../libs/classResources";
 import { fabulaPoints, gainFabula, spendFabula, withFabula } from "../../../libs/fabula";
@@ -77,6 +79,17 @@ function Vital({ s, player, setPlayer, first, phone }) {
   );
 }
 
+/** Ponto raro (Fabula e os da classe): o número gira e, ao gastar, o ícone sobe e some. */
+function RarePoint({ n, children, ...rest }) {
+  const icon = useRef(null);
+  const last = useRef(n);
+  useLayoutEffect(() => {
+    if (n < last.current) spendTrail(icon.current?.querySelector("svg"));
+    last.current = n;
+  }, [n]);
+  return <span ref={icon} className="contents"><Point {...rest}><Roll value={n} />{children}</Point></span>;
+}
+
 const Point = ({ label, icon: Icon, color, children }) => (
   <>
     <span className="flex items-center gap-1 text-xs font-medium whitespace-nowrap text-muted-foreground">{Icon && <Icon className="size-3.5 shrink-0" style={{ color }} />}<span className="max-w-24 truncate">{label}</span></span>
@@ -86,7 +99,7 @@ const Point = ({ label, icon: Icon, color, children }) => (
 
 function Fabula({ player, setPlayer }) {
   const n = fabulaPoints(player);
-  const face = <Point label="Fabula" icon={Feather} color="#0ea5e9">{n}</Point>;
+  const face = <RarePoint n={n} label="Fabula" icon={Feather} color="#0ea5e9" />;
   if (!setPlayer) return <div className={cell}>{face}</div>;
   return (
     <Balloon label="Ajustar Pontos de Fabula" className="w-72" trigger={<button type="button" aria-label={`${n} Pontos de Fabula. Ajustar`} className={cn(cell, live)}>{face}</button>}>
@@ -136,7 +149,7 @@ function Counters({ player, setPlayer }) {
   const shown = list.slice(0, MAX_COUNTERS);
   const rest = list.length - shown.length;
   const cells = [
-    ...shown.map((c) => ({ key: c.key, name: c.name, face: <Point label={c.resource?.short || c.name} icon={counterIcon(player, c.key)} color={counterColor(c.key)}>{c.current}{c.max ? <span className="text-xs font-medium text-muted-foreground"> / {c.max}</span> : null}</Point> })),
+    ...shown.map((c) => ({ key: c.key, name: c.name, face: <RarePoint n={c.current} label={c.resource?.short || c.name} icon={counterIcon(player, c.key)} color={counterColor(c.key)}>{c.max ? <span className="text-xs font-medium text-muted-foreground"> / {c.max}</span> : null}</RarePoint> })),
     ...(rest ? [{ key: "+", name: "Outros pontos especiais", face: <Point label="Outros">+{rest}</Point> }] : []),
   ];
   return cells.map((c) => (!setPlayer ? <div key={c.key} className={cell}>{c.face}</div> : (

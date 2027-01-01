@@ -1,6 +1,7 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Check, Compass, Crown, Infinity as InfinityIcon, Layers, Plus, RotateCcw, Search, Swords, Undo2, Zap } from "lucide-react";
 import { motion } from "motion/react";
+import { SPRING } from "@/lib/motion";
 import useHold, { HOLD_FILL } from "@/hooks/useHold";
 import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
 import SkillPrep, { canPrepare } from "./SkillPrep";
@@ -9,6 +10,7 @@ import { useTranslate } from "../../../translation/translate";
 import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
+import { cascade } from "@/lib/moves";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import { readableOn } from "@/theme/build";
 import DetailPanel from "../../shell/DetailPanel";
@@ -195,6 +197,7 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, a
   const ready = !used && (prepares || canTrack(limit));
   return (
     <li
+      data-skill-card
       style={paint(skill, cls)}
       className={cn(
         "relative flex flex-col overflow-hidden rounded-xl border pl-13 transition-[border-color,translate,scale] duration-200 hover:-translate-y-0.5 has-[>button:active]:scale-[0.99] hover:border-[var(--cls)] has-[button:focus-visible]:border-[var(--cls)]",
@@ -204,10 +207,12 @@ function SkillLine({ skill, t, player, setPlayer, tag, cls, onOpen, onPrepare, a
       )}
     >
       {/* Presa ao card, não ao botão: o botão encolhe ao ser apertado e levaria a lombada junto. */}
-      <span aria-hidden="true" data-spine className={cn("pointer-events-none absolute inset-y-0 left-0 grid w-13 place-items-center bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]", used && "opacity-50 grayscale")}>
-        <SkillGlyph skill={skill} className={cn("size-7", INK)} />
+      <span aria-hidden="true" data-spine className={cn("pointer-events-none absolute inset-y-0 left-0 grid w-13 place-items-center bg-[color-mix(in_oklab,var(--foreground)_7%,var(--card))]")}>
+        {/* Gasta, a cor escorre; quando volta (novo turno, nova cena…), enche de novo. */}
+        <motion.span data-full={!used || undefined} className="absolute inset-0 origin-bottom bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]" initial={false} animate={{ scaleY: used ? 0 : 1 }} transition={SPRING} />
+        <SkillGlyph skill={skill} className={cn("relative size-7 transition-[color,opacity] duration-300", used ? "text-muted-foreground opacity-60" : INK)} />
       </span>
-      <button type="button" data-no-press aria-haspopup="dialog" onClick={onOpen} className={cn("-ml-13 flex min-w-0 flex-1 items-start py-3 pl-[4.125rem] pr-3 text-left outline-none", used && "opacity-50 grayscale")}>
+      <button type="button" data-no-press aria-haspopup="dialog" onClick={onOpen} className={cn("-ml-13 flex min-w-0 flex-1 items-start py-3 pl-[4.125rem] pr-3 text-left outline-none transition-[opacity,filter] duration-300", used && "opacity-50 grayscale")}>
         <span className="min-w-0 flex-1">
           <span className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
             <span className="min-w-0 text-[0.9375rem] font-semibold leading-tight [overflow-wrap:anywhere]">{name}</span>
@@ -419,6 +424,14 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
   const [only, setOnly] = useState([]);
   const [asked, setAsked] = useState(null); // habilidade que a busca da ficha mandou abrir
   const [picked, setPicked] = useState(""); // classe escolhida na vitrine
+  const list = useRef(null);
+  const shownFor = useRef(picked);
+  // Trocar de classe na vitrine: as habilidades entram em cascata (só aqui; nas abas, cansaria).
+  useLayoutEffect(() => {
+    if (shownFor.current === picked) return;
+    shownFor.current = picked;
+    cascade(list.current?.querySelectorAll("[data-skill-card]") || []);
+  }, [picked]);
   const [prep, setPrep] = useState(null); // { skill, cls }: habilidade em preparo na ilha
   const prepare = canSelf ? (skill, cls) => setPrep({ skill, cls }) : undefined;
   useSheetJump("skill", ({ name, cls, act }) => {
@@ -529,7 +542,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
             <Button size="sm" variant="ghost" onClick={() => setPicked("")}>Ver todas</Button>
           </div>
         )}
-        <SkillsByUse asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} />
+        <div ref={list}><SkillsByUse asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} /></div>
         {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{q || only.length ? "Nada encontrado." : "Nenhuma habilidade aprendida nesta classe."}</p>}
       </div>
     </SectionCard>

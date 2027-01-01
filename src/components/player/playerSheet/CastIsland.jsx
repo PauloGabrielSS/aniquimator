@@ -148,6 +148,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
         >
           <IslandShell
             floor="prep"
+            fromPress={!inDialog}
             face={face}
             wide={!small}
             crown={fx && !inDialog && face === "prep" ? (width) => <CelEdge kind={fx} color={color} width={width} /> : undefined}

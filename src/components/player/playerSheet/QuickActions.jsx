@@ -25,6 +25,7 @@ import { applyMoment, canTrack, isUsed, undoMoment } from "../../../libs/moments
 import { fabulaPoints, spendFabula } from "../../../libs/fabula";
 import { askFabula } from "@/components/shell/ConfirmHost";
 import { playSfx } from "@/lib/sfx";
+import { flyGear } from "@/lib/moves";
 import PotionShop, { PotionIcon } from "./PotionShop";
 
 /** Testes que dá para fixar: os pares mais usados em Fabula Ultima. */
@@ -112,6 +113,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
   const gear = allItems(player).filter((e) => e.kind !== "item" && e.item.name && !isUnarmed(e));
   const gearName = (e) => t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name) || "Item";
   const equip = (e) => {
+    flyGear(e.key, true, gearName(e));
     const { next, swapped = [] } = applyEquip(player, e, true);
     setPlayer((p) => applyEquip(p, allItems(p).find((x) => x.key === e.key) || e, true).next);
     playSfx("equip");

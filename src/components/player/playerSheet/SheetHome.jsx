@@ -148,6 +148,7 @@ function State({ player, setPlayer, can, effects, uid, d }) {
   const raised = working.filter((x) => x.boost);
   const others = working.filter((x) => !x.boost);
   const none = !conditions.length && !immune.length && !working.length;
+  const row = [...conditions, ...working].map((x) => x.key).join(); // só a entrada ou saída de alguém move os vizinhos
   const off = (key) => setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: false } }));
   return (
     <section aria-label="Estado" className="mt-5">
@@ -157,11 +158,11 @@ function State({ player, setPlayer, can, effects, uid, d }) {
         <div className="relative flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full sm:flex-1">
           <AnimatePresence initial={false} mode="popLayout">
             {/* Condições primeiro: são o que mais muda a jogada. */}
-            {conditions.map((x) => <Slot key={x.key} {...STAMPED}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} /></Slot>)}
-            {raised.map((x) => <Slot key={x.key} {...PLAIN}><Chip it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} /></Slot>)}
+            {conditions.map((x) => <Slot key={x.key} {...STAMPED} layoutDependency={row}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} /></Slot>)}
+            {raised.map((x) => <Slot key={x.key} {...PLAIN} layoutDependency={row}><Chip it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} /></Slot>)}
             {/* Efeitos: só o símbolo; nome e duração na dica e na janela. */}
-            {others.map((x) => <Slot key={x.key} {...PLAIN}><EffectIcon it={x} note={x.note} onOpen={() => setOpenKey(x.key)} /></Slot>)}
-            {immune.length > 0 && <Slot key="immune" {...PLAIN} className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</Slot>}
+            {others.map((x) => <Slot key={x.key} {...PLAIN} layoutDependency={row}><EffectIcon it={x} note={x.note} onOpen={() => setOpenKey(x.key)} /></Slot>)}
+            {immune.length > 0 && <Slot key="immune" {...PLAIN} layoutDependency={row} className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</Slot>}
           </AnimatePresence>
           {none && <span className="text-sm text-muted-foreground">Nada ativo</span>}
         </div>

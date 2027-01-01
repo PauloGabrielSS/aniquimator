@@ -74,6 +74,7 @@ import { counterLook } from "@/libs/counterLooks";
 import { frameOf, frameShadow } from "@/libs/charLook";
 import { SPRING } from "@/lib/motion";
 import { AFFINITY } from "../../../libs/affinity";
+import Roll from "@/components/shell/Roll";
 import { HIT } from "../../../libs/triggers";
 export { AFFINITY };
 
@@ -1372,16 +1373,16 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
           badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
           label={band ? <>{a.name} <DieShape size={at.current} className="size-2.5 text-primary opacity-40" /></> : a.short}
           value={
-            <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="relative inline-block">
+            <span className="relative inline-flex">
               {/* O dado de antes fica ao lado, fora do fluxo: o cartão não cresce e o dado atual segue no centro. */}
               {changed && band && <s aria-hidden="true" className="absolute right-full top-1/2 mr-1.5 hidden @sm:block -translate-y-1/2 text-xs font-medium text-muted-foreground">d{at.base}</s>}
-              d{at.current}
+              <Roll value={at.current}>d{at.current}</Roll>
               {at.over ? (
                 <sup className={cn("ml-0.5 text-xs font-bold", at.over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
                   {at.over > 0 ? `+${at.over}` : `−${-at.over}`}
                 </sup>
               ) : null}
-            </motion.span>
+            </span>
           }
           sub={changed && !band ? <span className="line-through">d{at.base}</span> : null}
           tone={at.current < at.base ? "text-rose-700 dark:text-rose-400" : at.current > at.base ? "text-emerald-700 dark:text-emerald-400" : ""}

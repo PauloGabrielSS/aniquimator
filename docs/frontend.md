@@ -171,6 +171,7 @@ Opções em Configurações > Idioma e acessibilidade, guardadas por aparelho em
 - [`CommandPalette.tsx`](../src/components/shell/CommandPalette.tsx): busca rápida (`Ctrl+K`) por páginas, fichas e NPCs.
 - [`Folders.jsx`](../src/components/shell/Folders.jsx): pastas das galerias de personagens e de NPCs (coleção `pc-folders`, campo `kind`).
 - [`lib/undoRemove.js`](../src/lib/undoRemove.js): excluir com "Desfazer" por alguns segundos.
+- [`lib/moves.js`](../src/lib/moves.js): movimentos curtos da ficha moderna: a ilha cresce do botão clicado (`lastPress`, `IslandShell fromPress`), o item voa entre a mochila e o encaixe (`flyGear`, pelas marcas `data-gear` e `data-gear-at`), o ponto raro gasto sobe e some (`spendTrail`) e as habilidades entram em cascata ao escolher uma classe na vitrine (`cascade`). [`Roll`](../src/components/shell/Roll.jsx) gira um valor que mudou (dado do atributo, Fabula). A lombada da habilidade gasta esvazia e enche de novo quando ela volta.
 - [`lib/motionPref.ts`](../src/lib/motionPref.ts): preferência de movimento reduzido; o `MotionConfig` da raiz respeita.
 - [`toast.tsx`](../src/components/shell/toast.tsx) mostra avisos curtos (até 3 por vez): o tempo cresce com o texto, a contagem para com o ponteiro, o foco ou a aba escondida, o mesmo aviso repetido vira um contador, e dá para fechar no X ou arrastando para o lado. Use ele para avisos, não o `Snackbar` do MUI. `globalConfirm` ([`utility/globalConfirm.js`](../src/utility/globalConfirm.js)) pede confirmação.
 

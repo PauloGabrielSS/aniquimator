@@ -3,6 +3,7 @@ import { AnimatePresence, animate, motion, useIsPresent } from "motion/react";
 import { SPRING, SPRING_CSS } from "@/lib/motion";
 import { motionLevel, useReducedMotion } from "@/lib/motionPref";
 import { setFloor } from "@/lib/floor";
+import { lastPress } from "@/lib/moves";
 import { cn } from "@/lib/utils";
 
 const BORDER = 4; // borda de 2 px dos dois lados
@@ -13,14 +14,15 @@ function Face({ width, max, onSize, children }) {
   const ref = useRef(null);
   const present = useIsPresent();
   useLayoutEffect(() => {
-    if (!present) return undefined;
+    // Sem a largura livre, o conteúdo ainda está esticado numa linha só: medir agora estufaria a ilha.
+    if (!present || !max) return undefined;
     const el = ref.current;
     const measure = () => onSize(el.offsetWidth + BORDER, el.offsetHeight + BORDER);
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, [present, onSize]);
+  }, [present, onSize, max]);
   return (
     <motion.div
       ref={ref}
@@ -65,12 +67,17 @@ function leave(el) {
  * Corpo das ilhas do pé da tela: um bloco só, que muda de tamanho com mola quando
  * o conteúdo muda. `face` é o estado (preparo, resultado, pílula): trocar de estado
  * funde um conteúdo no outro. `floor`: o andar na pilha de avisos (`lib/floor.js`). `wide` ocupa a largura toda, até 576 px.
+ * `fromPress`: nasce do botão que acabou de ser clicado (só nas ilhas presas à tela).
  * `crown(largura)`: desenho que sai da borda de cima (só no PC); `inside(largura)`, atrás do conteúdo.
  */
-export default function IslandShell({ floor, face, wide, crown, inside, className, children, ...rest }) {
+export default function IslandShell({ floor, face, wide, crown, inside, fromPress = false, className, children, ...rest }) {
   const box = useRef(null);
   const shell = useRef(null);
   const calm = useReducedMotion();
+  const [start] = useState(() => {
+    const p = fromPress && lastPress();
+    return p ? { opacity: 0, x: p.x - window.innerWidth / 2, y: p.y - window.innerHeight + 64, scale: 0.3, width: Math.min(WIDE + BORDER, window.innerWidth - 24), height: 64 } : { opacity: 0, x: 0, y: 24, scale: 0.92 };
+  });
   const [avail, setAvail] = useState(0);
   const [size, setSize] = useState(null);
   const onSize = useCallback((width, height) => setSize((s) => (s?.width === width && s.height === height ? s : { width, height })), []);
@@ -101,8 +108,8 @@ export default function IslandShell({ floor, face, wide, crown, inside, classNam
       <motion.section
         ref={shell}
         layoutRoot
-        initial={{ opacity: 0, y: 24, scale: 0.92 }}
-        animate={{ opacity: 1, y: 0, scale: 1, ...size }}
+        initial={start}
+        animate={{ opacity: 1, x: 0, y: 0, scale: 1, ...size }}
         exit={{ opacity: 0, y: 16, scale: 0.95 }}
         transition={{ ...SPRING, width: grow, height: grow }}
         className={cn("pointer-events-auto relative box-border flex items-end justify-center overflow-hidden rounded-3xl border-2 shadow-xl backdrop-blur-md", className)}
