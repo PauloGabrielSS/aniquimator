@@ -29,6 +29,11 @@ function smooth(p, sharp = new Set()) {
   }
   return d + "Z";
 }
+/** `smooth` sempre no mesmo sentido: as formas de uma camada somam, sem abrir buraco onde se cruzam. */
+function same(p, sharp = new Set()) {
+  const area = p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0);
+  return area > 0 ? smooth([...p].reverse(), new Set([...sharp].map((i) => p.length - 1 - i))) : smooth(p, sharp);
+}
 const poly = (p) => `M${p.map((a) => a.map(f).join(" ")).join("L")}Z`;
 
 const step = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x)); // começa e termina devagar
@@ -104,8 +109,7 @@ make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 
 // sobem em arco e entram por cima. Giram todas no mesmo sentido, aceleram e somem atrás dele. Só as fitas recebem luz.
 make.dark = () => {
   const W = 528, N = 72, X = 196, Y = 6, R = 22, EDGE = 35, r = rng(61), frames = (draw) => Array.from({ length: N }, (_, i) => draw(i / N));
-  const turn = (p) => (p.reduce((s, a, i) => { const b = p[(i + 1) % p.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0) > 0 ? [...p].reverse() : p); // mesmo sentido: as formas somam
-  const shape = (p) => smooth(turn(p));
+  const shape = (p) => same(p);
   // O caminho de cada fita, em passos iguais: a borda, a entrada na órbita e a espiral.
   const ways = Array.from({ length: 30 }, (_, i) => {
     const right = i % 3 !== 0, far = 0.5 + r() * 0.5, lane = r() * 7, pts = [];
@@ -342,12 +346,53 @@ make.air = () => {
   return { exp: Array(20).fill(2), tile: TILE, layers: [loop(20, (t) => S.filter((_, i) => i % 2).map((s) => ribbon(s, s[0], t)).join("")), loop(20, (t) => S.filter((_, i) => !(i % 2)).map((s) => ribbon(s, s[0], t)).join(""))] };
 };
 
-// Luz: pontas finas de tamanhos diferentes que respiram fora de compasso.
+// Luz: duas fitas largas que correm sobre a borda e torcem no ar, uma contra a outra. Onde a fita vira de lado ela
+// afina até um fio; a frente é clara e o avesso, dourado. É caminho de energia, não símbolo: nada de sol, asa ou feixe.
 make.light = () => {
-  const r = rng(61), size = [1, 0.34, 0.62, 0.28, 0.8, 0.4];
-  const S = Array.from({ length: 12 }, (_, i) => ({ x: ((i + 0.5) * TILE) / 12 + (r() - 0.5) * 5, h: 34 * size[i % 6], w: 5 + 3 * size[i % 6], p: (i * 0.29) % 1 }));
-  const ray = (s, x, t, k) => { const h = (s.h * (0.72 + 0.28 * Math.sin(TAU * (t + s.p))) + 4) * k, w = s.w * k; return `M${f(x - w)} 42Q${f(x - w * 0.22)} ${f(41 - h * 0.3)} ${f(x)} ${f(41 - h)}Q${f(x + w * 0.22)} ${f(41 - h * 0.3)} ${f(x + w)} 42Z`; };
-  return { exp: Array(16).fill(2), tile: TILE, layers: [1, 0.58].map((k) => loop(16, (t) => S.map((s) => ray(s, s.x, t, k)).join(""))) };
+  const W = 528, N = 96, M = 64, layers = [[], [], [], []];
+  const BANDS = [[1, 30, 17, 0, 1, 1.35], [19, 18, 10, 2.2, -1, 1.8]]; // altura, onda, meia largura, fase, sentido, voltas
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = ["", "", "", ""]; // avesso, luz do avesso, frente, luz da frente
+    for (const [y0, amp, w, ph, dir, turns] of BANDS) {
+      const run = TAU * t * dir;
+      const mid = (s) => {
+        const e = step(s * 3.2) * step((1 - s) * 3.2); // as pontas nascem e morrem na borda
+        return [-6 + s * (W + 12) + 10 * Math.sin(s * 9 - run + ph) * e, 41 - (41 - y0) * e + amp * e * (0.62 * Math.sin(s * TAU * 1.25 - run + ph) + 0.38 * Math.sin(s * TAU * 2.4 - run * 2 + ph * 2))];
+      };
+      const P = Array.from({ length: M + 1 }, (_, j) => {
+        const s = j / M, p = mid(s), q = mid(s + 0.004), m = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        const face = Math.cos(s * TAU * turns - run + ph * 1.3); // 1: de frente; -1: pelo avesso
+        return { s, p, face, n: [-(q[1] - p[1]) / m, (q[0] - p[0]) / m], h: Math.max(0.9, Math.abs(face) * w * Math.min(1, s * 5, (1 - s) * 5) ** 0.7 * (0.8 + 0.2 * Math.sin(s * 15 + TAU * t))) };
+      });
+      // Cada trecho seguido que passa em `ok`, da margem `a` até a `b` (em meias larguras; negativo é para cima).
+      const part = (ok, a, b) => {
+        let out = "", g = [];
+        const edge = (o, v) => [o.p[0] + o.n[0] * o.h * v, o.p[1] + o.n[1] * o.h * v];
+        const close = () => {
+          if (g.length > 3) out += same([...g.map((o) => edge(o, a(o))), ...[...g].reverse().map((o) => edge(o, b(o)))], new Set([0, g.length - 1, g.length, 2 * g.length - 1]));
+          g = [];
+        };
+        P.forEach((o) => { if (ok(o)) g.push(o); else { if (g.length) g.push(o); close(); } });
+        close();
+        return out;
+      };
+      D[0] += part((o) => o.face < 0, () => 1, () => -1);
+      D[1] += part((o) => o.face < -0.2, () => 0.95, () => 0.42);
+      D[2] += part((o) => o.face >= 0, () => 1, () => -1);
+      D[3] += part((o) => o.face > 0.12, () => -0.95, (o) => -0.1 - 0.25 * Math.sin(o.s * 20 - TAU * t * 2));
+    }
+    const skin = [[-20, 43]];
+    for (let j = 0; j <= 30; j++) { const x = -14 + (j * (W + 28)) / 30; skin.push([x, 42 - (2.4 + 1.2 * Math.sin(x * 0.045 + TAU * t) + 0.7 * Math.sin(x * 0.11 - TAU * t)) * Math.min(1, j / 3, (30 - j) / 3)]); }
+    D[2] += same([...skin, [W + 20, 43]]);
+    // Gotas levadas pela corrente das fitas.
+    for (let k = 0; k < 14; k++) {
+      const u = (t * (1 + (k % 2)) + k * 0.382) % 1, x = 40 + ((k * 131) % (W - 80)) + 34 * u, y = 30 - 4 * ((k * 3) % 5) - 30 * u + 6 * Math.sin(u * 7 + k), q = (1 + (2 * ((k * 5) % 7)) / 7) * Math.sin(Math.PI * u) ** 0.7;
+      if (q > 0.5) D[k % 3 ? 2 : 3] += same([[x - 2.8 * q, y + 1.9 * q], [x - 0.5 * q, y - 0.9 * q], [x + q, y - 0.7 * q], [x + 0.9 * q, y + 0.5 * q], [x, y + q]], new Set([0]));
+    }
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const seq = Array.from({ length: N / 2 }, (_, i) => (54 + i * 2) % N); // ao rolar a arma, uma volta no dobro da velocidade
+  return { exp: Array(N).fill(1.5), wide: W, rest: 54, seq, corner: 1, shift: 120, layers };
 };
 
 // Físico: cortes rápidos que riscam a borda e deixam uma pausa.
@@ -394,7 +439,7 @@ export const FX_TONES = {
   poison: ["#5f9130", "#cdea88"],
   bolt: ["#f6da48", "#fdf6cf"],
   air: ["#5b8f86", "#b2ded3"],
-  light: ["#8a7430", "#ffe48a"],
+  light: ["#b9801a", "#dca02a", "#ffe074", "#fff6cf"], // avesso e frente da fita, cada um com a sua luz
   physical: ["#aebbbb"],
   arcane: ["#a78bfa"],
   portrait: ["#a3361b", "#ee6b25"],
