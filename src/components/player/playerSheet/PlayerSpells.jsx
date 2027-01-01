@@ -1,4 +1,5 @@
 import { useSpend } from "@/lib/spend";
+import ExpandSearch from "@/components/shell/ExpandSearch";
 import { useSheetJump } from "@/lib/sheetJump";
 import { TypeIcon } from "../stats/types";
 import React, { useEffect, useRef, useMemo, useState } from "react";
@@ -561,6 +562,7 @@ const FILTERS = [
 export default function PlayerSpells({ player, setPlayer, isEditMode, book = false }) {
   const { t } = useTranslate();
   const [q, setQ] = useState("");
+  const [finding, setFinding] = useState(false); // lupa do topo aberta (PC)
   const [filter, setFilter] = useState("all");
   const [clsFilter, setClsFilter] = useState(""); // nome da classe; vazio = todas
   const [casting, setCasting] = useState(null);
@@ -649,10 +651,13 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
         title="Feitiços"
         meter={{ value: mp?.current ?? 0, max: mp?.max ?? 0, color: "var(--aq-mp, #0284c7)" }}
         action={
-          can && (
+          (can || (book && total > 3)) && (
             <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
+              {book && total > 3 && <ExpandSearch open={finding} onOpen={setFinding} value={q} onChange={setQ} label="Buscar feitiço" />}
+              {can && <>
               <SpendToggle checked={useMp} onChange={setUseMp} have={mp?.current ?? 0} />
               {groups.some((g) => g.spells.some((x) => x.isMagisphere)) && <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} label="Gastar PI (magisferas)" have={player.stats?.ip?.current ?? 0} />}
+              </>}
             </div>
           )
         }
@@ -690,7 +695,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                 })}
               </div>
             )}
-            {total > 3 && (
+            {!book && total > 3 && (
               <label className="relative ml-auto">
                 <Search className="absolute left-2 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground" />
                 <input
