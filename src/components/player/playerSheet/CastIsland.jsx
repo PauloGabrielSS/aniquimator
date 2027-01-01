@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { SPRING } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 import { useIslands, usePrepOpen } from "@/lib/islands";
+import { CelEdge } from "@/components/shell/CelFx";
 import { toast } from "@/components/shell/toast";
 import { useMyBattle } from "@local-db/battles";
 import AffTag from "../../battle/AffTag";
@@ -98,9 +99,10 @@ function Target({ target: x, onRemove, dmgType, pierce }) {
  * dos PV (veja lib/islands.js). `preview` é o efeito previsto, `onRemove(id)` tira
  * um alvo pela foto (com o aviso de afinidade a `dmgType`, se já revelada), `top` é uma faixa acima do título (cartas, dados) e `result` troca o preparo pelo que aconteceu.
  * Encolhe numa pílula (`pill`) pela alça; `restAfter` encolhe o resultado sozinho.
+ * `fx` é o elemento que sai da borda de cima durante o preparo (`CelEdge`).
  * Com `player` em combate aberto e fora da vez, oferece "Na minha vez".
  */
-export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, top, onRemove, onCancel, player, dmgType, pierce, pill, restAfter, children }) {
+export default function CastIsland({ open, anchor, color, title, targets = [], count, cost, preview, result, top, onRemove, onCancel, player, dmgType, pierce, pill, restAfter, fx, children }) {
   const [host, setHost] = useState(null);
   const bars = useBottomBars(open);
   const { crisis } = useIslands();
@@ -147,6 +149,7 @@ export default function CastIsland({ open, anchor, color, title, targets = [], c
             floor="prep"
             face={face}
             wide={!small}
+            crown={fx && face === "prep" ? (width) => <CelEdge kind={fx} color={color} width={width} /> : undefined}
             role="region"
             aria-label={result ? `Resultado de ${title}` : `Preparando ${title}`}
             drag={small ? false : "y"}

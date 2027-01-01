@@ -434,10 +434,9 @@ function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapFor
   );
 }
 
-function AccessoryCard({ item, t, delay = 0, slot, className }) {
+function AccessoryCard({ item, t, slot, className }) {
   return (
     <div className={cn("relative isolate rounded-xl border p-3", className)}>
-      <span aria-hidden="true" className="aq-glint aq-glint-gem"><i style={{ animationDelay: `${delay}s` }} /></span>
       <div className="flex items-center gap-2">
         <Gem className="size-4 text-muted-foreground" />
         <span className="font-semibold">{t(item.name)}</span>
@@ -598,7 +597,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode, title, h
               {eq.shields.map((s, i) => (
                 <ArmorCard key={`s${i}`} item={s} icon={ShieldHalf} kind="Escudo" t={t} />
               ))}
-              {eq.accessories.map((a, i) => <AccessoryCard key={`c${i}`} item={a} t={t} delay={i * 1.7} />)}
+              {eq.accessories.map((a, i) => <AccessoryCard key={`c${i}`} item={a} t={t} />)}
             </div>
           </Section>
         )}

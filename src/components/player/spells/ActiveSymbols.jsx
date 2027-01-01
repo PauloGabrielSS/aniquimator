@@ -358,7 +358,7 @@ function Altar({ active, limit, everyone, editable, rename, onDestroy, onNew }) 
                   style={{ "--sigil": m.color, "--i": i }}
                   className="group/slot flex w-full flex-col items-center gap-2 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  <span className={cn("aq-sigil-glow rounded-full transition-transform duration-200 group-hover/slot:-translate-y-1 group-active/slot:scale-95", on && "ring-2 ring-[var(--sigil)] ring-offset-4 ring-offset-card", i >= limit && limit > 0 && "ring-2 ring-red-500")}>
+                  <span className={cn("aq-sigil-disc rounded-full transition-transform duration-200 group-hover/slot:-translate-y-1 group-active/slot:scale-95", on && "ring-2 ring-[var(--sigil)] ring-offset-4 ring-offset-card", i >= limit && limit > 0 && "ring-2 ring-red-500")}>
                     <SymbolSigil meta={m} choice={a.choice ?? null} size={68} spin />
                   </span>
                   <span className="w-full min-w-0">
@@ -515,8 +515,8 @@ export default function ActiveSymbols({ learned = [], active = [], level = 0, on
             const bearer = bearerOf(a, everyone);
             return (
               <li key={a.id || i} className="aq-sigil-row overflow-hidden rounded-xl" style={{ "--sigil": meta.color, "--i": i }}>
-                <div className="aq-sigil-live relative flex items-center gap-2.5 p-1.5 pr-2">
-                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="aq-sigil-glow shrink-0 rounded-full" title="Ver efeito">
+                <div className="relative flex items-center gap-2.5 p-1.5 pr-2">
+                  <button type="button" onClick={() => setOpen(expanded ? null : a.id)} className="aq-sigil-disc shrink-0 rounded-full" title="Ver efeito">
                     <SymbolSigil meta={meta} choice={a.choice ?? null} size={52} />
                   </button>
                   <div className="flex min-w-0 flex-1 flex-col">

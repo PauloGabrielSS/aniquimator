@@ -11,7 +11,7 @@ import { SymbolDescription, symbolChoiceLabel } from "./SpellSymbolistSymbolsMod
 const R = 196; // raio em que ficam os encaixes
 const NODE = 80; // tamanho de um encaixe
 const INNER = 142; // raio do disco do meio
-const H = 2 * R + NODE + 104; // sobra para os nomes de cima e de baixo
+const H = 2 * R + NODE + 120; // sobra para os nomes de cima e de baixo
 const W = 2 * R + NODE;
 const SHADE = (c, pct, base = "var(--card)") => `color-mix(in oklab, ${c} ${pct}%, ${base})`;
 const pos = (i, n) => {
@@ -32,6 +32,7 @@ const lines = (n, turn = 0) =>
  */
 export default function SymbolCircle({ active, limit, editable, portrait, bearer, onDestroy, onNew }) {
   const [picked, setPicked] = useState(null);
+  const [born, setBorn] = useState(null); // recém-criado: solta uma onda, uma vez
   const cur = active.find((a) => a.id === picked) || active[0];
   const meta = cur && symbolMeta(cur);
   const tint = meta?.color || "var(--primary)";
@@ -43,7 +44,7 @@ export default function SymbolCircle({ active, limit, editable, portrait, bearer
   useEffect(() => {
     const made = active.find((a) => !known.current.has(a.id));
     known.current = new Set(active.map((a) => a.id));
-    if (made) setPicked(made.id);
+    if (made) (setPicked(made.id), setBorn(made.id));
   }, [active]);
   return (
     <div className="relative mx-auto w-full" style={{ height: H }}>
@@ -106,16 +107,22 @@ export default function SymbolCircle({ active, limit, editable, portrait, bearer
                     style={{ "--sigil": m.color, "--i": i }}
                     className="group/slot relative block size-full rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-4 focus-visible:ring-offset-card"
                   >
-                    <span className={cn("aq-sigil-glow block size-full rounded-full transition-transform duration-200 group-hover/slot:scale-105 group-active/slot:scale-95", on && "scale-105", over && "ring-2 ring-red-500")}>
+                    {on && (
+                      <svg aria-hidden="true" viewBox="0 0 104 104" width={NODE + 24} height={NODE + 24} fill="none" className="pointer-events-none absolute -left-3 -top-3 max-w-none">
+                        <circle className="aq-seal-ring" cx="52" cy="52" r="49" pathLength="100" strokeDasharray="21 4" strokeWidth="4" style={{ stroke: m.color }} />
+                      </svg>
+                    )}
+                    {born === a.id && <span aria-hidden="true" className="aq-seal-wave" onAnimationEnd={() => setBorn(null)} />}
+                    <span className={cn("aq-sigil-disc block size-full rounded-full transition-transform duration-200 group-hover/slot:scale-105 group-active/slot:scale-95", on && "scale-105", over && "ring-2 ring-red-500")}>
                       <SymbolSigil meta={m} choice={a.choice ?? null} size={NODE} spin />
                     </span>
                     <span
                       className={cn(
                         "absolute block w-36",
-                        side === "right" && "left-[calc(100%+0.75rem)] top-1/2 -translate-y-1/2 text-left",
-                        side === "left" && "right-[calc(100%+0.75rem)] top-1/2 -translate-y-1/2 text-right",
-                        side === "top" && "bottom-[calc(100%+0.5rem)] left-1/2 -translate-x-1/2 text-center",
-                        side === "bottom" && "left-1/2 top-[calc(100%+0.5rem)] -translate-x-1/2 text-center"
+                        side === "right" && "left-[calc(100%+1.25rem)] top-1/2 -translate-y-1/2 text-left",
+                        side === "left" && "right-[calc(100%+1.25rem)] top-1/2 -translate-y-1/2 text-right",
+                        side === "top" && "bottom-[calc(100%+1rem)] left-1/2 -translate-x-1/2 text-center",
+                        side === "bottom" && "left-1/2 top-[calc(100%+1rem)] -translate-x-1/2 text-center"
                       )}
                     >
                       <span className="aq-sigil-title block truncate text-sm leading-tight">{m.title}</span>

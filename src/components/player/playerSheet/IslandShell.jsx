@@ -65,8 +65,9 @@ function leave(el) {
  * Corpo das ilhas do pé da tela: um bloco só, que muda de tamanho com mola quando
  * o conteúdo muda. `face` é o estado (preparo, resultado, pílula): trocar de estado
  * funde um conteúdo no outro. `floor`: o andar na pilha de avisos (`lib/floor.js`). `wide` ocupa a largura toda, até 576 px.
+ * `crown(largura)`: desenho que sai da borda de cima (só no PC).
  */
-export default function IslandShell({ floor, face, wide, className, children, ...rest }) {
+export default function IslandShell({ floor, face, wide, crown, className, children, ...rest }) {
   const box = useRef(null);
   const shell = useRef(null);
   const calm = useReducedMotion();
@@ -91,7 +92,12 @@ export default function IslandShell({ floor, face, wide, className, children, ..
   useLayoutEffect(() => () => setFloor(floor, box, 0), [floor]);
   const grow = calm ? { duration: 0 } : SPRING;
   return (
-    <div ref={box} className="flex w-full min-w-0 items-end justify-center">
+    <div ref={box} className="relative flex w-full min-w-0 items-end justify-center">
+      {crown && size && (
+        <motion.div key={face} initial={{ opacity: 0, bottom: size.height - 2 }} animate={{ opacity: 1, bottom: size.height - 2 }} transition={{ opacity: { duration: 0.18, delay: 0.2 }, bottom: grow }} className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 lg:block">
+          {crown(size.width - 52)}
+        </motion.div>
+      )}
       <motion.section
         ref={shell}
         layoutRoot

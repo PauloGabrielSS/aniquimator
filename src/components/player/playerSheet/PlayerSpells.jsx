@@ -298,6 +298,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         open={preparing || showing}
         player={player}
         dmgType={spell.isOffensive ? seen?.type : undefined}
+        fx={castKind(spell, t)}
         pierce={pierce}
         pill={[picked.map((x) => x.name).join(", "), useMp && !showing ? `${cost} PM` : ""].filter(Boolean).join(" · ")}
         anchor={panel}

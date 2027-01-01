@@ -309,11 +309,11 @@ const auraOf = (kind, item) => {
   return (kind === "custom" ? normalizeCustom(item) : item).type || "physical";
 };
 
-/** Reflexo ao equipar armadura, escudo ou acessório; o acessório equipado brilha de vez em quando. */
+/** Reflexo rápido, uma vez, ao equipar armadura, escudo ou acessório. */
 export function EquipGlint({ kind, on }) {
   const fresh = useTurnedOn(on);
-  if (!on || !["armor", "shield", "accessory"].includes(kind) || (kind !== "accessory" && !fresh)) return null;
-  return <span aria-hidden="true" className={cn("aq-glint", kind === "accessory" && "aq-glint-gem", fresh && "aq-glint-fresh")}><i /></span>;
+  if (!on || !fresh || !["armor", "shield", "accessory"].includes(kind)) return null;
+  return <span aria-hidden="true" className="aq-glint aq-glint-fresh"><i /></span>;
 }
 
 export function ItemStats({ kind, item, t }) {

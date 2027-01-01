@@ -11,6 +11,7 @@ import { STATUS_ICON } from "@/libs/statusIcons";
 import { SPRING } from "@/lib/motion";
 import { useLuxo } from "@/lib/look";
 import { cn } from "@/lib/utils";
+import { CelPortrait } from "@/components/shell/CelFx";
 import avatar_image from "../../avatar.jpg";
 import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
@@ -200,6 +201,9 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
       <div className={cn("relative px-5 pt-5 pb-2", info.banner && "-mt-14")}>
         <div className="flex gap-5">
           <div className="relative w-44 shrink-0 self-start">
+            <AnimatePresence>
+              {d.crisis && <motion.div key="fogo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}><CelPortrait /></motion.div>}
+            </AnimatePresence>
             <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) }}>
               <img src={info.imgurl || avatar_image} alt={info.imgurl ? `Retrato de ${player.name}` : ""} className="absolute inset-0 size-full object-cover" style={{ objectPosition: "50% 20%" }} onError={(e) => { e.currentTarget.src = avatar_image; }} />
               {can && (
