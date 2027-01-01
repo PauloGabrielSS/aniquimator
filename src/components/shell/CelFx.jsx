@@ -4,7 +4,7 @@ import { useReducedMotion } from "@/lib/motionPref";
 import { useA11y } from "@/lib/a11y";
 import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
-const FLASHY = ["bolt", "physical"]; // piscam: param em "Sem flashes"
+const FLASHY = ["bolt", "physical", "gun"]; // piscam: param em "Sem flashes"
 /** O desenho que fica quando nada se mexe (o primeiro pode estar vazio). */
 const restOf = (fx) => fx.rest ?? 2;
 const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && !["portrait", "pool"].includes(kind) ? kind : "arcane");
@@ -22,6 +22,7 @@ const tonesOf = (name, color) => {
   const shade = mix(color, 30, "#23282e");
   if (name === "ranged") return [shade, color, shade, color, "#f0a93c", "#f6f4ee", color, AIR];
   if (name === "blunt" || name === "chain") return [mix(color, 62, "#7d6a55"), shade, color, "#f6f4ee"];
+  if (name === "gun") return ["var(--aq-smoke, #6f7379)", color, shade, color, "#f28a2e", "#ffd98a"];
   if (name === "fist") return [shade, color, "#f6f4ee", AIR];
   if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira

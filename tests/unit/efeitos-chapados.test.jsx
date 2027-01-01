@@ -30,6 +30,8 @@ describe("efeitos 2D chapados", () => {
     expect(weaponFx({ type: "physical", melee: false, name: "Shortbow" })).toBe("ranged");
     expect(weaponFx({ type: "physical", melee: true, name: "Unarmed Strike" })).toBe("fist");
     expect(weaponFx({ type: "fire", melee: false })).toBe("fire");
+    expect(weaponFx({ type: "physical", melee: false, category: "Firearm", name: "Pistol" })).toBe("gun");
+    expect(weaponFx({ type: "physical", melee: false, category: "weapon_category_bow", name: "Trovão", icon: "cannon" })).toBe("gun");
     const melee = (category, name, icon) => weaponFx({ type: "physical", melee: true, category, name, icon });
     expect([melee("Heavy", "Iron Hammer"), melee("Brawling", "Iron Knuckle"), melee("weapon_category_heavy", "Trovão"), melee("weapon_category_sword", "Maça", "mace")]).toEqual(Array(4).fill("blunt"));
     expect([melee("Flail", "Chain Whip"), melee("weapon_category_flail", "Rabo"), melee("Heavy", "Trovão", "flail")]).toEqual(Array(3).fill("chain"));

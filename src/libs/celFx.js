@@ -108,9 +108,12 @@ const CUTS = /axe|machad|foice|espad|l[âa]mina|garra|rasgador|leque/i; // pesad
 const isBlunt = (w) => (w.icon ? BLUNT_ICONS.includes(w.icon) : /heavy|brawling/i.test(w.category || "") && !CUTS.test(w.name || ""));
 /** Arma de corrente ou chicote: pelo ícone escolhido; sem ele, pela categoria Mangual. */
 const isChain = (w) => (w.icon ? ["flail", "whip", "nunchaku"].includes(w.icon) : /flail/i.test(w.category || ""));
-/** O efeito de uma arma: o do tipo de dano; no físico, o do jeito como ela machuca (distância, mãos livres, corrente, concussiva ou lâmina). */
+/** Arma de fogo: pelo ícone escolhido; sem ele, pela categoria. */
+const isGun = (w) => (w.icon ? ["pistol", "revolver", "cannon", "flamethrower"].includes(w.icon) : /firearm/i.test(w.category || ""));
+/** O efeito de uma arma: o do tipo de dano; no físico, o do jeito como ela machuca (fogo, distância, mãos livres, corrente, concussiva ou lâmina). */
 export const weaponFx = (w) => {
   if (w.type && !w.noType && w.type !== "physical") return w.type;
+  if (isGun(w)) return "gun";
   if (!w.melee) return "ranged";
   if (w.name === "Unarmed Strike") return "fist";
   return isChain(w) ? "chain" : isBlunt(w) ? "blunt" : "physical";
@@ -635,6 +638,43 @@ make.chain = () => {
   return { exp: Array(N).fill(1.5), wide: W, caps: [0, 2.4], rest, seq, corner: 1, shift: 110, layers };
 };
 
+// Físico, arma de fogo: uma faísca corre, chiando, pelo rastro de pólvora na borda e deixa a fumaça para trás. No fim, o
+// rastro se refaz. Não dispara.
+make.gun = () => {
+  const W = 528, N = 96, GO = 0.06, RUN = 0.74, r = rng(41), layers = Array.from({ length: 6 }, () => []); // fumaça, fio de fumaça, pólvora, grão claro, brasa, faísca
+  const grains = Array.from({ length: 150 }, () => ({ x: 24 + r() * (W - 48), y: r(), s: 0.9 + r() * 1.7, light: r() < 0.3 })), out = (v, k) => 1 - (1 - clamp(v)) ** k;
+  const disc = (x, y, q) => same(Array.from({ length: 8 }, (_, j) => [x + q * Math.cos((j * TAU) / 8), y + q * Math.sin((j * TAU) / 8)]));
+  const cloud = (x, y, q, a) => [[0, 0, 1], [-0.95, 0.28, 0.68], [0.98, 0.24, 0.74], [-0.42, -0.52, 0.66], [0.5, -0.58, 0.6]].map(([p, o, k], n) => disc(x + p * q + 0.25 * q * Math.sin(a + n), y + o * q, q * k * (1 + 0.12 * Math.sin(a * 2 + n * 2.1)))).join("");
+  const pile = (x) => 4.4 + 1.9 * Math.sin(x * 0.11) + 1.3 * Math.sin(x * 0.29 + 1);
+  for (let i = 0; i < N; i++) {
+    const t = i / N, D = layers.map(() => ""), v = clamp((t - GO) / RUN), x = 8 + (W - 16) * (v * 0.75 + 0.25 * step(v));
+    const left = (q) => pile(q) * (t > 0.86 ? Math.max(0.08, step(((t - 0.86) / 0.13) * 1.6 - (q / W) * 0.6)) : q > x + 2 || !v ? 1 : q > x - 26 ? (0.45 * (q - x + 26)) / 28 + 0.08 : 0.08); // some onde a faísca passou
+    const soil = [[-20, 43]];
+    for (let j = 0; j <= 76; j++) { const q = -14 + (j * (W + 28)) / 76; soil.push([q, 42 - (1 + left(q)) * Math.min(1, j / 6, (76 - j) / 6)]); }
+    D[2] += same([...soil, [W + 20, 43]]);
+    for (const g of grains) { const h = left(g.x); if (h > 2) { const y = 42 - h * (0.35 + 0.85 * g.y); D[g.light ? 3 : 2] += same([[g.x - g.s, y], [g.x, y - g.s], [g.x + g.s, y], [g.x, y + g.s]], new Set([0, 1, 2, 3])); } }
+    for (let k = 0; k < 15; k++) { // fumaça: nasce onde a faísca passou e sobe ali mesmo
+      const p = (k + 0.5) / 15, u = ((t - GO - RUN * (p * 0.9 + 0.02) + 1) % 1) / 0.42, x0 = 8 + (W - 16) * p, q = (4 + 11 * out(u, 2.4)) * (1 - u ** 2) * (0.7 + (0.5 * ((k * 3) % 4)) / 3);
+      if (u >= 1) continue;
+      if (q > 1.2) D[0] += cloud(x0 - 7 * u + 5 * Math.sin(k * 2 + u * 3), 33 - 30 * out(u, 1.4) * (0.6 + (0.5 * ((k * 5) % 3)) / 2), q, k + u * 3);
+      const a = out(u / 0.6, 1.5), b = step((u - 0.3) / 0.7);
+      if (k % 3 === 0 && a - b > 0.05) D[1] += strip(Array.from({ length: 13 }, (_, j) => { const w = b + ((a - b) * j) / 12; return [x0 - 16 * w + (7 * Math.sin(w * 6 - u * 7 + k) + 3 * Math.sin(w * 12 - u * 11 + k * 2)) * w ** 0.8, 34 - 58 * w]; }), (w) => 2.6 * (0.25 + 0.95 * Math.sin(Math.PI * (0.04 + 0.9 * w)) ** 0.8) * (1 - u * 0.55), same);
+    }
+    if (v > 0 && v < 1) {
+      const burst = (k, w) => Array.from({ length: 8 }, (_, j) => { const a = -Math.PI - 0.15 + (j * (Math.PI + 0.3)) / 7, l = (13 + 15 * Math.abs(Math.sin(i * 2.3 + j * 1.9))) * k, c = Math.cos(a), s = Math.sin(a); return same([[x - s * w, 35 + c * w], [x + c * l, 35 + s * l], [x + s * w, 35 - c * w]], new Set([0, 1, 2])); }).join("") + disc(x, 35, w * 1.5);
+      D[4] += burst(1.15, 4);
+      D[5] += burst(0.66, 2.8);
+      for (let k = 0; k < 16; k++) { // respingos
+        const u = (i * 0.11 + k * 0.382) % 1, a = -0.25 - 2.4 * ((k * 0.618) % 1), l = (20 + (34 * ((k * 7) % 5)) / 5) * out(u, 2.4), q = 1.6 * (1 - u), px = x - 4 * u + Math.cos(a) * l, py = 35 + Math.sin(a) * l + 26 * u * u, d = Math.atan2(Math.sin(a) + 1.6 * u, Math.cos(a));
+        if (q > 0.3 && py < 41) D[k % 3 ? 4 : 5] += same([[px - 4 * q * Math.cos(d), py - 4 * q * Math.sin(d)], [px - q * Math.sin(d), py + q * Math.cos(d)], [px + q * Math.cos(d), py + q * Math.sin(d)], [px + q * Math.sin(d), py - q * Math.cos(d)]], new Set([0]));
+      }
+    }
+    D.forEach((d, j) => layers[j].push(d));
+  }
+  const rest = 42, seq = Array.from({ length: N / 2 }, (_, i) => (rest + i * 2) % N); // ao rolar a arma, a volta inteira no dobro da velocidade
+  return { exp: Array(N).fill(1.5), wide: W, rest, seq, corner: 1, shift: 150, layers };
+};
+
 // Físico, à distância: tiro carregado. Um projétil recua devagar, tremendo, enquanto o ar se enrola em volta dele; não atira.
 make.ranged = () => {
   const W = 528, N = 96, S = 2.3, layers = Array.from({ length: 8 }, () => []); // ar atrás (2), sombra, aço, pena, luz, ar na frente (2)
@@ -793,6 +833,7 @@ export const FX_TONES = {
   ranged: ["#4b5056", "#a8a6a3", "#4b5056", "#a8a6a3", "#f0a93c", "#f6f4ee", "#a8a6a3", "#f6f4ee"], // ar atrás, sombra, aço, pena, luz, ar na frente
   blunt: ["#8a8178", "#4b5056", "#a8a6a3", "#f6f4ee"], // poeira, sombra, metal e luz
   chain: ["#8a8178", "#4b5056", "#a8a6a3", "#f6f4ee"], // poeira, sombra, aço e luz
+  gun: ["#6f7379", "#a8a6a3", "#4b5056", "#a8a6a3", "#f28a2e", "#ffd98a"], // fumaça, fio dela, pólvora, grão claro, brasa e faísca
   fist: ["#4b5056", "#a8a6a3", "#f6f4ee", "#f6f4ee"], // sombra, pedra, luz e pressão
   arcane: ["#61508f", "#a78bfa", "#e4dcff"], // fundo, corpo e luz
   portrait: ["#a3361b", "#ee6b25"],
