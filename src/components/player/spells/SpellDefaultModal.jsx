@@ -410,7 +410,7 @@ export default function SpellDefaultModal({ open, onClose, onSave, onDelete, spe
                 Não
               </Button>
             </span>
-          ) : (
+          ) : onDelete && (
             <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-destructive" onClick={() => setConfirmDelete(true)}>
               <Trash2 /> Apagar
             </Button>

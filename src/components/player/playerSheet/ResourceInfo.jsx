@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import AmountField from "@/components/shell/AmountField";
 import { cn } from "@/lib/utils";
+import { MAX_LVL, MIN_LVL } from "../../../libs/levelGains";
+import { withMaxStats } from "../../../libs/playerDerived";
 import { useGroupAllies } from "./AllyPicker";
 import { GiveZenitDialog } from "../equipment/Transfers";
 
@@ -118,6 +120,14 @@ export function ExpCard({ player, setPlayer, can, className, children }) {
             <DialogTitle className="flex items-center gap-2"><Star className="size-5 text-amber-500" /> Nível {level} e experiência</DialogTitle>
             <DialogDescription>{maxed ? "Nível máximo alcançado." : exp >= 10 ? "Pronto para subir de nível." : `Faltam ${10 - exp} EXP para o nível ${level + 1}.`}</DialogDescription>
           </DialogHeader>
+          {can && (
+            <label className="flex items-center justify-between gap-3 rounded-xl border p-3">
+              <span className="text-sm font-semibold">Nível do personagem</span>
+              <select value={level} onChange={(e) => setPlayer((p) => withMaxStats({ ...p, lvl: Number(e.target.value) }))} className="h-10 w-24 rounded-md border bg-background px-2 text-center text-lg font-semibold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                {Array.from({ length: MAX_LVL - MIN_LVL + 1 }, (_, i) => MIN_LVL + i).map((n) => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+          )}
           <Amount label="EXP" value={exp} can={can} onChange={(n) => setPlayer((p) => ({ ...p, info: { ...(p.info || {}), exp: n } }))} suffix={`${Math.min(exp, 10)} de 10 para o próximo nível`} />
           {can && !maxed && exp >= 10 && (
             <Button type="button" onClick={() => (setOpen(false), setRising(true))}><ChevronsUp /> Subir para o nível {level + 1}</Button>

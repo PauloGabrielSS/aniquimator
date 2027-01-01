@@ -351,6 +351,8 @@ Na tela, o visual "Clássico" (`classic`) e o "Moderno" (`tabs`) se escolhem em 
 
 Painéis que a classe já traz (baralho, magicanto, símbolos, danças, dons, terioformas, veículo, magissementes, culinária, invocações) entram sozinhos na ficha quando a habilidade é aprendida (`src/libs/classPowers.js`), nos dois visuais. Engenhocas, Arcanos e apostas continuam sendo escolhidos à mão.
 
+No computador, o cadeado não vale para classes e habilidades (detalhes da classe e "+"), nível (o cartão de nível deixa escolher) nem para nome, identidade, tema e origem (cartão "Quem é" em Informações). Em Feitiços, cada classe com vaga mostra um "+" com a quantidade por aprender (`src/libs/spellSlots.js`).
+
 Escolhido em Configurações → Ficha → Visual da ficha ([`sheetVisual.js`](../src/lib/sheetVisual.js), chave `aniq.sheetVisual`, sincronizada com a conta). O clássico continua igual.
 
 - **PC (a partir de 1024 px, `desk` em `player-edit.jsx`):** cada número num lugar só.

@@ -1,7 +1,9 @@
 import { physicalParts } from "../../../libs/playerInfo";
 import React, { useState } from "react";
 import { Link } from "react-router-dom";
-import { Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle } from "lucide-react";
+import { Check, Crown, Fingerprint, GraduationCap, Link2, NotebookPen, Pencil, Pin, Sparkle, UserRound } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { ThemeInput } from "../informations/EditPlayerTraits";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
@@ -24,6 +26,41 @@ function EditLink({ onEdit, isEditMode, label = "Editar" }) {
 
 function Empty({ children }) {
   return <p className="rounded-xl border border-dashed px-4 py-5 text-center text-sm text-muted-foreground">{children}</p>;
+}
+
+/** Nome, identidade, tema e origem, com edição aqui mesmo (sem o cadeado da ficha). */
+export function InfoWhoCard({ player, setPlayer }) {
+  const { t } = useTranslate();
+  const [editing, setEditing] = useState(false);
+  const info = player.info || {};
+  const set = (key, value) => setPlayer((p) => ({ ...p, info: { ...p.info, [key]: value } }));
+  const label = "mb-1 block text-xs font-semibold text-muted-foreground";
+  return (
+    <SectionCard
+      icon={UserRound}
+      title="Quem é"
+      action={setPlayer && (
+        <Button type="button" variant="ghost" size="sm" onClick={() => setEditing((v) => !v)} className="text-muted-foreground">
+          {editing ? <><Check /> Pronto</> : <><Pencil /> Editar</>}
+        </Button>
+      )}
+    >
+      {editing && setPlayer ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="min-w-0 sm:col-span-2"><span className={label}>Nome</span><Input value={player.name || ""} maxLength={50} onChange={(e) => setPlayer((p) => ({ ...p, name: e.target.value }))} /></label>
+          <label className="min-w-0 sm:col-span-2"><span className={label}>Identidade</span><Input value={info.identity || ""} maxLength={300} onChange={(e) => set("identity", e.target.value)} /></label>
+          <div className="min-w-0"><span className={label}>Tema</span><ThemeInput value={info.theme || ""} onChange={(v) => set("theme", v)} /></div>
+          <label className="min-w-0"><span className={label}>Origem</span><Input value={info.origin || ""} maxLength={50} onChange={(e) => set("origin", e.target.value)} /></label>
+        </div>
+      ) : (
+        <dl className="m-0 grid gap-3 sm:grid-cols-2">
+          {[["Nome", player.name], ["Identidade", info.identity], ["Tema", info.theme && t(info.theme)], ["Origem", info.origin]].map(([k, v]) => (
+            <div key={k} className="min-w-0"><dt className={label}>{k}</dt><dd className="m-0 break-words text-sm">{v || <span className="text-muted-foreground">Em branco</span>}</dd></div>
+          ))}
+        </dl>
+      )}
+    </SectionCard>
+  );
 }
 
 /**

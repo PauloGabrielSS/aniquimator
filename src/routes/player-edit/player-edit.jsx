@@ -59,7 +59,7 @@ import ReceivedEffects from "../../components/player/playerSheet/ReceivedEffects
 import { useGroups, isMasterOf, effectsOn } from "@local-db/groups";
 import { useCharacterTheme } from "../../ThemeContext";
 import { getCharTabSection, openCharTab, setCharTabSection } from "../../libs/charTabs";
-import { InfoBondsCard, InfoClassesCard, InfoNotesCard, InfoProfileCard, InfoQuirkCard } from "../../components/player/playerSheet/InfoSheetCards";
+import { InfoBondsCard, InfoClassesCard, InfoNotesCard, InfoProfileCard, InfoQuirkCard, InfoWhoCard } from "../../components/player/playerSheet/InfoSheetCards";
 import StatsTab from "../../components/player/stats/StatsTab";
 import SheetLayoutButton from "../../components/player/playerSheet/SheetLayoutDialog";
 import { arrange, useSheetLayout } from "../../lib/sheetLayout";
@@ -113,6 +113,8 @@ import { ArrowLeft, ArrowRight, BookOpen, Swords, ChevronLeft, ChevronRight, Fla
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuSub, DropdownMenuSubContent, DropdownMenuSubTrigger, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { accessoryMax, withMaxStats } from "../../libs/playerDerived";
 import { withClassPowers } from "../../libs/classPowers";
+import { spellSlots } from "../../libs/spellSlots";
+import SpellSlots from "../../components/player/playerSheet/SpellSlots";
 import PlayerMagicForms from "../../components/player/playerSheet/PlayerMagicForms";
 import PlayerConstellations from "../../components/player/playerSheet/PlayerConstellations";
 import PlayerZeroPower, { EditZeroPower } from "../../components/player/playerSheet/ZeroPower";
@@ -447,14 +449,16 @@ export default function PlayerEdit() {
   const infoLayout = useSheetLayout("info");
   // Visual em abas (ganchos antes do retorno de carregamento, para a ordem não mudar).
   // Feitiços só aparece quando há algo nele (ou com o cadeado aberto, para adicionar).
+  const toLearn = spellSlots(playerTemp).length > 0; // vaga de feitiço aberta: a aba aparece mesmo vazia
   const hasSpellsTab =
     !locked ||
+    toLearn ||
     (playerTemp?.classes || []).some((c) => (c.spells || []).some(Boolean)) ||
     (!!playerTemp && ritualDisciplines(playerTemp).length > 0);
   // No PC o perfil fica sempre à vista, acima das abas; a Principal vira Estatísticas, só na edição.
   // As liberadas (Rituais, Jardim, Cartas…) só existem no PC; nas telas menores ficam dentro de Feitiços.
   const unlocked = desk ? unlockedTabs(playerTemp) : [];
-  const spellsPlace = desk ? !locked || hasPlainSpells(playerTemp) : hasSpellsTab;
+  const spellsPlace = desk ? !locked || toLearn || hasPlainSpells(playerTemp) : hasSpellsTab;
   const places = [
     ...PLACES.filter((o) => (o.key !== "spells" || spellsPlace) && (o.key !== "main" || !desk || (canEdit && !locked))).map((o) => (desk && o.key === "main" ? { ...o, label: "Estatísticas", icon: GiUpgrade } : o)),
     ...unlocked,
@@ -683,7 +687,9 @@ export default function PlayerEdit() {
       </>
     );
     // Habilidades: resumo das classes (clicável), habilidades, Poder Zero e companheiro.
-    if (shownPlace === "skills") return canEdit && !locked ? (
+    // No computador o cadeado não vale aqui: classe se abre segurando o cartão (ou em detalhes) e entra pelo "+".
+    // No celular, que ainda não tem esses caminhos, a edição continua como antes.
+    if (shownPlace === "skills") return canEdit && !locked && !desk ? (
       <EditPlayerClasses player={playerTemp} setPlayer={setPlayerTemp} updateMaxStats={updateMaxStats} isEditMode={canEdit} />
     ) : (
       <div className="tw flex flex-col gap-3">
@@ -704,6 +710,7 @@ export default function PlayerEdit() {
       </>
     ) : (
       <div className="tw flex flex-col gap-3">
+        {canEdit && <SpellSlots player={playerTemp} setPlayer={setPlayerTemp} />}
         <PlayerSpells book={desk} player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} />
         {desk ? loosePanels : (
           <>
@@ -728,6 +735,7 @@ export default function PlayerEdit() {
     // Informações: a história do personagem.
     if (shownPlace === "info") return locked ? (
       <div className="tw flex flex-col gap-3">
+        <InfoWhoCard player={playerTemp} setPlayer={canEdit ? setPlayerTemp : undefined} />
         <InfoProfileCard physical={desk} player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoBondsCard player={playerTemp} setPlayer={setPlayerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
         <InfoQuirkCard player={playerTemp} isEditMode={false} onEdit={() => setLocked(false)} />
