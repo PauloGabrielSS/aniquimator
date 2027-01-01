@@ -1295,7 +1295,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
         <Tile
           role="button"
           aria-pressed={count > 0}
-          aria-label={`${at.name} d${at.current}${at.over ? `, ${at.over > 0 ? "+" : "−"}${Math.abs(at.over)} além do limite` : ""}${count > 1 ? ", dado duplo" : count ? ", selecionado" : ""}`}
+          aria-label={`${at.name} d${at.current}${changed ? `, antes d${at.base}` : ""}${at.over ? `, ${at.over > 0 ? "+" : "−"}${Math.abs(at.over)} além do limite` : ""}${count > 1 ? ", dado duplo" : count ? ", selecionado" : ""}`}
           onClick={() => onToggle?.(a.short)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
@@ -1311,7 +1311,9 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
           badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
           label={band ? a.name : a.short}
           value={
-            <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="inline-block">
+            <motion.span key={at.current} initial={{ y: -6, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="relative inline-block">
+              {/* O dado de antes fica ao lado, fora do fluxo: o cartão não cresce e o dado atual segue no centro. */}
+              {changed && band && <s aria-hidden="true" className="absolute right-full top-1/2 mr-1.5 -translate-y-1/2 text-xs font-medium text-muted-foreground">d{at.base}</s>}
               d{at.current}
               {at.over ? (
                 <sup className={cn("ml-0.5 text-xs font-bold", at.over > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>
