@@ -71,7 +71,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit, onOpen }) {
                   className="flex flex-col gap-2 rounded-xl border bg-background/40 px-3 py-2.5 text-left transition-colors enabled:hover:border-primary/50 enabled:hover:bg-primary/5 outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default">
                 <div className="flex items-center justify-between gap-2">
                   <span className="flex min-w-0 items-center gap-2">
-                    <ClassBadge name={c.name} look={c.look} size="sm" mastered={mastered} />
+                    <ClassBadge name={c.name} look={c.look} size="sm" level={lvl} mastered={mastered} />
                     <span className="break-words sm:truncate text-sm font-semibold">{t(c.name)}</span>
                   </span>
                   {mastered ? (

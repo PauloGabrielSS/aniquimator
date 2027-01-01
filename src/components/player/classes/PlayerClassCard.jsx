@@ -375,7 +375,7 @@ export default function PlayerClassCard({
         {justMastered && <CastFlash kind="arcane" color="#f59e0b" strong />}
         <div className="flex flex-wrap items-center gap-3 sm:gap-4">
           <span className={cn("relative", justMastered && "aq-mastered")}>
-            <ClassBadge name={classItem.name} look={classItem.look} size="lg" mastered={mastered} className="shadow-md" />
+            <ClassBadge name={classItem.name} look={classItem.look} size="lg" mastered={mastered} level={parseInt(classItem.lvl, 10) || 0} />
             {mastered && (
               <span className="absolute -right-1.5 -top-1.5 grid size-5 place-items-center rounded-full bg-amber-500 text-white shadow ring-2 ring-card">
                 <Crown className="size-3" />

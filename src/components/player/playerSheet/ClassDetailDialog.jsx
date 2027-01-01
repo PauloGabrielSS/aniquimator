@@ -13,7 +13,7 @@ export default function ClassDetailDialog({ index, onClose, player, setPlayer, u
       <DialogContent className="tw flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-3xl">
         <DialogHeader className="border-b px-5 py-3">
           <DialogTitle className="flex items-center gap-2">
-            {cls && <ClassBadge name={cls.name} look={cls.look} size="sm" mastered={(parseInt(cls.lvl, 10) || 0) >= 10} />}
+            {cls && <ClassBadge name={cls.name} look={cls.look} size="sm" level={parseInt(cls.lvl, 10) || 0} mastered={(parseInt(cls.lvl, 10) || 0) >= 10} />}
             {cls ? t(cls.name) : ""}
             {cls && <span className="text-sm font-normal text-muted-foreground">· Nível {cls.lvl}</span>}
           </DialogTitle>

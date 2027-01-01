@@ -199,7 +199,7 @@ function Wizard({ player, setPlayer, onClose }) {
               const cls = classes.find((x) => x.name === c.key);
               return (
                 <Choice key={c.key} on={!newClass && className === c.key} onClick={() => choose(c.key)}>
-                  <ClassBadge name={c.key} look={cls?.look} size="md" />
+                  <ClassBadge name={c.key} look={cls?.look} size="md" level={parseInt(cls?.lvl, 10) || 0} />
                   <span className="min-w-0 flex-1">
                     <b className="block break-words text-sm">{c.name}</b>
                     <span className="block text-xs text-muted-foreground">Nível {c.lvl} → {c.lvl + 1}{c.masters ? " · domina a classe e ganha um poder heroico" : ""}</span>

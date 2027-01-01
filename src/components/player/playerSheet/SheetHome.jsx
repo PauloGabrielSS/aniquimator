@@ -56,10 +56,10 @@ function Classes({ player, onOpen }) {
       {list.map(({ c, i, name, lvl }) => (
         <li key={`${c.name}-${i}`} className="min-w-0">
           <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side={rows ? "left" : "top"}>
-            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className={cn("rounded-lg outline-none transition-[background-color,scale] focus-visible:ring-2 focus-visible:ring-ring enabled:active:scale-[0.97]", rows ? "flex h-8 w-full items-center gap-2 px-1 text-left enabled:hover:bg-muted" : "relative block")}>
-              <ClassBadge name={c.name} look={c.look} size={rows ? "sm" : "md"} mastered={lvl >= 10} className={rows ? "size-6 rounded-md" : undefined} />
+            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className={cn("rounded-lg outline-none transition-[background-color,scale] focus-visible:ring-2 focus-visible:ring-ring enabled:active:scale-[0.97]", rows ? "flex h-8 w-full items-center gap-2 px-1 text-left enabled:hover:bg-muted" : "flex flex-col items-center gap-0.5")}>
+              <ClassBadge name={c.name} look={c.look} size={rows ? "sm" : "md"} level={lvl} mastered={lvl >= 10} />
               {rows && <span className="min-w-0 flex-1 truncate text-sm font-medium">{name}</span>}
-              <span className={rows ? "shrink-0 text-xs font-semibold tabular-nums text-muted-foreground" : "absolute -bottom-1 -right-1 grid h-4 min-w-4 place-items-center rounded-full border bg-card px-0.5 text-[0.625rem] font-bold leading-none tabular-nums"}>{lvl}</span>
+              <span className={rows ? "shrink-0 text-xs font-semibold tabular-nums text-muted-foreground" : cn("text-[0.6875rem] font-semibold leading-none tabular-nums", lvl >= 10 ? "text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lvl}</span>
             </button>
           </Hint>
         </li>

@@ -608,7 +608,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode }) {
         {view !== "use" && filtered.map((g) => (
           <div key={g.name}>
             <p className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              <ClassBadge name={g.key} look={g.look} size="sm" mastered={g.mastered} />
+              <ClassBadge name={g.key} look={g.look} size="sm" level={parseInt(g.lvl, 10) || 0} mastered={g.mastered} />
               <span className="text-sm normal-case tracking-normal text-foreground">{g.name}</span>
               <span className="rounded-md bg-muted px-1.5 py-px text-[0.625rem] tabular-nums">Nv. {g.lvl}</span>
               <span className="h-px flex-1 bg-border" />

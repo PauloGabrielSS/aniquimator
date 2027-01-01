@@ -92,7 +92,7 @@ export function classBook(name) {
   return classList.find((c) => c.name === name)?.book || null;
 }
 
-/** Cor de identidade de cada classe (usada no fundo do ícone). */
+/** Cor de identidade de cada classe (usada no símbolo e no anel). */
 export const CLASS_COLORS = {
   Arcanist: "#6d4bd1",
   "Arcanist-Rework": "#6d4bd1",
@@ -149,30 +149,37 @@ export function ClassIcon({ name, className, iconClassName }) {
 /** Ícones que o mestre pode dar a uma classe da mesa. */
 export const CLASS_ICONS = Object.keys(CLASS_COLORS).filter((k) => k !== "Arcanist-Rework");
 
-/** Ícone já dentro de uma "medalha" com a cor da classe. */
-export function ClassBadge({ name: key, look, size = "md", mastered = false, className }) {
+// Dez traços do anel (viewBox 0 0 64 64), a partir do alto, no sentido horário.
+const RING = Array.from({ length: 10 }, (_, i) => {
+  const at = (a) => `${(32 + 29 * Math.sin(a)).toFixed(2)} ${(32 - 29 * Math.cos(a)).toFixed(2)}`;
+  const step = Math.PI / 5;
+  return `M${at(i * step + 0.07)}A29 29 0 0 1 ${at((i + 1) * step - 0.07)}`;
+});
+
+/**
+ * Emblema da classe: o símbolo na cor dela dentro de um anel de dez traços, um aceso por nível (`level`).
+ * Sem `level` (catálogo, classe da mesa), ou no tamanho "xs", o anel é inteiro. Dominada: disco dourado.
+ */
+export function ClassBadge({ name: key, look, size = "md", mastered = false, level, className }) {
   // Classes da mesa usam o ícone de outra classe e cor própria.
   const name = look?.icon || key;
   const color = look?.color || classColor(name);
-  const dims = { xs: "size-4 rounded", sm: "size-7 rounded-lg", md: "size-9 rounded-xl", lg: "size-14 rounded-2xl" }[size];
-  const icon = { xs: "size-3", sm: "size-[18px]", md: "size-6", lg: "size-9" }[size];
+  const dims = { xs: "size-4", sm: "size-7", md: "size-10", lg: "size-14" }[size];
+  const icon = { xs: "size-2.5", sm: "size-4", md: "size-[22px]", lg: "size-8" }[size];
+  const lvl = Number(level);
+  const steps = size !== "xs" && !mastered && Number.isFinite(lvl);
   return (
     <span
-      className={cn(
-        "relative grid shrink-0 place-items-center text-white shadow-sm ring-1 ring-inset ring-white/20",
-        !color && "bg-primary text-primary-foreground",
-        dims,
-        className
-      )}
-      style={
-        mastered
-          ? { background: "linear-gradient(145deg, #fbbf24, #b45309)" }
-          : color
-            ? { background: `linear-gradient(145deg, ${color}, color-mix(in oklab, ${color} 62%, black))` }
-            : undefined
-      }
+      className={cn("relative grid shrink-0 place-items-center rounded-full", mastered ? "text-[#2a1c05]" : color ? "text-[var(--cc)] dark:text-[color-mix(in_oklab,var(--cc)_58%,white)]" : "text-primary", dims, className)}
+      style={color && !mastered ? { "--cc": color } : undefined}
     >
-      <ClassIcon name={name} iconClassName={cn(icon, "drop-shadow-[0_1px_1px_rgb(0_0_0/0.35)]")} />
+      <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute inset-0 size-full" fill="none" strokeWidth={size === "xs" ? 6 : 5}>
+        {mastered && <circle cx="32" cy="32" r="31.5" fill="#f1c45b" />}
+        {mastered && size !== "xs" && <circle cx="32" cy="32" r="26.5" stroke="currentColor" strokeWidth="1.5" opacity="0.55" />}
+        {!mastered && !steps && <circle cx="32" cy="32" r="29" stroke="currentColor" />}
+        {steps && RING.map((d, i) => <path key={i} d={d} stroke="currentColor" opacity={i < lvl ? 1 : 0.2} style={{ transition: "opacity 300ms ease" }} />)}
+      </svg>
+      <ClassIcon name={name} iconClassName={cn("relative", icon)} />
     </span>
   );
 }
