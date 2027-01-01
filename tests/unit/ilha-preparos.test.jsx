@@ -89,7 +89,7 @@ describe("preparos na ilha", () => {
     await act(async () => new Promise((r) => setTimeout(r, 300)));
     await click(/^Terra$/);
     await click(/^Água$/);
-    await act(async () => new Promise((r) => setTimeout(r, 900)));
+    for (const ms of [700, 1200]) await act(async () => new Promise((r) => setTimeout(r, ms))); // o instante aceso, depois a fusão
     expect(sheet.classes[0].spells[0].activeWellsprings).toEqual(["Earth", "Water"]);
     await click(/Geo Explosão/);
     await click(/2 \(\+10 PM\)/, island());

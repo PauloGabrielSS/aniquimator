@@ -11,6 +11,8 @@ import CastFlash from "./CastFlash";
 import { damageType } from "../../../libs/damageTypes";
 import PrepIsland, { IslandChips } from "../playerSheet/PrepIsland";
 import MpCost from "../MpCost";
+import SpringIcon, { SpringDebris, SpringFusion, useSpringCalm } from "./SpringIcon";
+import { SPRING_KIND } from "../../../libs/springFx";
 import { useReducedMotion } from "@/lib/motionPref";
 
 // Invocador (Natural Fantasy, p. 155–157): 5 mananciais × 4 invocações.
@@ -75,7 +77,7 @@ function TypeChip({ k }) {
   const d = damageType(k);
   if (!d) return null;
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: d.color, borderColor: d.color + "70", background: d.color + "14" }}>
+    <span className="inline-flex items-center gap-1 rounded-full border align-middle px-1.5 py-px text-[0.6875rem] font-semibold [&_svg]:size-3" style={{ color: d.color, borderColor: d.color + "70", background: d.color + "14" }}>
       <TypeIcon type={k} /> {d.label}
     </span>
   );
@@ -88,7 +90,7 @@ function Effect({ inv, level, expand }) {
   const lvPts = level >= 40 ? 20 : level >= 20 ? 10 : 0;
   if (f.hex) {
     return (
-      <span className="flex flex-wrap items-center gap-1">
+      <span className="leading-relaxed">
         Até o início do seu próximo turno, o alvo sofre <b>+{5 + (expand || 0)}</b> de dano de <TypeChip k={f.hex[0]} /> e <TypeChip k={f.hex[1]} />.
       </span>
     );
@@ -97,7 +99,7 @@ function Effect({ inv, level, expand }) {
   if (f.mp) return <span>O alvo perde <b>{f.mp + lvPts} PM</b> e fica <b>{f.status}</b>.</span>;
   const dmg = f.dmg + lvDmg + (inv.type === "blast" ? expand || 0 : 0);
   return (
-    <span className="flex flex-wrap items-center gap-1">
+    <span className="leading-relaxed">
       Causa <b>{dmg}</b> de dano de <TypeChip k={f.el} />{f.status ? <> e o alvo fica <b>{f.status}</b></> : null}
     </span>
   );
@@ -125,18 +127,16 @@ function InvocationRow({ inv, effect, onPrepare, have, active, flash }) {
   ) : <div className={cls}>{body}</div>;
 }
 
-/** O portal de um manancial: a cor dele no alto e, dentro, o que dá para invocar. O que falta aprender diz em que NP abre. */
-function Portal({ ws, inner, sl, effectOf, onPrepare, have, prep, last }) {
+/** O portal de um manancial: a cor dele e o elemento vivo no alto e, dentro, o que dá para invocar. O que falta aprender diz em que NP abre. */
+function Portal({ ws, inner, sl, effectOf, onPrepare, have, prep, last, opening }) {
   const w = WELLSPRINGS[ws];
-  const Icon = w.icon;
   const mine = INVOCATIONS.filter((i) => i.ws === ws);
   const open = mine.filter((i) => TYPES[i.type].np <= sl);
   const locked = Object.entries(TYPES).filter(([, v]) => v.np > sl);
   return (
-    <section aria-label={`Manancial de ${w.label}`} className="flex min-w-0 flex-col overflow-hidden rounded-xl" style={{ background: `color-mix(in oklab, ${w.color} 18%, var(--card))` }}>
-      <header className="relative flex items-center gap-3 overflow-hidden px-4 py-3" style={{ background: w.color, color: inkOn(w.color) }}>
-        <Icon aria-hidden="true" className="absolute -right-3 -top-5 size-24 opacity-20" />
-        <Icon aria-hidden="true" className="size-7" />
+    <motion.section aria-label={`Manancial de ${w.label}`} initial={opening ? { scaleX: 0.55 } : false} animate={{ scaleX: opening ? [0.55, 1.04, 0.99, 1] : 1 }} transition={{ duration: 0.34, times: [0, 0.4, 0.7, 1], ease: "easeOut" }} className="flex min-w-0 flex-col rounded-xl" style={{ transformOrigin: opening, background: `color-mix(in oklab, ${w.color} 18%, var(--card))` }}>
+      <header className="relative z-10 flex h-16 items-center gap-2 rounded-t-xl pl-2 pr-4" style={{ background: w.color, color: inkOn(w.color) }}>
+        <SpringIcon kind={SPRING_KIND[ws]} mode="fill" slow born={!!opening} beat={mine.some((i) => i.key === last?.key) ? last.at : 0} className="size-[4.25rem] shrink-0" />
         <h4 className="m-0 text-xl font-bold leading-none">{w.label}</h4>
         {inner && <span className="text-sm font-semibold">Manancial Interior</span>}
       </header>
@@ -156,7 +156,7 @@ function Portal({ ws, inner, sl, effectOf, onPrepare, have, prep, last }) {
           </ul>
         )}
       </div>
-    </section>
+    </motion.section>
   );
 }
 
@@ -165,41 +165,42 @@ const SPOT = WS_KEYS.map((_, i) => {
   return { left: `${50 + 36 * Math.cos(a)}%`, top: `${50 + 36 * Math.sin(a)}%` };
 });
 
-/** Roda dos mananciais: marque os dois da cena e ela fecha sozinha. */
+/** Roda dos mananciais: marque os dois da cena; eles correm para o centro, batem e os portais se abrem. */
 function Wheel({ now, inner, onDone, onCancel }) {
-  const reduce = useReducedMotion();
+  const calm = useSpringCalm();
   const [picked, setPicked] = useState([]);
+  const [fusing, setFusing] = useState(false);
   const box = useRef(null);
   const done = useRef(onDone);
   useEffect(() => { done.current = onDone; });
   useEffect(() => { if (onCancel) box.current?.querySelector("button:not(:disabled)")?.focus({ preventScroll: true }); }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  // Um instante com os dois acesos antes de abrir os portais.
+  // Um instante com os dois acesos (o golpe do segundo precisa ser visto) antes da fusão.
   useEffect(() => {
     if (picked.length < 2) return undefined;
-    const id = setTimeout(() => done.current(picked), 320);
+    const id = setTimeout(() => (calm ? done.current(picked) : setFusing(true)), calm ? 320 : 480);
     return () => clearTimeout(id);
-  }, [picked]);
-  const pick = (k) => setPicked((l) => (l.includes(k) ? l.filter((x) => x !== k) : l.length < 2 ? [...l, k] : l));
+  }, [picked, calm]);
+  const pick = (k) => !fusing && setPicked((l) => (l.includes(k) ? l.filter((x) => x !== k) : l.length < 2 ? [...l, k] : l));
+  const at = (k) => [SPOT[WS_KEYS.indexOf(k)].left, SPOT[WS_KEYS.indexOf(k)].top].map((v) => parseFloat(v) * 3.2);
   return (
     <div className="flex flex-col items-center gap-3 py-2">
-      <div ref={box} role="group" aria-label="Mananciais da cena" className="relative size-80 max-w-full">
-        <span aria-hidden="true" className="absolute inset-[14%] rounded-full border-2 border-border" />
-        <p aria-live="polite" className="absolute inset-[32%] m-0 flex flex-col items-center justify-center text-center">
+      <div ref={box} role="group" aria-label="Mananciais da cena" className="relative mb-4 size-80 max-w-full">
+        <span aria-hidden="true" className={cn("absolute inset-[14%] rounded-full border-2 border-border transition-opacity duration-150", fusing && "opacity-0")} />
+        <p aria-live="polite" className={cn("absolute inset-[32%] m-0 flex flex-col items-center justify-center text-center transition-opacity duration-150", fusing && "opacity-0")}>
           <span className="text-2xl font-bold tabular-nums leading-tight">{picked.length} de 2</span>
           <span className="text-xs text-muted-foreground">na cena</span>
         </p>
+        {fusing && <SpringFusion kinds={picked.map((k) => SPRING_KIND[k])} from={picked.map(at)} onEnd={() => done.current(picked, true)} />}
         {WS_KEYS.map((k, i) => {
           const w = WELLSPRINGS[k];
-          const Icon = w.icon;
           const fixed = k === inner;
           const on = fixed || picked.includes(k);
           return (
-            <motion.span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={SPOT[i]} initial={reduce ? { opacity: 0 } : { opacity: 0, scale: 0.85 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.2, delay: reduce ? 0 : i * 0.03, ease: [0.23, 1, 0.32, 1] }}>
+            <motion.span key={k} className={cn("absolute size-20 -translate-x-1/2 -translate-y-1/2", on && "z-10", fusing && (picked.includes(k) ? "invisible" : "pointer-events-none"))} style={SPOT[i]} initial={calm ? { opacity: 0 } : { opacity: 0, scale: 0.85 }} animate={{ opacity: fusing ? 0 : 1, scale: 1 }} transition={{ duration: fusing ? 0.12 : 0.2, delay: calm || fusing ? 0 : i * 0.03, ease: [0.23, 1, 0.32, 1] }}>
               <button type="button" aria-pressed={on} disabled={fixed} onClick={() => pick(k)} title={fixed ? "Manancial Interior: sempre disponível" : now.includes(k) ? "É um dos mananciais de agora" : undefined}
-                className={cn("flex size-20 flex-col items-center justify-center gap-1 rounded-full border-2 text-sm font-semibold outline-none transition-[background-color,color,scale] duration-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card", on ? "scale-105" : "bg-card text-foreground hover:bg-muted")}
-                style={{ borderColor: w.color, ...(on && { background: w.color, color: inkOn(w.color) }) }}>
-                <Icon aria-hidden="true" className="size-6" style={on ? undefined : { color: w.color }} />
-                {w.label}
+                className="group/ws relative grid size-20 place-items-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card">
+                <SpringIcon kind={SPRING_KIND[k]} on={on} className="absolute -inset-3.5 size-[6.75rem] max-w-none transition-transform duration-200 group-hover/ws:scale-105 group-active/ws:scale-95" />
+                <span className={cn("absolute top-full mt-1 whitespace-nowrap rounded bg-card px-1.5 text-sm font-semibold", on ? "text-foreground" : "text-muted-foreground group-hover/ws:text-foreground")}>{w.label}</span>
               </button>
             </motion.span>
           );
@@ -208,7 +209,7 @@ function Wheel({ now, inner, onDone, onCancel }) {
       <p className="m-0 text-center text-sm text-muted-foreground">Marque os dois mananciais que o mestre disser que estão na cena.{inner ? ` ${WELLSPRINGS[inner].label} é o seu Manancial Interior e vale sempre.` : ""}</p>
       <div className="flex min-h-8 gap-2">
         {picked.length === 1 && <Button size="sm" variant="outline" onClick={() => onDone(picked)}>Usar só {WELLSPRINGS[picked[0]].label}</Button>}
-        {onCancel && <Button size="sm" variant="ghost" onClick={onCancel}>Manter os de agora</Button>}
+        {onCancel && !fusing && <Button size="sm" variant="ghost" onClick={onCancel}>Manter os de agora</Button>}
       </div>
     </div>
   );
@@ -229,6 +230,7 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
   const portals = [...new Set([...active, ...(inner ? [inner] : [])])];
   const reduce = useReducedMotion();
   const [swap, setSwap] = useState(false);
+  const [opened, setOpened] = useState(0); // a fusão acabou de abrir os portais
   const [extra, setExtra] = useState(0);
   const [ownUseMp, setOwnUseMp] = useState(true);
   const useMp = spend ? spend.useMp : ownUseMp;
@@ -265,12 +267,13 @@ export function InvokerPanel({ invoker = {}, player, onUpdate, onSpendMp, editab
       )}
         {choosing ? (
           <div key="wheel">
-            <Wheel now={active} inner={inner} onCancel={active.length ? () => setSwap(false) : undefined} onDone={(l) => (onUpdate({ activeWellsprings: l }), setSwap(false))} />
+            <Wheel now={active} inner={inner} onCancel={active.length ? () => setSwap(false) : undefined} onDone={(l, fused) => (onUpdate({ activeWellsprings: l }), setSwap(false), setOpened(fused ? Date.now() : 0))} />
           </div>
         ) : (
-          <motion.div key="portals" initial={{ opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }} className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
-            {portals.map((k) => (
-              <Portal key={k} ws={k} inner={k === inner} sl={sl} prep={prep} last={last} have={useMp && editable ? mp ?? 0 : Infinity} onPrepare={editable ? prepare : undefined} effectOf={(inv) => <Effect inv={inv} level={level} expand={expandLvl} />} />
+          <motion.div key="portals" initial={opened ? false : { opacity: 0, y: reduce ? 0 : 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }} className="relative grid grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-3">
+            {opened > 0 && active.length > 0 && <SpringDebris key={opened} kinds={active.map((k) => SPRING_KIND[k])} />}
+            {portals.map((k, i) => (
+              <Portal key={k} ws={k} opening={opened ? (i ? "left" : "right") : undefined} inner={k === inner} sl={sl} prep={prep} last={last} have={useMp && editable ? mp ?? 0 : Infinity} onPrepare={editable ? prepare : undefined} effectOf={(inv) => <Effect inv={inv} level={level} expand={expandLvl} />} />
             ))}
             {!portals.length && <p className="m-0 py-4 text-center text-sm text-muted-foreground">Nenhum manancial marcado na cena.</p>}
           </motion.div>
