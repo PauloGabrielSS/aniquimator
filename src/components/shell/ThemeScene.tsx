@@ -17,7 +17,7 @@ export function Scene({ id, className, zoom, fps, interactive, still: frozen, pr
     eye.observe(ref.current);
     return () => eye.disconnect();
   }, [interactive]);
-  const { activePalette, isDarkMode, isBlack, customColor, customBg } = useThemeContext();
+  const { activePalette, isDarkMode, isBlack, customColor } = useThemeContext();
   React.useEffect(() => {
     if (!seen) return undefined;
     let stop: (() => void) | undefined;
@@ -35,7 +35,7 @@ export function Scene({ id, className, zoom, fps, interactive, still: frozen, pr
       gone = true;
       stop?.();
     };
-  }, [id, seen, still, zoom, fps, interactive, primary, activePalette, isDarkMode, isBlack, customColor, customBg]);
+  }, [id, seen, still, zoom, fps, interactive, primary, activePalette, isDarkMode, isBlack, customColor]);
   return <canvas ref={ref} aria-hidden="true" className={className} />;
 }
 

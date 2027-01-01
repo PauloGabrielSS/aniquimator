@@ -33,11 +33,12 @@ const EXACT = new Set([
   "aniq.npcView",
   "aniq.tableEffects.view",
   "aniquimator.pcSort",
+  // As quatro abaixo e customBg saíram das telas (01/2027); ficam aqui só para não apagar da conta o que já foi salvo.
   "aniq.fontTitle",
-  "aniq.fontBody",
   "aniq.radius",
   "aniq.density",
   "aniq.cards",
+  "aniq.fontBody",
   "aniq.color.hp",
   "aniq.color.mp",
   "aniq.color.ip",

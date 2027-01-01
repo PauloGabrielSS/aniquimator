@@ -16,7 +16,6 @@ import { useMedia } from "@/hooks/useMedia";
 import { hudWanted, useCombatView } from "@/lib/combatView";
 import { battleKey, battlePath, sendAction, sendVote, useBattle } from "@local-db/battles";
 import { openCharTab } from "@/libs/charTabs";
-import useBlurred from "@/hooks/useBlurred";
 import { setAim, useAim } from "@/lib/aim";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -637,7 +636,6 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
   const [hudFull, setHudFull] = useState(false);
   const [joining, setJoining] = useState(false);
   // O plano de fundo que o mestre escolheu aparece aqui também, por dentro dos blocos.
-  const bgBlur = useBlurred(battle?.bg);
   const chars = new Map((group?.characters || []).map((c) => [c.id, c]));
   // Ao entrar no combate, a lateral abre nas ações (uma vez), se nada estiver aberto.
   // Como o combate do mestre, a tela do jogador vira uma aba na barra do topo.
@@ -893,7 +891,7 @@ export default function PlayerCombat({ groupId: gidProp, encounterId: eidProp, b
         </div>
       )}
       <MomentBanner calm={!!battle.calm} round={battle.round} mine={myTurn} init={!!battle.init} />
-      <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && "pb-20", battle.bg && "combat-bg")} style={battle.bg ? { "--combat-bg": `url("${String(battle.bg).replace(/"/g, "%22")}")`, ...(bgBlur && { "--combat-bg-blur": `url("${bgBlur}")` }) } : undefined}>
+      <div className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && "pb-20", battle.bg && "combat-bg")} style={battle.bg ? { "--combat-bg": `url("${String(battle.bg).replace(/"/g, "%22")}")` } : undefined}>
         {!(hud && isMobile) && <BattleHeader
           encounterName={battle.title}
           isEditing={false}

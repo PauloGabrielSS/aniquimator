@@ -21,10 +21,9 @@ import {
   type PaletteId,
   type PersonalPaletteId,
 } from "./theme/palettes";
-import { safeBackground } from "./theme/safeBackground";
-import { isStyle, styleOf, type ThemeStyle } from "./theme/styles";
+import { isSiteStyle, isStyle, styleOf, type ThemeStyle } from "./theme/styles";
 import { fadeTheme } from "./lib/fadeTheme";
-import { cssVars, mix, tokens, setCustomBackground, type CustomBackground } from "./theme/build";
+import { cssVars, mix, tokens } from "./theme/build";
 import { playSfx } from "./lib/sfx";
 
 export type ThemeMode = "light" | "dark" | "black" | "system";
@@ -35,8 +34,6 @@ interface ThemeContextProps {
   /** Cor da paleta personalizada (hex). */
   customColor: string;
   /** Cor de fundo própria (por modo); null usa a da paleta. */
-  customBg: CustomBackground;
-  setCustomBg: (mode: "light" | "dark", hex: string | null) => void;
   setCustomColor: (hex: string) => void;
   /** Paleta em uso agora (a do grupo aberto, se houver e estiver permitido). */
   activePalette: PersonalPaletteId | CharPaletteId;
@@ -96,21 +93,6 @@ function initialCustomColor(): string {
   return color;
 }
 
-function initialCustomBg(): CustomBackground {
-  let bg: CustomBackground = { light: null, dark: null };
-  try {
-    const v = JSON.parse(read("aniq.customBg") || "null");
-    if (v && typeof v === "object") {
-      // Fundos salvos antes do limite de legibilidade são trazidos para a faixa.
-      bg = { light: isHexColor(v.light) ? safeBackground(v.light, false) : null, dark: isHexColor(v.dark) ? safeBackground(v.dark, true) : null };
-    }
-  } catch {
-    /* valor inválido: ignora */
-  }
-  setCustomBackground(bg);
-  return bg;
-}
-
 function initialPalette(): PersonalPaletteId {
   const saved = read("aniq.palette");
   if (isPersonalPaletteId(saved)) return saved;
@@ -133,7 +115,7 @@ function paint(paletteId: string, dark: boolean, black: boolean, style: ThemeSty
   const root = document.documentElement;
   const t = tokens(paletteId, dark, black);
   for (const [k, v] of Object.entries(cssVars(t))) root.style.setProperty(k, v);
-  // Cor sólida dos cards, para os cards translúcidos/vidro (data-cards) misturarem com transparência.
+  // Cor sólida dos cards, para o combate com plano de fundo misturar com transparência.
   root.style.setProperty("--card-solid", t.card);
   // Sobre uma cena animada, o texto secundário precisa de mais contraste.
   if (styleOf(style).kind === "animated") root.style.setProperty("--muted-foreground", mix(t.mutedForeground, t.foreground, 0.4));
@@ -146,20 +128,11 @@ const systemDark = () =>
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [customColor, setCustomColorState] = useState<string>(initialCustomColor);
-  const [customBg, setCustomBgState] = useState<CustomBackground>(initialCustomBg);
-  const setCustomBg = useCallback((which: "light" | "dark", hex: string | null) => {
-    setCustomBgState((cur) => {
-      const next = { ...cur, [which]: hex && isHexColor(hex) ? safeBackground(hex, which === "dark") : null };
-      write("aniq.customBg", JSON.stringify(next));
-      setCustomBackground(next); // antes do próximo render, para o tema do MUI já sair certo
-      return next;
-    });
-  }, []);
   const [palette, setPaletteState] = useState<PersonalPaletteId>(initialPalette);
   const [mode, setModeState] = useState<ThemeMode>(initialMode);
   const [themeStyle, setThemeStyleState] = useState<ThemeStyle>(() => {
     const saved = read("aniq.style");
-    return isStyle(saved) ? saved : "default";
+    return isSiteStyle(saved) ? saved : "default";
   });
   const [prefersDark, setPrefersDark] = useState<boolean>(systemDark);
   const [groupPalette, setGroupPalette] = useState<PaletteId | null>(null);
@@ -238,7 +211,6 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
   useLayoutEffect(() => {
     const root = document.documentElement;
     setCustomBase(customColor);
-    setCustomBackground(customBg);
     const t = paint(activePalette, isDarkMode, isBlack, activeStyle);
     root.classList.toggle("dark", isDarkMode);
     root.classList.toggle("black", isBlack);
@@ -250,14 +222,13 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       document.head.appendChild(meta);
     }
     meta.setAttribute("content", t.background);
-  }, [activePalette, isDarkMode, isBlack, customColor, customBg, activeStyle]);
+  }, [activePalette, isDarkMode, isBlack, customColor, activeStyle]);
 
   const previewColor = useCallback(
-    (hex: string, bg?: boolean) => {
-      if (bg) setCustomBackground({ ...customBg, [isDarkMode ? "dark" : "light"]: safeBackground(hex, isDarkMode) });
-      paint(bg ? activePalette : hex, isDarkMode, isBlack, activeStyle);
+    (hex: string) => {
+      paint(hex, isDarkMode, isBlack, activeStyle);
     },
-    [customBg, activePalette, isDarkMode, isBlack, activeStyle]
+    [isDarkMode, isBlack, activeStyle]
   );
 
   const value = useMemo<ThemeContextProps>(
@@ -266,8 +237,6 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setPalette,
       customColor,
       setCustomColor,
-      customBg,
-      setCustomBg,
       activePalette,
       isBlack,
       mode,
@@ -296,8 +265,6 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
       setPalette,
       customColor,
       setCustomColor,
-      customBg,
-      setCustomBg,
       activePalette,
       isBlack,
       mode,

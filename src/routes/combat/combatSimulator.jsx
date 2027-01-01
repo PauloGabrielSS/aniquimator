@@ -11,7 +11,6 @@ import { EmptyState } from "@/components/shell/PageHeader";
 import { dismissScope, toast } from "@/components/shell/toast";
 import { answerAction, battleKey, cancelHit, closeBattle, liveBattlesReady, publishBattle, useBattle, useOpenBattles } from "@local-db/battles";
 import PlayerCombat from "../battle/PlayerCombat";
-import useBlurred from "@/hooks/useBlurred";
 import { CLOUD } from "@local-db/config";
 import Layout from "../../components/Layout";
 import { SignIn } from "../../components/auth";
@@ -1087,7 +1086,6 @@ function CombatSim({ id, user, onDirty }) {
   const [lookOpen, setLookOpen] = useState(false);
   const [npcTab, setNpcTab] = useState(null);
   const [askNext, setAskNext] = useState(0); // jogador encerrou o turno: abre "Quem age agora?" // abre a ficha do NPC numa aba (ex.: ações na vez dele)
-  const bgBlur = useBlurred(enc?.look?.bg);
   useEffect(() => {
     if (dock === "clocks") setClockPing(false);
   }, [dock]);
@@ -1295,7 +1293,7 @@ function CombatSim({ id, user, onDirty }) {
   return (
     <div
       className={cn("tw flex flex-col gap-2 sm:px-2", isMobile && !readOnly && "pb-20", enc.look?.bg && "combat-bg")}
-      style={enc.look?.bg ? { "--combat-bg": `url("${String(enc.look.bg).replace(/"/g, "%22")}")`, ...(bgBlur && { "--combat-bg-blur": `url("${bgBlur}")` }) } : undefined}
+      style={enc.look?.bg ? { "--combat-bg": `url("${String(enc.look.bg).replace(/"/g, "%22")}")` } : undefined}
     >
       <MomentBanner calm={!!enc.calm} round={enc.round || 1} />
       <BattleHeader

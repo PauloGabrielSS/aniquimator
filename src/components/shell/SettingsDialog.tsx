@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { desktop } from "@/lib/desktop";
 import { TEXT_SIZES, setTextSize, useTextSize } from "@/lib/textSize";
-import { AppearanceContent, MotionPicker, SoundSwitch } from "./ThemePanel";
+import { AppearanceContent, MotionPicker, ReadingFont, ResourceColors, SoundSwitch } from "./ThemePanel";
 import { CLOUD } from "@local-db/config";
 import { setAlertsOn, setSystemNotifyOn, systemNotifyBlocked, useAlertsOn, useSystemNotifyOn } from "./alertStore";
 import { DesktopSettingsBody } from "./DesktopSettings";
@@ -20,7 +20,7 @@ import { ShortcutsDialog } from "./Shortcuts";
 import { guideWanted, rememberGuide } from "@/libs/creationGuide";
 
 const TABS = [
-  { id: "look", label: "Aparência", hint: "Cores, fundo, letras e cards", icon: Palette },
+  { id: "look", label: "Aparência", hint: "Claro ou escuro, tema e cor", icon: Palette },
   { id: "notify", label: "Avisos e sons", hint: "Cartões, notificações e efeitos sonoros", icon: Bell },
   { id: "access", label: "Acessibilidade", hint: "Idioma, texto, movimento e teclado", icon: Accessibility },
   { id: "sheet", label: "Ficha", hint: "Como as fichas abrem", icon: FileText },
@@ -230,6 +230,8 @@ export default function SettingsDialog({ open, onOpenChange }: { open: boolean; 
                 </div>
                 <p className="m-0 text-xs text-muted-foreground">Aumenta letras, botões e espaços juntos. O zoom do navegador (Ctrl e + ou −) também funciona.</p>
               </div>
+              <ReadingFont />
+              <ResourceColors />
               </Group>
               <Group title="Movimento">
               <MotionPicker />

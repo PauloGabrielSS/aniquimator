@@ -1,33 +1,18 @@
 import { useSyncExternalStore } from "react";
 
 /**
- * O que aparece na tela de combate do mestre (Configurações do painel → Visibilidade).
+ * O que aparece na tela de combate (Configurações do painel → Cartões).
  * Fica neste aparelho (`aniq.combatView`); muda em todas as abas abertas.
  */
-export const VIEW_OPTIONS = [
-  ["fp", "Pontos de Fabula", "O total dos jogadores no topo de cada grupo.", "groups"],
-  ["up", "Pontos de Ultima", "O total dos vilões no topo de cada grupo.", "groups"],
-  ["roundTime", "Tempo da rodada", "Há quanto tempo a rodada começou.", "order"],
-  ["fightTime", "Tempo do combate", "Há quanto tempo o combate começou.", "order"],
-  ["timeline", "Ordem desta rodada", "A fila de quem já agiu na rodada, na ordem.", "order"],
-  ["left", "Faltam para agir", "Quantos ainda podem agir na rodada.", "order"],
-  ["initiative", "Iniciativa", "A maior Iniciativa dos NPCs.", "order"],
-  ["difficulty", "Dificuldade do encontro", "O medidor de dificuldade.", "order"],
-  ["actionTypes", "Tipos de ações", "O botão com o resumo de cada ação do turno.", "order"],
-  ["tags", "Indicador de NPC e Jogador", "A etiqueta ao lado do nome.", "cards"],
-  ["nickname", "Apelido no combate", "A etiqueta que separa NPCs iguais, como 【capa azul】.", "cards"],
-  ["level", "Nível do personagem", "O \"Nv\" embaixo do nome.", "cards"],
-  ["race", "Espécie do personagem", "A espécie dos NPCs (Fera, Humanoide…) embaixo do nome.", "cards"],
-  ["ip", "Pontos de Inventário dos jogadores", "A barra de PI nos cartões dos jogadores.", "cards"],
-  ["tableTv", "Botão da Tela da mesa", "O botão da TV no topo, com o combate aberto para a mesa.", "top"],
+const VIEW_OPTIONS = ["fp", "up", "roundTime", "fightTime", "timeline", "left", "initiative", "difficulty", "actionTypes", "tags", "nickname", "level", "race", "ip", "tableTv"];
+/** O que some no Simples: o resto do painel fica igual. O Completo mostra tudo. */
+const EXTRA = ["roundTime", "fightTime", "left", "initiative", "difficulty", "actionTypes", "tags", "level", "race"];
+export const DETAIL_MODES = [
+  ["simple", "Simples", "Nomes, barras, condições e de quem é a vez."],
+  ["full", "Completo", "Também tempos, Iniciativa, dificuldade, nível, espécie e quantos faltam agir."],
 ];
-/** Categorias da Visibilidade, na ordem da janela. */
-export const VIEW_GROUPS = [
-  ["order", "Topo da ordem do combate"],
-  ["groups", "Grupos"],
-  ["cards", "Cartões dos personagens"],
-  ["top", "Barra do topo"],
-];
+/** Cada item do painel, conforme o nível de detalhe. */
+const shownBy = (detail) => Object.fromEntries(VIEW_OPTIONS.map((k) => [k, detail !== "simple" || !EXTRA.includes(k)]));
 export const HEALTH_MODES = [
   ["full", "Completa", "PV, PM e PI com a barra até onde couber."],
   ["short", "Reduzida", "Barras curtas, que encolhem mais se o bloco for estreito."],
@@ -64,7 +49,7 @@ export const COMPANION_MODES = [
 ];
 
 const KEY = "aniq.combatView";
-const DEFAULTS = { ...Object.fromEntries(VIEW_OPTIONS.map(([k]) => [k, true])), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "hover", hudMode: "auto", v: 2 };
+const DEFAULTS = { detail: "full", ...shownBy("full"), companion: "with", statusMode: "full", health: "full", moreGroups: false, turnFx: "glow", dockMode: "hover", hudMode: "auto", v: 2 };
 let cached = null;
 const read = () => {
   if (cached) return cached;
@@ -80,7 +65,9 @@ const read = () => {
       delete saved.hud;
       saved.v = 2;
     }
-    cached = { ...DEFAULTS, ...saved };
+    // Antes cada item tinha a sua chave: quem escondia a maior parte dos extras fica no Simples.
+    if (!saved.detail) saved.detail = EXTRA.filter((k) => saved[k] === false).length > EXTRA.length / 2 ? "simple" : "full";
+    cached = { ...DEFAULTS, ...saved, ...shownBy(saved.detail) };
   } catch {
     cached = { ...DEFAULTS };
   }
@@ -98,6 +85,7 @@ if (typeof window !== "undefined")
 
 export function setCombatView(patch) {
   cached = { ...read(), ...patch };
+  Object.assign(cached, shownBy(cached.detail));
   try {
     localStorage.setItem(KEY, JSON.stringify(cached));
   } catch {

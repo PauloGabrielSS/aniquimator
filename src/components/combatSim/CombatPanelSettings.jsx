@@ -6,12 +6,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { PLAYER_MODELS, setPlayerModel, usePlayerModel } from "@/lib/playerLayout";
-import { COMPANION_MODES, DOCK_MODES, HEALTH_MODES, HUD_MODES, STATUS_MODES, TURN_FX, VIEW_GROUPS, VIEW_OPTIONS, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
+import { COMPANION_MODES, DETAIL_MODES, DOCK_MODES, HEALTH_MODES, HUD_MODES, STATUS_MODES, TURN_FX, resetCombatView, setCombatView, useCombatView } from "@/lib/combatView";
 
 /** Configurações do painel de combate (pela engrenagem da lateral). */
-/** Opções que valem na tela do jogador (as outras são de quem conduz). */
-const PLAYER_KEYS = new Set(["roundTime", "fightTime", "timeline", "left", "actionTypes", "tags", "nickname", "ip"]);
-
 export default function CombatPanelSettings({ open, onClose, look, onLook, player = false }) {
   const v = useCombatView();
   const [tab, setTab] = useState("vis");
@@ -24,7 +21,7 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
           <DialogDescription>{player ? "Valem para a sua tela de combate, em todos os seus aparelhos. O mestre e os outros jogadores não são afetados." : "Valem para a sua tela de combate, em todos os seus aparelhos. Os jogadores não são afetados."}</DialogDescription>
         </DialogHeader>
         <div role="tablist" aria-label="Configurações do painel" className={cn("grid rounded-lg bg-muted p-0.5", onLook ? "grid-cols-4" : "grid-cols-3")}>
-          {[["vis", "Visibilidade", Eye], ["look", "Aparência", Palette], ["hud", "HUD", MapIcon], ["extras", "Extras", FlaskConical]].filter(([k]) => k !== "look" || onLook).map(([k, label, I]) => (
+          {[["vis", "Cartões", Eye], ["look", "Aparência", Palette], ["hud", "HUD", MapIcon], ["extras", "Extras", FlaskConical]].filter(([k]) => k !== "look" || onLook).map(([k, label, I]) => (
             <button key={k} type="button" role="tab" aria-selected={tab === k} onClick={() => setTab(k)} className={cn("inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring", tab === k ? "bg-background shadow-sm" : "text-muted-foreground hover:text-foreground")}>
               <I className="size-4 max-sm:hidden" /> {label}
             </button>
@@ -62,36 +59,17 @@ export default function CombatPanelSettings({ open, onClose, look, onLook, playe
         )}
         {tab === "vis" && (
         <section aria-labelledby="vis-title" className="flex flex-col gap-2">
-          <h3 id="vis-title" className="sr-only">Visibilidade</h3>
-          {VIEW_GROUPS.filter(([cat]) => !player || cat === "cards" || VIEW_OPTIONS.some((o) => o[3] === cat && PLAYER_KEYS.has(o[0]))).map(([cat, title]) => (
-            <div key={cat} className="flex flex-col gap-1.5">
-              <h4 className="m-0 px-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{title}</h4>
-              <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
-                {VIEW_OPTIONS.filter((o) => o[3] === cat && (!player || PLAYER_KEYS.has(o[0]))).map(([k, label, hint]) => (
-                  <li key={k}>
-                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2">
-                      <span className="min-w-0 flex-1">
-                        <span className="block text-sm font-medium">{label}</span>
-                        <span className="block text-xs text-muted-foreground">{hint}</span>
-                      </span>
-                      <Switch checked={!!v[k]} onCheckedChange={(on) => setCombatView({ [k]: on })} aria-label={label} />
-                    </label>
-                  </li>
-                ))}
-                {cat === "cards" && (
-                  <>
-                    <Choice title="Barra de saúde" hint="Como aparecem PV, PM e PI nos cartões." list={HEALTH_MODES} value={v.health} onPick={(health) => setCombatView({ health })} />
-                    <Choice title="Status dos personagens" hint="Condições (lento, fraco…) e Crise nos cartões." list={STATUS_MODES} value={v.statusMode} onPick={(statusMode) => setCombatView({ statusMode })} />
-                    <Choice title="Companheiro do Andarilho" hint="Como o Companheiro Fiel aparece na ordem do combate." list={COMPANION_MODES} value={v.companion} onPick={(companion) => setCombatView({ companion })} />
-                  </>
-                )}
-              </ul>
-            </div>
-          ))}
+          <h3 id="vis-title" className="sr-only">Cartões</h3>
+          <ul className="m-0 flex list-none flex-col divide-y rounded-xl border p-0">
+            <Choice title="Detalhes" hint="Quanta informação aparece no topo da ordem e nos cartões." list={DETAIL_MODES} value={v.detail} onPick={(detail) => setCombatView({ detail })} />
+            <Choice title="Barra de saúde" hint="Como aparecem PV, PM e PI nos cartões." list={HEALTH_MODES} value={v.health} onPick={(health) => setCombatView({ health })} />
+            <Choice title="Status dos personagens" hint="Condições (lento, fraco…) e Crise nos cartões." list={STATUS_MODES} value={v.statusMode} onPick={(statusMode) => setCombatView({ statusMode })} />
+            <Choice title="Companheiro do Andarilho" hint="Como o Companheiro Fiel aparece na ordem do combate." list={COMPANION_MODES} value={v.companion} onPick={(companion) => setCombatView({ companion })} />
+          </ul>
         </section>
         )}
         <div className="flex justify-between gap-2">
-          <Button variant="ghost" onClick={resetCombatView}><RotateCcw /> Mostrar tudo de novo</Button>
+          <Button variant="ghost" onClick={resetCombatView}><RotateCcw /> Voltar ao padrão</Button>
           <Button onClick={onClose}>Pronto</Button>
         </div>
       </DialogContent>

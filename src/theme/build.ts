@@ -49,21 +49,6 @@ export function mix(a: string, b: string, t: number): string {
   return oklabToHex([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]);
 }
 
-/** Mistura em sRGB, como o navegador faz num linear-gradient comum (para conferir o que ele desenha). */
-export function mixRgb(a: string, b: string, t: number): string {
-  const pa = a.replace("#", "");
-  const pb = b.replace("#", "");
-  let out = "#";
-  for (let i = 0; i < 6; i += 2) {
-    const x = parseInt(pa.slice(i, i + 2), 16);
-    const y = parseInt(pb.slice(i, i + 2), 16);
-    out += Math.round(x * (1 - t) + y * t)
-      .toString(16)
-      .padStart(2, "0");
-  }
-  return out;
-}
-
 /** A mesma cor com outra claridade (OKLab L, 0 a 1): matiz e croma mantidos, até onde o sRGB deixa. */
 export function withLightness(hex: string, L: number): string {
   const [, A, B] = hexToOklab(hex);
@@ -107,19 +92,6 @@ export interface Tokens {
   mid: string;
   destructive: string;
 }
-
-/**
- * Cor de fundo escolhida em "Aparência avançada", uma para o modo claro e
- * outra para o escuro/preto (null = a cor da paleta). Guardada aqui, como a
- * cor da paleta personalizada, para valer tanto nas variáveis CSS quanto no
- * tema do Material UI.
- */
-export type CustomBackground = { light: string | null; dark: string | null };
-let customBackground: CustomBackground = { light: null, dark: null };
-const isHex = (v: unknown): v is string => typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v);
-export const setCustomBackground = (bg: CustomBackground) => {
-  customBackground = { light: isHex(bg?.light) ? bg.light.toLowerCase() : null, dark: isHex(bg?.dark) ? bg.dark.toLowerCase() : null };
-};
 
 const contrast = (a: string, b: string) => {
   const [x, y] = [luminance(a), luminance(b)];
@@ -172,40 +144,8 @@ function settle(t: Tokens): Tokens {
   };
 }
 
-/** Refaz cartões, bordas e tons suaves em volta de um fundo escolhido. */
-function onBackground(t: Tokens, bg: string, dark: boolean): Tokens {
-  const lum = luminance(bg);
-  if (dark) {
-    // Fundo escuro: cartões um pouco mais claros que o fundo.
-    const lift = lum < 0.02 ? 0.07 : 0.05;
-    return {
-      ...t,
-      mutedForeground: legible(t.mutedForeground, mix(bg, WHITE, lift + 0.04), WHITE),
-      background: bg,
-      card: mix(bg, WHITE, lift),
-      muted: mix(bg, WHITE, lift + 0.04),
-      border: mix(bg, WHITE, lift + 0.1),
-      accent: mix(t.base, mix(bg, WHITE, 0.08), 0.75),
-      soft: mix(t.base, bg, 0.8),
-    };
-  }
-  // Fundo claro: cartões brancos (ou quase) e bordas um pouco mais escuras.
-  return {
-    ...t,
-    mutedForeground: legible(t.mutedForeground, mix(bg, INK, 0.045), INK),
-    background: bg,
-    card: lum > 0.85 ? WHITE : mix(bg, WHITE, 0.7),
-    muted: mix(bg, INK, 0.045),
-    border: mix(bg, INK, 0.11),
-    accent: mix(t.base, mix(bg, WHITE, 0.6), 0.86),
-    soft: mix(t.base, mix(bg, WHITE, 0.6), 0.88),
-  };
-}
-
 export function tokens(paletteId: string, dark: boolean, black = false): Tokens {
-  const t = paletteTokens(paletteId, dark, black);
-  const bg = dark ? customBackground.dark : customBackground.light;
-  return settle(bg ? onBackground(t, bg, dark) : t);
+  return settle(paletteTokens(paletteId, dark, black));
 }
 
 function paletteTokens(paletteId: string, dark: boolean, black = false): Tokens {
