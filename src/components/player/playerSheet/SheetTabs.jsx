@@ -1,13 +1,14 @@
 import { IS_EMBED } from "@/lib/desktopNotify";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { toast } from "@/components/shell/toast";
-import { AnimatePresence, motion } from "motion/react";
+import { AnimatePresence, animate, motion, useMotionValue } from "motion/react";
 import { useReducedMotion } from "@/lib/motionPref";
 import { Backpack, BarChart3, GraduationCap, Info, Lock, LockOpen, NotebookPen, PencilLine, ScrollText, Sparkles, Swords, UserRound } from "lucide-react";
 import { GiCrossedSwords, GiKnapsack, GiQuillInk, GiScrollUnfurled, GiSpellBook, GiVisoredHelm } from "react-icons/gi";
 import { cn } from "@/lib/utils";
 import { useLuxo } from "@/lib/look";
 import { SPRING } from "@/lib/motion";
+import { fullOrder, moveTab, readTabOrder, saveTabOrder } from "@/libs/tabOrder";
 
 export const SHEET_TABS = [
   { value: 0, label: "Ficha", icon: ScrollText },
@@ -289,12 +290,138 @@ function Flare({ side, color }) {
   return <span aria-hidden="true" className={cn("absolute bottom-0 size-3", side === "left" ? "-left-3" : "-right-3")} style={{ background: `radial-gradient(circle at ${at}, transparent 11px, ${edgeOf(color)} 11.5px, ${edgeOf(color)} 12px, ${paperOf(color)} 12.5px)` }} />;
 }
 
+const LIFT_MS = 350;
+
+/**
+ * Mover as abas: segurar solta a aba, que acompanha o ponteiro enquanto as outras abrem espaço; soltar grava.
+ * Durante o gesto só muda o `order` do CSS (`live`): mexer no DOM no meio cortaria o toque.
+ */
+function useTabDrag(sheetId, places) {
+  const reduce = useReducedMotion();
+  const [saved, setSaved] = useState(() => readTabOrder(sheetId));
+  const [lifted, setLifted] = useState(null);
+  const [live, setLive] = useState(null);
+  const x = useMotionValue(0);
+  const g = useRef(null); // gesto: { key, el, nav, grab, px, py, order, up }
+  const moved = useRef(false); // o clique que vem ao soltar não troca de aba
+  const order = fullOrder(saved, places.map((o) => o.key));
+  const at = (k) => order.indexOf(k);
+  const sorted = [...places].sort((a, b) => at(a.key) - at(b.key));
+
+  const commit = (next) => {
+    setSaved(next);
+    saveTabOrder(sheetId, next);
+  };
+  // offsetLeft não conta as animações: dá o lugar certo mesmo com tudo deslizando.
+  const follow = () => {
+    const d = g.current;
+    if (d?.up) x.set(d.px - d.nav.getBoundingClientRect().left - d.grab - d.el.offsetLeft);
+  };
+  useLayoutEffect(follow, [live]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const stop = () => {
+    const d = g.current;
+    if (!d) return;
+    clearTimeout(d.timer);
+    d.off();
+    g.current = null;
+    if (!d.up) return;
+    const end = () => {
+      if (d.order !== d.start) commit(d.order);
+      setLifted(null);
+      setLive(null);
+    };
+    if (reduce) (x.set(0), end());
+    else animate(x, 0, { type: "spring", duration: 0.3, bounce: 0.1 }).then(end);
+  };
+  useEffect(() => () => (clearTimeout(g.current?.timer), g.current?.off()), []);
+
+  const onMove = (e) => {
+    const d = g.current;
+    if (!d || e.pointerId !== d.id) return;
+    d.px = e.clientX;
+    d.py = e.clientY;
+    if (!d.up) {
+      // Mexeu antes da hora: era um clique escorregado ou a rolagem da página.
+      if (Math.hypot(d.px - d.x0, d.py - d.y0) > 8) stop();
+      return;
+    }
+    follow();
+    const box = d.nav.getBoundingClientRect();
+    let best = null;
+    for (const el of d.nav.querySelectorAll("[data-tab]")) {
+      if (el === d.el) continue;
+      const cx = box.left + el.offsetLeft + el.offsetWidth / 2;
+      const cy = box.top + el.offsetTop + el.offsetHeight / 2;
+      const far = Math.abs(d.px - cx) - el.offsetWidth / 2 + Math.abs(d.py - cy) * 2;
+      if (!best || far < best.far) best = { far, key: el.dataset.tab, after: d.px > cx };
+    }
+    const next = best ? moveTab(d.order, d.key, best.key, best.after) : d.order;
+    if (next !== d.order) setLive((d.order = next));
+  };
+
+  const onDown = (e, key) => {
+    moved.current = false;
+    if (e.button !== 0 || lifted || g.current) return;
+    const el = e.currentTarget;
+    const nav = el.parentElement;
+    const d = { key, el, nav, id: e.pointerId, x0: e.clientX, y0: e.clientY, px: e.clientX, py: e.clientY, order, start: order };
+    const up = (ev) => ev.pointerId === d.id && stop();
+    window.addEventListener("pointermove", onMoveRef.current);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+    const move = onMoveRef.current;
+    d.off = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      window.removeEventListener("pointercancel", up);
+    };
+    d.timer = setTimeout(() => {
+      d.up = true;
+      d.grab = d.px - nav.getBoundingClientRect().left - el.offsetLeft;
+      moved.current = true;
+      navigator.vibrate?.(12);
+      x.set(0);
+      setLive(order);
+      setLifted(key);
+    }, LIFT_MS);
+    g.current = d;
+  };
+  const onMoveRef = useRef(onMove);
+
+  /** Pelo teclado: Shift + setas. */
+  const onKeyDown = (e, key) => {
+    const dir = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    if (!e.shiftKey || !dir || lifted) return;
+    const to = sorted[sorted.findIndex((o) => o.key === key) + dir];
+    if (!to) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const el = e.currentTarget;
+    commit(moveTab(order, key, to.key, dir > 0));
+    requestAnimationFrame(() => el.focus());
+  };
+
+  return {
+    sorted,
+    lifted,
+    x,
+    /** Lugar da aba enquanto alguma está solta. */
+    place: (k) => live?.indexOf(k),
+    clicked: () => !moved.current,
+    bind: (key) => ({ "data-tab": key, onPointerDown: (e) => onDown(e, key), onKeyDown: (e) => onKeyDown(e, key), onContextMenu: (e) => g.current && e.preventDefault(), "aria-keyshortcuts": "Shift+ArrowLeft Shift+ArrowRight" }),
+  };
+}
+
 /**
  * Visual em abas no PC: marcadores de fichário presos no alto da página do conteúdo (`SheetPage`), embaixo do
  * card do perfil; grudam no alto ao rolar. A aba aberta se funde à página, e as outras são botões soltos. As abas liberadas (com `color`, libs/unlockedTabs.jsx) vêm na cor
  * da classe. Sem espaço para todos os nomes, encolhem para o ícone: primeiro as liberadas, depois as fixas.
+ * Segurar uma aba solta ela para mudar de lugar (`useTabDrag`).
  */
-export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
+export function SheetPlaces({ place, onPlace, places: all, sheetId, ref }) {
+  const drag = useTabDrag(sheetId, all);
+  const places = drag.sorted;
   const color = places.find((o) => o.key === place)?.color;
   const box = useRef(null);
   const [width, setWidth] = useState(0);
@@ -308,14 +435,18 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
   }, []);
   // Conta pela quantidade de letras, sem medir: nada pisca ao trocar de aba. Encolhe só o necessário, da última
   // para a primeira.
-  const shorts = new Set();
+  const fresh = new Set();
+  const kept = useRef(fresh);
+  // Com uma aba solta, os tamanhos não mudam.
+  const shorts = drag.lifted ? kept.current : fresh;
   const tight = () => places.reduce((n, o) => n + 6 + (shorts.has(o.key) ? 38 : 46 + o.label.length * 7.8), 56) > width;
   for (const o of [...places.filter((x) => x.color).reverse(), ...places.filter((x) => !x.color).reverse()]) {
-    if (!width || !tight()) break;
+    if (drag.lifted || !width || !tight()) break;
     if (o.key !== place) shorts.add(o.key);
   }
   // Nem só com ícones cabe: vão duas fileiras, e a aberta fica na de baixo, ligada à página.
   const twoRows = !!width && tight();
+  kept.current = shorts;
   return (
     <div ref={box} className={cn("sticky z-[900] before:absolute before:inset-x-0 before:-top-3 before:-bottom-[15px] before:-z-10 before:bg-background", STICK_TOP)}>
       <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="relative z-[1] flex flex-wrap-reverse items-start gap-x-1.5 px-7">
@@ -323,23 +454,27 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
           {places.map((o) => {
             const on = place === o.key;
             const small = shorts.has(o.key);
+            const up = drag.lifted === o.key;
             const Icon = o.icon;
             return (
               <motion.button
                 key={o.key}
+                {...drag.bind(o.key)}
+                layout={drag.lifted && !up ? "position" : false}
                 type="button"
                 role="tab"
                 aria-selected={on}
                 aria-label={isNew(o) ? `${o.label} (nova)` : o.label}
-                title={small ? o.label : undefined}
-                onClick={() => onPlace(o.key)}
+                title={drag.lifted ? undefined : `${small ? `${o.label} · ` : ""}Segure para mover`}
+                onClick={() => drag.clicked() && onPlace(o.key)}
                 initial={{ opacity: 0, y: 14 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 14 }}
                 transition={{ ...SPRING }}
-                style={{ "--cc": o.color || "var(--primary)", ...(on && { order: twoRows ? -1 : undefined, background: paperOf(color), borderLeftColor: edgeOf(color), borderRightColor: edgeOf(color), borderTopColor: "var(--cc)" }) }}
+                style={{ "--cc": o.color || "var(--primary)", order: on && twoRows ? -1 : drag.place(o.key), ...(up && { x: drag.x }), ...(on && { background: paperOf(color), borderLeftColor: edgeOf(color), borderRightColor: edgeOf(color), borderTopColor: "var(--cc)" }) }}
                 className={cn(
-                  "relative flex items-center gap-2 whitespace-nowrap text-sm outline-none transition-[background-color,color,translate] duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex touch-pan-y select-none items-center gap-2 whitespace-nowrap text-sm outline-none transition-[background-color,color,translate,scale,box-shadow] duration-200 [-webkit-touch-callout:none] focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
+                  up && cn("!z-20 cursor-grabbing", !on && "!-translate-y-0.5 scale-105 !shadow-lg"),
                   small ? "px-2.5" : "px-3",
                   on
                     ? "z-[1] rounded-t-xl border border-b-0 border-t-[3px] pt-2.5 pb-3 font-semibold text-foreground"
