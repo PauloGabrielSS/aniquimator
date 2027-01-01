@@ -83,3 +83,17 @@ it("feitiço ofensivo também evoca o Laço antes do teste", async () => {
   const [a, b] = shared[0].dice;
   expect(shared[0].total - a.value - b.value).toBe(2);
 });
+
+it("depois de rolar, o Laço também gasta 1 Ponto de Fabula e só vale um", async () => {
+  vi.spyOn(Math, "random").mockReturnValue(0.5); // nunca falha crítica
+  const two = { ...hero, info: { ...hero.info, bonds: [...hero.info.bonds, { name: "Rui", admiration: true }] } };
+  await put(two, (p, set) => <EquipmentPanel player={p} setPlayer={set} isEditMode slots />);
+  await click(/Preparar ataque com Espada/);
+  await click(/Atacar/);
+  await act(async () => new Promise((r) => setTimeout(r, 700)));
+  await click(/^\s*Lia \+2$/);
+  expect(now.info.fabulapoints).toBe(1);
+  expect(shared.at(-1).total - shared[0].total).toBe(2);
+  expect(button(/Rui \+1/).disabled).toBe(true);
+  vi.restoreAllMocks();
+});

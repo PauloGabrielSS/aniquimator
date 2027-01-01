@@ -57,7 +57,21 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, ba
   const bonds = as ? [] : bondsOf(player);
   const fp = as && !as.reroll ? undefined : player.info?.fabulapoints ?? 0;
   const ready = init || (kind === "study" ? targets.length === 1 : clock !== null && battle.clocks[clock]);
-  const doRoll = () => setRoll(rollDice(attrs.map((a) => ({ attr: a, size: derived.attrs[a].current })), mod, bonds.filter((b) => bondSel.includes(b.name))));
+  // O Laço (antes ou depois de rolar) gasta 1 Ponto de Fabula e vale para aquela rolagem.
+  const doRoll = () => {
+    const chosen = bonds.filter((b) => bondSel.includes(b.name));
+    const go = () => {
+      setRoll(rollDice(attrs.map((a) => ({ attr: a, size: derived.attrs[a].current })), mod, chosen));
+      setBondSel([]);
+      if (chosen.length) setPlayer((p) => spendFabula(p));
+    };
+    return chosen.length ? askFabula(go, "Para somar o Laço ao teste.") : go();
+  };
+  const addBond = (b) => askFabula(() => {
+    if (!roll || fp < 1) return;
+    setRoll(addBondToRoll(roll, b));
+    setPlayer((p) => spendFabula(p));
+  }, `Para somar o Laço com ${b.name} (+${b.value}).`);
   const fabula = (indices) => askFabula(() => {
     if (!roll || !indices.length || fp < 1) return;
     setRoll(rerollDice(roll, indices));
@@ -127,7 +141,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, ba
           ))}
         {init && <span className="text-sm font-semibold">DES d{derived.attrs.DES.current} + AST d{derived.attrs.AST.current}</span>}
         <label className="flex items-center gap-1.5 text-xs text-muted-foreground">Bônus <Stepper className="w-28" label="bônus" value={mod} min={-20} max={20} onChange={setMod} /></label>
-        {(!init || leader) && <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} />}
+        {(!init || leader) && <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} fp={fp} />}
       </div>
       {!init && shared ? <p className="m-0 text-xs text-muted-foreground"><b className="text-foreground">Regra da mesa:</b> você escolhe um atributo e o mestre, o outro.</p> : kind === "study" && <p className="m-0 text-xs text-muted-foreground">O mestre pode pedir outros atributos, conforme a sua abordagem.</p>}
       {init ? (
@@ -182,7 +196,7 @@ export default function CheckForm({ kind, player, setPlayer, battle, groupId, ba
         fp={fp}
         onFabula={as && !as.reroll ? undefined : fabula}
         bonds={!init || leader ? bonds : []}
-        onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))}
+        onAddBond={addBond}
         extra={<>{!init && !as && <SuccessCost player={player} roll={roll} />}<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : "Enviar ao mestre"}</Button>{roll && <Button className="w-full" variant="outline" onClick={() => showToTable(groupId, rollCard(roll, player?.name)).then(() => toast("Rolagem mostrada à mesa", "success")).catch((e) => toast.error(e.message))}><Dices /> Mostrar à mesa</Button>}</>}
       />
     </div>

@@ -127,9 +127,10 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
     });
   }, "Para re-rolar os dados escolhidos.");
 
-  // Invocar um Laço depois de rolar: a força dele (até +3) soma à Precisão, se a pessoa quiser.
-  const addBond = (bond) => {
-    if (!roll || !(Number(bond?.value) > 0) || (roll.result.bonds || []).some((b) => b.name === bond.name)) return;
+  // Evocar um Laço depois de rolar: gasta 1 Ponto de Fabula e soma a força dele (até +3) à Precisão. Um só por teste.
+  const addBond = (bond) => askFabula(() => {
+    if (!roll || !(Number(bond?.value) > 0) || roll.result.bonds?.length || (player.info?.fabulapoints ?? 0) < 1) return;
+    setPlayer((p) => spendFabula(p));
     const old = roll.result;
     const result = { ...old, bonds: [...(old.bonds || []), bond], precision: old.precision + Number(bond.value) };
     setRoll({ ...roll, result });
@@ -144,7 +145,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
       critSuccess: result.critSuccess,
       critFail: result.critFail,
     });
-  };
+  }, `Para somar o Laço com ${bond.name} (+${bond.value}) à Precisão.`);
 
   // O ataque é preparado na ilha (Laço e, em combate aberto, alvos). Fora do combate, o resultado abre na janela.
   const doRoll = (weapon) => {
@@ -776,15 +777,15 @@ function RollDialog({ roll, player, onClose, onReroll, t, fp, onFabula, bonds, o
                   {(r.bonds?.length > 0 || (onAddBond && bonds?.some((b) => b.value > 0))) && (
                     <div className={cn("space-y-1.5 rounded-xl border px-3 py-2", r.bonds?.length > 0 && "aq-bonded")}>
                       <div className="flex items-center gap-1.5 text-xs font-semibold">
-                        <Link2 className="size-3.5 text-primary" /> Invocar Laço
+                        <Link2 className="size-3.5 text-primary" /> Evocar Laço
                         {r.bonds?.length > 0 && <span className="ml-auto tabular-nums text-primary">+{bondsTotal(r.bonds)}</span>}
                       </div>
-                      <p className="m-0 text-[0.6875rem] text-muted-foreground">Se quiser, some a força de um Laço (até +3) à Precisão.</p>
+                      <p className="m-0 text-[0.6875rem] text-muted-foreground">{r.bonds?.length ? "Somado à Precisão." : fp > 0 ? `Soma a força de um Laço à Precisão. Gasta 1 de ${fp} PF.` : "Sem Pontos de Fabula."}</p>
                       <div className="flex flex-wrap gap-1.5">
                         {(bonds || []).filter((b) => b.value > 0).map((b) => {
                           const used = (r.bonds || []).some((x) => x.name === b.name);
                           return (
-                            <Button key={b.name} size="sm" variant={used ? "secondary" : "outline"} disabled={used || !onAddBond} onClick={() => onAddBond(b)} className="h-7 px-2 text-xs">
+                            <Button key={b.name} size="sm" variant={used ? "secondary" : "outline"} disabled={used || !onAddBond || r.bonds?.length > 0 || !(fp > 0) || r.critFail} onClick={() => onAddBond(b)} className="h-7 px-2 text-xs">
                               {used ? <Check /> : <Plus />} {b.name} +{b.value}
                             </Button>
                           );

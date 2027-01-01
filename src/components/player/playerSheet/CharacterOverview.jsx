@@ -587,6 +587,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
   const doRoll = (sel = selection, m = mod, names = bondSel) => {
     if (!sel.length) return;
     const chosen = bondList.filter((b) => names.includes(b.name));
+    if (chosen.length && isEditMode) setPlayer((p) => spendFabula(p));
     const r = rollDice(sel.map((s) => ({ attr: s, size: sizes[s] })), m, chosen);
     setRoll({ ...r, selection: sel });
     setMod(0);
@@ -623,12 +624,13 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
       critFail: r.critFail,
     });
   }, "Para re-rolar os dados escolhidos.");
-  // Invoca um laço depois de rolar: soma a força ao resultado já tirado.
-  const addBond = (bond) => {
-    if (!roll) return;
+  // Evoca um Laço depois de rolar: gasta 1 Ponto de Fabula e soma a força ao resultado já tirado.
+  const addBond = (bond) => askFabula(() => {
+    if (!roll || (player.info?.fabulapoints ?? 0) < 1) return;
     const r = addBondToRoll(roll, bond);
     if (r === roll) return;
     setRoll(r);
+    setPlayer((p) => spendFabula(p));
     shareRoll(player, {
       title: `Teste de ${r.selection.join(" + ")} (Laço com ${bond.name})`,
       text: rollText(r),
@@ -640,14 +642,14 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
       critSuccess: r.critSuccess,
       critFail: r.critFail,
     });
-  };
+  }, `Para somar o Laço com ${bond.name} (+${bond.value}).`);
 
   const ui = (
     <>
       <RollBar
         selection={selection}
         sizes={sizes}
-        onRoll={() => doRoll()}
+        onRoll={() => (bondSel.length && isEditMode ? askFabula(() => doRoll(), "Para somar o Laço ao teste.") : doRoll())}
         onClear={() => {
           setSelection([]);
           setMod(0);
@@ -658,6 +660,7 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
         bonds={bondList}
         bondSel={bondSel}
         onBondChange={setBondSel}
+        fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         discord={
           hasDiscord && isEditMode
             ? { on: discordOn, onToggle: () => setPlayer((p) => ({ ...p, discordRolls: !discordOn })) }
@@ -669,9 +672,9 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
         roll={roll}
         skin={player?.diceStyle}
         onClose={() => setRoll(null)}
-        onReroll={() => roll && doRoll(roll.selection, roll.mod, (roll.bonds || []).map((b) => b.name))}
+        onReroll={() => roll && doRoll(roll.selection, roll.mod, [])}
         bonds={bondList}
-        onAddBond={addBond}
+        onAddBond={isEditMode ? addBond : undefined}
         fp={isEditMode ? player.info?.fabulapoints ?? 0 : undefined}
         onFabula={isEditMode ? fabulaReroll : undefined}
         extra={isEditMode && <SuccessCost player={player} roll={roll} />}

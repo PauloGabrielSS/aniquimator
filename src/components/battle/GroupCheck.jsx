@@ -82,11 +82,28 @@ function MyRoll({ check, char, lead, groupId, helpers }) {
   const bonds = bondsOf(char);
   const bond = bonds.find((b) => same(b.name, check.leader.name))?.value || 0;
   const title = `Teste em grupo (${lead ? "líder" : "apoio"})${check.text ? `: ${check.text}` : ""}`;
-  const doRoll = () => setRoll(rollDice(check.attrs.map((a) => ({ attr: a, size: d.attrs[a].current })), mod, bonds.filter((b) => bondSel.includes(b.name))));
-  const fabula = (indices) => askFabula(() => {
-    if (!indices.length || fabulaPoints(char) < 1 || roll.critFail) return;
+  // Ponto de Fabula: vai direto para a ficha salva.
+  const spend = () => {
     const next = spendFabula(char);
     updateDoc(doc(firestore, "player-personal", char.id), { "info.fabulapoints": next.info.fabulapoints, fabulaLog: next.fabulaLog }).catch((e) => toast.error(e.message));
+  };
+  const doRoll = () => {
+    const chosen = bonds.filter((b) => bondSel.includes(b.name));
+    const go = () => {
+      setRoll(rollDice(check.attrs.map((a) => ({ attr: a, size: d.attrs[a].current })), mod, chosen));
+      setBondSel([]);
+      if (chosen.length) spend();
+    };
+    return chosen.length ? askFabula(go, "Para somar o Laço ao teste.") : go();
+  };
+  const addBond = (b) => askFabula(() => {
+    if (!roll || fabulaPoints(char) < 1) return;
+    setRoll(addBondToRoll(roll, b));
+    spend();
+  }, `Para somar o Laço com ${b.name} (+${b.value}).`);
+  const fabula = (indices) => askFabula(() => {
+    if (!indices.length || fabulaPoints(char) < 1 || roll.critFail) return;
+    spend();
     setRoll(rerollDice(roll, indices));
   }, "Para re-rolar os dados escolhidos.");
   const send = async () => {
@@ -109,7 +126,7 @@ function MyRoll({ check, char, lead, groupId, helpers }) {
       <div className="flex flex-wrap items-center gap-2">
         <span className="text-sm tabular-nums">{check.attrs.map((a) => `${a} d${d.attrs[a].current}`).join(" + ")}</span>
         <span className="flex items-center gap-1.5 text-xs text-muted-foreground">Bônus <Stepper className="w-24" label={`bônus de ${char.name}`} value={mod} min={-20} max={20} onChange={setMod} /></span>
-        {lead && <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} />}
+        {lead && <BondPicker bonds={bonds} value={bondSel} onChange={setBondSel} fp={fabulaPoints(char)} />}
         <Button data-ripple size="sm" className="ml-auto" onClick={doRoll}><Dices /> Rolar</Button>
       </div>
       {!lead && bond > 0 && <p className="m-0 flex items-center gap-1 text-xs text-muted-foreground"><Link2 className="size-3.5 text-primary" /> Laço com {check.leader.name}: força {bond}, se você passar.</p>}
@@ -122,7 +139,7 @@ function MyRoll({ check, char, lead, groupId, helpers }) {
         fp={fabulaPoints(char)}
         onFabula={fabula}
         bonds={lead ? bonds : []}
-        onAddBond={(b) => setRoll((r) => addBondToRoll(r, b))}
+        onAddBond={addBond}
         extra={<Button className="w-full" disabled={busy} onClick={send}><Send /> {busy ? "Enviando…" : lead ? "Fechar o teste" : "Enviar apoio"}</Button>}
       />
     </div>

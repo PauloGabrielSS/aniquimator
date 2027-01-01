@@ -144,21 +144,21 @@ export function ModStepper({ value, onChange }) {
 }
 
 /**
- * Escolha dos laços que entram no teste. bonds: [{ name, value }] (força);
- * value: nomes escolhidos.
+ * Escolha do Laço que entra no teste (um só, por 1 Ponto de Fabula). bonds: [{ name, value }] (força);
+ * value: nomes escolhidos; fp: Pontos de Fabula da pessoa (sem ele, não há o que gastar). Quem rola desconta.
  */
-export function BondPicker({ bonds, value = [], onChange, compact }) {
+export function BondPicker({ bonds, value = [], onChange, compact, fp }) {
   if (!bonds?.length) return null;
   const chosen = bonds.filter((b) => value.includes(b.name));
   const sum = bondsTotal(chosen);
-  const toggle = (name) => onChange(value.includes(name) ? value.filter((n) => n !== name) : [...value, name]);
+  const toggle = (name) => onChange(value.includes(name) ? [] : [name]);
   return (
     <Popover>
       <PopoverTrigger asChild>
         <Button
           variant={chosen.length ? "secondary" : "ghost"}
           size="sm"
-          title="Somar a força de um ou mais Laços ao resultado"
+          title="Somar a força de um Laço ao resultado, por 1 Ponto de Fabula"
           className={cn(chosen.length && "aq-bonded text-primary")}
         >
           <Link2 /> {compact ? "" : "Laço"}
@@ -166,12 +166,12 @@ export function BondPicker({ bonds, value = [], onChange, compact }) {
         </Button>
       </PopoverTrigger>
       <PopoverContent side="top" align="end" className="tw z-[1200] w-64 p-2">
-        <p className="px-1.5 pb-1 text-xs font-semibold">Invocar Laço</p>
-        <p className="px-1.5 pb-2 text-[0.6875rem] text-muted-foreground">A força do laço (número de sentimentos) soma ao resultado.</p>
+        <p className="px-1.5 pb-1 text-xs font-semibold">Evocar Laço</p>
+        <p className="px-1.5 pb-2 text-[0.6875rem] text-muted-foreground">A força do Laço soma ao resultado. {fp === undefined ? "" : fp > 0 ? `Gasta 1 de ${fp} PF ao rolar.` : "Você está sem Pontos de Fabula."}</p>
         <div className="flex flex-col gap-0.5">
           {bonds.map((b) => {
             const on = value.includes(b.name);
-            const off = !(b.value > 0);
+            const off = !(b.value > 0) || fp === 0;
             return (
               <button
                 key={b.name}
@@ -189,7 +189,7 @@ export function BondPicker({ bonds, value = [], onChange, compact }) {
                   </span>
                   <span className="truncate">{b.name}</span>
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{off ? "sem força" : `+${b.value}`}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted-foreground">{!(b.value > 0) ? "sem força" : `+${b.value}`}</span>
               </button>
             );
           })}
@@ -206,7 +206,7 @@ export function BondPicker({ bonds, value = [], onChange, compact }) {
 }
 
 /** `who`: de quem é o teste, quando não é óbvio. `container`: onde a barra é posta (padrão: a página). */
-export function RollBar({ who, container, selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord, bonds, bondSel = [], onBondChange }) {
+export function RollBar({ who, container, selection, sizes, onRoll, onClear, onDouble, mod = 0, onModChange, discord, bonds, bondSel = [], onBondChange, fp }) {
   const reduce = useReducedMotion();
   const bondSum = bondsTotal((bonds || []).filter((b) => bondSel.includes(b.name)));
   const label =
@@ -236,7 +236,7 @@ export function RollBar({ who, container, selection, sizes, onRoll, onClear, onD
             </Button>
           )}
           {onModChange && <ModStepper value={mod} onChange={onModChange} />}
-          {onBondChange && <BondPicker bonds={bonds} value={bondSel} onChange={onBondChange} />}
+          {onBondChange && <BondPicker bonds={bonds} value={bondSel} onChange={onBondChange} fp={fp} />}
           {discord && (
             <Button
               variant="ghost"
@@ -380,7 +380,8 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                     <div className={cn("relative isolate space-y-1.5 rounded-xl border px-3 py-2", roll.bonds?.length > 0 && "aq-bonded")}>
                       {roll.bonds?.length > 0 && <CastFlash key={roll.bonds.map((b) => b.name).join("|")} kind="arcane" />}
                       <p className="flex items-center gap-1.5 text-xs font-semibold">
-                        <Link2 className="size-3.5 text-primary" /> Laços
+                        <Link2 className="size-3.5 text-primary" /> Evocar Laço
+                        {!roll.bonds?.length && fp !== undefined && <span className="font-normal text-muted-foreground">{fp > 0 ? "gasta 1 PF" : "sem Pontos de Fabula"}</span>}
                         {roll.bonds?.length > 0 && <span className="ml-auto tabular-nums text-primary">+{bondsTotal(roll.bonds)}</span>}
                       </p>
                       <div className="flex flex-wrap gap-1">
@@ -389,16 +390,17 @@ export function RollResultDialog({ who, roll, onClose, onReroll, fp, onFabula, b
                             {b.name} +{b.value}
                           </span>
                         ))}
-                        {onAddBond &&
+                        {onAddBond && !roll.bonds?.length &&
                           (bonds || [])
                             .filter((b) => b.value > 0 && !(roll.bonds || []).some((x) => x.name === b.name))
                             .map((b) => (
                               <button
                                 key={b.name}
                                 type="button"
+                                disabled={fp === 0 || roll.critFail}
                                 onClick={() => onAddBond(b)}
-                                title="Somar a força deste laço ao resultado"
-                                className="rounded-full border border-dashed px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
+                                title={roll.critFail ? "Não dá numa falha crítica" : "Somar a força deste Laço ao resultado"}
+                                className="rounded-full disabled:pointer-events-none disabled:opacity-45 border border-dashed px-2 py-0.5 text-xs text-muted-foreground transition-colors hover:border-primary hover:text-primary"
                               >
                                 <Plus className="mr-0.5 inline size-3" />
                                 {b.name} +{b.value}
