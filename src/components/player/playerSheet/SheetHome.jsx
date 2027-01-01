@@ -17,7 +17,7 @@ import { CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
 import { selfStatusList } from "../../../libs/selfEffects";
 import { ThemeInput } from "../informations/EditPlayerTraits";
 import { TypeIcon, TypeName } from "../stats/types";
-import { AFFINITY, AffinityGrid, AttrTiles, BoostControls, ConditionGrid, DefenseTiles, Hint, LuxoCorners, PhotoDialog, affinityStatusItems, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, frameEmblem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
+import { AFFINITY, AffinityGrid, AttrTiles, BoostControls, ConditionGrid, DefenseTiles, Hint, LuxoCorners, PhotoDialog, affinityStatusItems, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
 import { ExpCard } from "./ResourceInfo";
 import StatusDialog from "./StatusDialog";
 import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
@@ -200,7 +200,6 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
       <div className={cn("relative px-5 pt-5 pb-2", info.banner && "-mt-14")}>
         <div className="flex gap-5">
           <div className="relative w-44 shrink-0 self-start">
-            {frameEmblem(player.portraitFrame)}
             <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) }}>
               <img src={info.imgurl || avatar_image} alt={info.imgurl ? `Retrato de ${player.name}` : ""} className="absolute inset-0 size-full object-cover" style={{ objectPosition: "50% 20%" }} onError={(e) => { e.currentTarget.src = avatar_image; }} />
               {can && (

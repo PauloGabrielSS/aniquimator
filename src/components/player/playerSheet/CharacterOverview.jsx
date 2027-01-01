@@ -69,7 +69,7 @@ import { spendFabula } from "../../../libs/fabula";
 import { askFabula } from "@/components/shell/ConfirmHost";
 import ConditionButton, { toggleImmunity } from "./ConditionButton";
 import { counterLook } from "@/libs/counterLooks";
-import { emblemIcon, frameOf, frameShadow } from "@/libs/charLook";
+import { frameOf, frameShadow } from "@/libs/charLook";
 import { SPRING } from "@/lib/motion";
 import { AFFINITY } from "../../../libs/affinity";
 export { AFFINITY };
@@ -278,18 +278,6 @@ export const COUNTER_ICONS = {
 export const counterIcon = (player, key) => COUNTER_ICONS[player?.counterIcons?.[key]]?.icon || counterLook(key)?.icon || COUNTER_GLYPH.sparkles;
 /** Cor do contador: a própria da classe, ou a da ficha nos contadores personalizados. */
 export const counterColor = (key) => counterLook(key)?.color || "var(--brand)";
-
-/** Emblema da moldura no canto do retrato grande da ficha. */
-export function frameEmblem(frame) {
-  const fr = frameOf(frame);
-  const E = fr && emblemIcon(fr.emblem);
-  if (!E) return null;
-  return (
-    <span aria-hidden="true" className="absolute -bottom-2 -left-2 z-20 grid size-8 place-items-center rounded-full border-2 border-card text-white shadow" style={{ background: fr.color }}>
-      <E className="size-5" />
-    </span>
-  );
-}
 
 /** − / + de um ponto especial direto na ficha (os pontos gastos caem da barra). */
 function CounterStep({ c, setPlayer }) {
@@ -940,7 +928,6 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
         {/* ---------- Foto (proporção 1000 × 1220) + Fabula, EXP e zênites ---------- */}
         <div className={"flex min-w-0 flex-col gap-2 self-start"}>
         <div className="relative">
-        {frameEmblem(player.portraitFrame)}
         <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) }}>
           <img
             src={info.imgurl || avatar_image}

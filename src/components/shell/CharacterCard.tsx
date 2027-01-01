@@ -191,7 +191,7 @@ export default function CharacterCard({
             aria-label={img ? `Ver retrato de ${c.name || "personagem"}` : undefined}
             tabIndex={img ? 0 : -1}
           >
-            <PortraitFrame frame={(c as any).portraitFrame} emblemSize="size-4">
+            <PortraitFrame frame={(c as any).portraitFrame}>
               <Avatar className="size-12 rounded-xl" data-hero={c.id}>
                 {img && <AvatarImage src={img} alt="" className="object-cover" />}
                 <AvatarFallback className="rounded-xl bg-[var(--brand-soft)] text-sm font-semibold text-[var(--brand)] dark:text-foreground">

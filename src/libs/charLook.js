@@ -1,9 +1,8 @@
-// Identidade visual do personagem: moldura do retrato (com emblema) e estilo dos dados.
+// Identidade visual do personagem: moldura do retrato e estilo dos dados.
 // Dados na ficha:
-//   player.portraitFrame = { style: "simple"|"double"|"glow"|"ornate", color: "#rrggbb", emblem?: chave }
+//   player.portraitFrame = { style: "simple"|"double"|"glow"|"ornate", color: "#rrggbb" }
 //   player.diceStyle     = { color: "#rrggbb", look: "solid"|"outline"|"gem" }
 // O servidor repete as regras da moldura em groups.js (cleanFrame) para o resumo da mesa.
-import { GiAngelWings, GiBatWing, GiCrossedSwords, GiCrown, GiCrystalBall, GiDeathSkull, GiDragonHead, GiFeather, GiFlame, GiHearts, GiLaurelCrown, GiMoon, GiPawPrint, GiRoundStar, GiShield, GiSun } from "react-icons/gi";
 
 export const FRAMES = [
   { id: "", name: "Sem moldura" },
@@ -12,26 +11,6 @@ export const FRAMES = [
   { id: "glow", name: "Brilho" },
   { id: "ornate", name: "Nobre" },
 ];
-
-export const EMBLEMS = [
-  ["crown", "Coroa", GiCrown],
-  ["laurel", "Louros", GiLaurelCrown],
-  ["star", "Estrela", GiRoundStar],
-  ["sun", "Sol", GiSun],
-  ["moon", "Lua", GiMoon],
-  ["flame", "Chama", GiFlame],
-  ["heart", "Coração", GiHearts],
-  ["shield", "Escudo", GiShield],
-  ["swords", "Espadas", GiCrossedSwords],
-  ["skull", "Caveira", GiDeathSkull],
-  ["dragon", "Dragão", GiDragonHead],
-  ["paw", "Pata", GiPawPrint],
-  ["feather", "Pena", GiFeather],
-  ["orb", "Orbe", GiCrystalBall],
-  ["wings", "Asas", GiAngelWings],
-  ["bat", "Morcego", GiBatWing],
-];
-export const emblemIcon = (key) => EMBLEMS.find((e) => e[0] === key)?.[2] || null;
 
 export const DICE_LOOKS = [
   { id: "solid", name: "Sólido" },
@@ -42,10 +21,10 @@ export const DICE_LOOKS = [
 const HEX = /^#[0-9a-f]{6}$/i;
 export const okHex = (v) => (HEX.test(String(v || "")) ? String(v).toLowerCase() : null);
 
-/** Moldura válida, ou null (sem moldura). */
+/** Moldura válida, ou null (sem moldura). O antigo `emblem` das fichas é ignorado. */
 export function frameOf(f) {
   if (!f || !FRAMES.some((x) => x.id && x.id === f.style)) return null;
-  return { style: f.style, color: okHex(f.color) || "#d4a017", emblem: EMBLEMS.some((e) => e[0] === f.emblem) ? f.emblem : undefined };
+  return { style: f.style, color: okHex(f.color) || "#d4a017" };
 }
 
 /** Sombra que desenha a moldura em volta do retrato (o raio vem do próprio retrato). */
