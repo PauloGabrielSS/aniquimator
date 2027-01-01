@@ -279,6 +279,9 @@ function useNewTabs(sheetId, places, place) {
 
 /** Cor do papel da página aberta: a aba atual e o painel do conteúdo usam a mesma. */
 const PAPER = "color-mix(in oklab, var(--card) 62%, var(--background))";
+/** Nas abas liberadas, o papel e a borda da página puxam para a cor da classe. */
+const paperOf = (color) => (color ? `color-mix(in oklab, ${color} 15%, ${PAPER})` : PAPER);
+const edgeOf = (color) => (color ? `color-mix(in oklab, ${color} 65%, var(--border))` : "var(--border)");
 
 /**
  * Visual em abas no PC: marcadores de fichário presos no alto da página do conteúdo (`SheetPage`), embaixo do
@@ -286,6 +289,7 @@ const PAPER = "color-mix(in oklab, var(--card) 62%, var(--background))";
  * da classe. Sem espaço para todos os nomes, encolhem para o ícone: primeiro as liberadas, depois as fixas.
  */
 export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
+  const color = places.find((o) => o.key === place)?.color;
   const box = useRef(null);
   const [width, setWidth] = useState(0);
   const isNew = useNewTabs(sheetId, places, place);
@@ -306,7 +310,7 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
   }
   return (
     <div ref={box} className={cn("sticky z-[900] before:absolute before:inset-x-0 before:-top-3 before:bottom-0 before:-z-10 before:bg-background", STICK_TOP)}>
-      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="flex flex-wrap-reverse items-start gap-1 border-b px-4">
+      <nav ref={ref} role="tablist" aria-label="Abas da ficha" className="flex flex-wrap-reverse items-start gap-1 border-b px-4 transition-[border-color] duration-200" style={{ borderColor: edgeOf(color) }}>
         <AnimatePresence initial={false}>
           {places.map((o) => {
             const on = place === o.key;
@@ -325,7 +329,7 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 14 }}
                 transition={{ ...SPRING }}
-                style={{ "--cc": o.color || "var(--primary)", ...(on && { background: PAPER }) }}
+                style={{ "--cc": o.color || "var(--primary)", ...(on && { background: paperOf(color), borderLeftColor: edgeOf(color), borderRightColor: edgeOf(color), borderTopColor: "var(--cc)" }) }}
                 className={cn(
                   "relative -mb-px flex items-center gap-2 whitespace-nowrap rounded-t-lg border border-b-0 text-sm outline-none transition-[padding,background-color,color] duration-200 focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
                   small ? "px-2.5" : "px-3",
@@ -351,10 +355,10 @@ export function SheetPlaces({ place, onPlace, places, sheetId, ref }) {
   );
 }
 
-/** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. */
-export function SheetPage({ children, ref }) {
+/** A página do fichário: o painel em que o conteúdo da aba fica, colado nos marcadores. `color`: a da aba liberada aberta. */
+export function SheetPage({ children, color, ref }) {
   return (
-    <div ref={ref} className="-mt-4 min-h-[calc(100dvh-16rem)] min-w-0 rounded-b-2xl border border-t-0 p-3" style={{ background: PAPER }}>
+    <div ref={ref} className="-mt-4 min-h-[calc(100dvh-16rem)] min-w-0 rounded-b-2xl border border-t-0 p-3 transition-[background-color,border-color] duration-200" style={{ background: paperOf(color), borderColor: edgeOf(color) }}>
       {children}
     </div>
   );
