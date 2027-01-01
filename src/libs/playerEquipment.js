@@ -2,6 +2,7 @@
 // Gêmeos), armadura, escudos, acessórios, bônus de precisão/dano e a rolagem
 // de ataque. Mesmas regras do PlayerEquipment original.
 
+import weaponCatalog from "./weapons";
 import { damageMods, passives } from "./passives";
 import { derivePlayer } from "./playerDerived";
 import { isSecondaryForm } from "./customWeaponForm";
@@ -81,6 +82,8 @@ export function normalizeCustom(w) {
   };
 }
 
+const UNARMED = weaponCatalog.find((w) => w.name === "Unarmed Strike");
+
 export function getEquipment(player) {
   const weapons = (player.weapons || []).filter((x) => x.isEquipped);
   const customWeapons = (player.customWeapons || []).filter((x) => x.isEquipped);
@@ -138,6 +141,10 @@ export function getEquipment(player) {
       quality: "Causa dano adicional igual ao seu NP em Maestria Defensiva.",
     });
   }
+
+  // Sem arma nenhuma na lista ou com as mãos cheias, sempre dá para atacar desarmado. `bare`: não é um item da ficha.
+  if (!list.some((w) => w.name === UNARMED.name))
+    list.push({ ...UNARMED, key: "unarmed", bare: true, icon: "fist", quality: "" });
 
   const sumOf = (items, field) => items.reduce((t, x) => t + (Number(x[field]) || 0), 0);
   const armorField = (f) => (armor.length ? Number(armor[0][f]) || 0 : 0);

@@ -20,7 +20,6 @@ import {
   Link2,
   Plus,
   Crosshair,
-  Dices,
   Gem,
   Hand,
   RotateCcw,
@@ -93,7 +92,7 @@ function Stat({ label, value, hint }) {
 export function useAttackRoll(player, setPlayer, isEditMode, eq) {
   const { t } = useTranslate();
   const [roll, setRoll] = useState(null); // { weapon, result, foes? }
-  const [prep, setPrep] = useState(null); // arma preparada na ilha (só em combate aberto)
+  const [prep, setPrep] = useState(null); // arma preparada na ilha
   const [details, setDetails] = useState(false); // janela com Fabula, Laço e oportunidade
   const fight = useMyBattle(isEditMode ? player?.id : null, player?.groups);
 
@@ -147,19 +146,24 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
     });
   };
 
-  // Em combate aberto, o ataque é preparado na ilha; fora dele, rola direto na janela.
+  // O ataque é preparado na ilha (Laço e, em combate aberto, alvos). Fora do combate, o resultado abre na janela.
   const doRoll = (weapon) => {
-    if (!fight) return rollNow(weapon);
     setRoll(null);
     setDetails(false);
     setPrep(weapon);
   };
-  const rollNow = (weapon, foes) => {
+  const rollNow = (weapon, foes, bond) => {
     if (!foes) setDetails(true);
     const result = rollAttack(player, weapon, eq.mods);
+    if (bond) {
+      result.bonds = [bond];
+      result.precision += Number(bond.value);
+      setPlayer((p) => spendFabula(p));
+    }
     setRoll({ weapon, result, foes: foes || roll?.foes, auto: !!foes, id: Date.now(), ref: crypto.randomUUID() });
     shareRoll(player, {
-      title: `Ataque: ${weapon.name || "Arma"}`,
+      title: `Ataque: ${weapon.name || "Arma"}${bond ? ` (Laço com ${bond.name})` : ""}`,
+      text: bondsText(result.bonds),
       dice: result.dice,
       total: result.precision,
       totalLabel: "Precisão",
@@ -196,7 +200,7 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
 
   const dialog = (
     <>
-      {prep && fight && (
+      {prep && (
         <AttackIsland
           player={player}
           weapon={prep}
@@ -217,7 +221,9 @@ export function useAttackRoll(player, setPlayer, isEditMode, eq) {
         player={isEditMode ? player : null}
         onClose={() => {
           setDetails(false);
-          if (!prep) setRoll(null);
+          if (prep && fight) return;
+          setPrep(null);
+          setRoll(null);
         }}
         onReroll={() => roll && rollNow(roll.weapon)}
         t={t}
@@ -425,8 +431,8 @@ function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapFor
                 <TooltipContent>Voltar para {w.original.evolvedFrom.name}</TooltipContent>
               </Tooltip>
             )}
-            <Button data-ripple onClick={() => (setRolls((n) => n + 1), doRoll(w))} aria-label={`Rolar ataque com ${t(w.name)}`}>
-              <Dices /> Rolar
+            <Button data-ripple onClick={() => (setRolls((n) => n + 1), doRoll(w))} aria-label={`Preparar ataque com ${t(w.name)}`}>
+              <Swords /> Preparar
             </Button>
           </div>
         )}

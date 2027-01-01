@@ -28,6 +28,9 @@ import { ignoresResistance } from "../../battle/AffTag";
 import useFoes from "@/hooks/useFoes";
 import CastIsland, { useOnlyOne } from "./CastIsland";
 import { Num } from "./IslandShell";
+import useEvokeBond from "./EvokeBond";
+import { bondsText } from "./AttributeRoller";
+import { spendFabula } from "../../../libs/fabula";
 import { inCrisis, spellDamageOf, spellMp, spellPreview } from "../../../libs/spellCost";
 import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
@@ -135,6 +138,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const allies = useGroupAllies(player.id);
   const aims = spellTargets(spell, t);
   const lasting = !spell.isOffensive && !!spell.duration && !/instant/i.test(`${spell.duration} ${t(spell.duration)}`);
+  const tested = !!spell.isOffensive && !gamble;
+  const evoke = useEvokeBond(player);
+  const bond = tested ? evoke.bond : null;
   const onlyMe = lasting && aims.self && !aims.ally ? [SELF_ID] : [];
   const [allyIds, setAllyIds] = useState(onlyMe);
   const choosing = spellChoice(spell.name); // feitiços de "escolha um tipo de dano"
@@ -174,13 +180,14 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       const st = { ...p.stats };
       if (useMp) st.mp = { ...st.mp, current: Math.max(0, st.mp.current - cost) };
       if (spell.isMagisphere && useIp) st.ip = { ...st.ip, current: Math.max(0, st.ip.current - 2) };
-      return { ...p, stats: st };
+      const next = { ...p, stats: st };
+      return bond ? spendFabula(next) : next;
     });
 
   // Com "Confirmar antes de ações importantes" ligado, pergunta antes de gastar PM ou PI.
   const cast = () => {
     if (lackMp || lackIp) return;
-    const pays = [useMp && cost > 0 && `${cost} PM`, spell.isMagisphere && useIp && "2 PI"].filter(Boolean);
+    const pays = [useMp && cost > 0 && `${cost} PM`, spell.isMagisphere && useIp && "2 PI", bond && "1 Ponto de Fabula"].filter(Boolean);
     // Feitiço caro (20 PM ou mais) ou ritual: o botão carrega antes de soltar.
     const go = () => (big ? charge(castBtn.current, doCast) : doCast());
     if (!pays.length) return go();
@@ -237,11 +244,12 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       burst(d1 === d2 && d1 >= 6);
       shareRoll(player, {
         title: spell.name || "Feitiço",
+        text: bond ? bondsText([bond]) : "",
         dice: [
           { attr: spell.attr1, size: s1, value: d1 },
           { attr: spell.attr2, size: s2, value: d2 },
         ],
-        total: d1 + d2 + bonus,
+        total: d1 + d2 + bonus + (bond?.value || 0),
         totalLabel: "Teste de magia",
         extra: Math.max(d1, d2),
         extraLabel: "Maior dado (MD)",
@@ -251,11 +259,13 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
       setResult({
         ref: crypto.randomUUID(),
         kind: "test", d1, d2, s1, s2,
-        total: d1 + d2 + bonus,
+        total: d1 + d2 + bonus + (bond?.value || 0),
         hr: Math.max(d1, d2),
         crit: d1 === d2 && d1 >= 6,
         fumble: d1 === 1 && d2 === 1,
+        bond,
       });
+      evoke.clear();
     } else {
       burst();
       setResult({ kind: "cast", ref: crypto.randomUUID() });
@@ -302,8 +312,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         pierce={pierce}
         pill={[picked.map((x) => x.name).join(", "), useMp && !showing ? `${cost} PM` : ""].filter(Boolean).join(" · ")}
         anchor={panel}
-        preview={seen && <span className="inline-flex items-center gap-1">{seen.text}{seen.type && <><span className="inline-flex [&_svg]:size-3.5"><TypeIcon type={seen.type} /></span><span className="sr-only">de {damageType(seen.type)?.label}</span></>}</span>}
+        preview={(seen || bond) && <span className="inline-flex items-center gap-1">{seen?.text}{seen?.type && <><span className="inline-flex [&_svg]:size-3.5"><TypeIcon type={seen.type} /></span><span className="sr-only">de {damageType(seen.type)?.label}</span></>}{bond && <span className="text-primary">teste +{bond.value}</span>}</span>}
         onRemove={removeTarget}
+        top={tested && evoke.row}
         result={showing && result ? <CastResult result={result} dealt={dealt} paid={paid} useMp={useMp} t={t} status={
           answer ? <ActionStatus action={answer} npcs={fight.battle.npcs} /> : sendState === "sending" ? "Enviando ao mestre…" : sendState === "failed" ? "Não foi enviado: tente pelo cartão" : fight && spell.isOffensive && !gamble && !foes.length ? "Escolha o alvo no cartão para enviar" : ""
         } /> : null}
@@ -402,6 +413,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           <span className="text-lg text-muted-foreground">+</span>
           <DieFace value={result.d2} size={result.s2} label={a2} tone="border-red-500/50" />
           {bonus !== 0 && <span className="text-sm font-semibold text-muted-foreground">{bonus > 0 ? `+ ${bonus}` : `− ${-bonus}`}</span>}
+          {result.bond && <span className="text-sm font-semibold text-primary">+ {result.bond.value} Laço</span>}
           <div className="flex flex-col items-center">
             <span className="text-[0.625rem] font-bold uppercase text-muted-foreground">Precisão</span>
             <span className="text-3xl font-black tabular-nums">{result.total}</span>

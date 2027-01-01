@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Car, Dices, LogIn, LogOut, TriangleAlert, Wrench } from "lucide-react";
+import { Car, LogIn, LogOut, Swords, TriangleAlert, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -111,7 +111,7 @@ export default function PlayerCockpit({ player, setPlayer, isEditMode }) {
                           </div>
                           {weapon && can && (
                             <Button data-ripple size="sm" variant="outline" className="ml-auto" aria-label={`Atacar com ${nameOf(m)}`} onClick={() => attack.doRoll({ key: `v-${i}`, name: nameOf(m), melee: m.range !== "Ranged", att1: m.att1 || "might", att2: m.att2 || "dexterity", prec: Number(m.prec) || 0, damage: Number(m.damage) || 0, type, quality: textOf(m) })}>
-                              <Dices /> Rolar
+                              <Swords /> Preparar
                             </Button>
                           )}
                         </li>

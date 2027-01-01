@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
-import { ChevronDown, ChevronsLeft, ChevronsRight, Crosshair, Dices, FlaskConical, Package, Settings2, Star, Sword, Zap } from "lucide-react";
+import { ChevronDown, ChevronsLeft, ChevronsRight, Crosshair, Dices, FlaskConical, Package, Settings2, Star, Sword, Swords, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -123,8 +123,8 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
             {eq.weapons.map((w, i) => {
               const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
               return (
-                <Hint key={`${w.name}-${i}`} side="left" title={t(w.name)} lines={[can ? "Rolar ataque" : "Arma equipada"]}>
-                  <button type="button" disabled={!can} onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`} className={cell}><Icon className="size-5 text-primary" /></button>
+                <Hint key={`${w.name}-${i}`} side="left" title={t(w.name)} lines={[can ? "Preparar ataque" : "Arma equipada"]}>
+                  <button type="button" disabled={!can} onClick={() => doRoll(w)} aria-label={`Preparar ataque com ${t(w.name)}`} className={cell}><Icon className="size-5 text-primary" /></button>
                 </Hint>
               );
             })}
@@ -227,7 +227,6 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
           <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }} className="overflow-hidden">
             <div className={desk ? "px-4 pb-2" : "flex flex-col gap-3 p-3"}>
               <Block title="Armas">
-                {eq.weapons.length === 0 && <p className={cn("m-0 text-sm text-muted-foreground", desk && "border-t py-3")}>Nenhuma arma equipada.</p>}
                 {eq.weapons.map((w, i) => {
                   const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
                   return (
@@ -235,7 +234,7 @@ export default function QuickActions({ player, setPlayer, isEditMode, onMore, hi
                       <Icon className="size-4 text-primary" />
                       <span className={named} title={t(w.name)}>{t(w.name)}</span>
                       <span />
-                      {can ? <Button size="sm" className={action} onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}><Dices /> Rolar</Button> : <span />}
+                      {can ? <Button size="sm" className={action} onClick={() => doRoll(w)} aria-label={`Preparar ataque com ${t(w.name)}`}><Swords /> Preparar</Button> : <span />}
                     </div>
                   );
                 })}

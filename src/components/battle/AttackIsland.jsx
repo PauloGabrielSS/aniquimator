@@ -9,6 +9,7 @@ import { TypeIcon } from "../player/stats/types";
 import CastIsland, { useOnlyOne } from "../player/playerSheet/CastIsland";
 import SendToBattle, { ActionStatus, TargetPicker } from "./SendToBattle";
 import { ignoresResistance } from "./AffTag";
+import useEvokeBond from "../player/playerSheet/EvokeBond";
 
 const signed = (n) => (n > 0 ? ` + ${n}` : n < 0 ? ` − ${-n}` : "");
 
@@ -19,8 +20,9 @@ export const attackAction = (roll, t) => {
 };
 
 /**
- * Ataque com arma em combate aberto: marca os alvos na ilha, rola e mostra o
- * resultado, que vai sozinho ao mestre. "Detalhes" abre a janela da rolagem
+ * Preparo do ataque com arma: evoca um Laço, se quiser, e rola. Em combate aberto,
+ * também marca os alvos e mostra o resultado, que vai sozinho ao mestre; fora dele,
+ * o resultado abre na janela. "Detalhes" abre a janela da rolagem
  * (Ponto de Fabula, Laço, oportunidade).
  */
 export default function AttackIsland({ player, weapon, mods, roll, details, onRoll, onDetails, onClose, t }) {
@@ -35,6 +37,7 @@ export default function AttackIsland({ player, weapon, mods, roll, details, onRo
   const answer = roll && fight?.battle.actions?.find((a) => a.ref === roll.ref);
   const pierce = ignoresResistance(weapon.quality);
   const name = t(weapon.name) || "Arma";
+  const evoke = useEvokeBond(player);
   return (
     <>
       <span ref={anchor} hidden />
@@ -47,19 +50,22 @@ export default function AttackIsland({ player, weapon, mods, roll, details, onRo
         title={`Ataque: ${name}`}
         preview={
           <span className="inline-flex items-center gap-1">
-            {attrShort(weapon.att1)} + {attrShort(weapon.att2)}{signed(prec)} · RA{signed(damage)}
+            {attrShort(weapon.att1)} + {attrShort(weapon.att2)}{signed(prec)}{evoke.bond && <span className="text-primary"> + {evoke.bond.value} Laço</span>} · RA{signed(damage)}
             {type && <span className="inline-flex [&_svg]:size-3.5"><TypeIcon type={type} /></span>}
           </span>
         }
-        count={marked.length ? `${marked.length} alvo${marked.length > 1 ? "s" : ""}` : "Marque o alvo"}
+        count={marked.length ? `${marked.length} alvo${marked.length > 1 ? "s" : ""}` : fight ? "Marque o alvo" : ""}
         pill={r ? `${r.precision} · ${r.damage} de dano` : marked.map((x) => x.name).join(", ")}
         restAfter={answer?.status === "pending" ? 30000 : 10000}
         onCancel={onClose}
-        top={fight && (
-          <div className="max-h-28 overflow-y-auto px-4 pt-2">
-            <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} dmgType={type} pierce={pierce} />
-          </div>
-        )}
+        top={<>
+          {fight && (
+            <div className="max-h-28 overflow-y-auto px-4 pt-2">
+              <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} dmgType={type} pierce={pierce} />
+            </div>
+          )}
+          {evoke.row}
+        </>}
         result={r ? (
           <>
             <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-sm">
@@ -75,10 +81,10 @@ export default function AttackIsland({ player, weapon, mods, roll, details, onRo
           </>
         ) : null}
       >
-        <Button data-ripple className="rounded-full bg-red-600 text-white hover:bg-red-700" onClick={() => onRoll(weapon, marked.map((x) => x.id))}><Dices className="size-4" /> Atacar</Button>
+        <Button data-ripple className="rounded-full bg-red-600 text-white hover:bg-red-700" onClick={() => evoke.confirm(() => onRoll(weapon, fight ? marked.map((x) => x.id) : undefined, evoke.bond))}><Dices className="size-4" /> Atacar</Button>
       </CastIsland>
       {/* Só para mandar o pedido: a parte visível é a ilha, e corrigir é nos detalhes. */}
-      {roll && (
+      {roll && fight && (
         <div hidden>
           <SendToBattle key={roll.ref} player={player} action={attackAction(roll, t)} start={roll.foes} auto={roll.auto} onAuto={(e) => e && setFailed(roll.ref)} />
         </div>

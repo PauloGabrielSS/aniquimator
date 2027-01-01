@@ -65,7 +65,7 @@ export function sheetIndex({ player, places, t, can, playing, go, roll, equip, d
   // Armas em uso (com Escudos Gêmeos) rolam; o que está guardado equipa; itens comuns abrem na mochila.
   getEquipment(player).weapons.forEach((w) => {
     const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
-    out.push({ key: `attack:${w.key}`, section: "Equipamentos", label: t(w.name), hint: "Arma em uso", art: <Icon className="size-5" />, act: use ? "Rolar" : "Ver", run: () => (use ? roll(w) : go("gear")) });
+    out.push({ key: `attack:${w.key}`, section: "Equipamentos", label: t(w.name), hint: "Arma em uso", art: <Icon className="size-5" />, act: use ? "Preparar" : "Ver", run: () => (use ? roll(w) : go("gear")) });
   });
   allItems(player).forEach((e) => {
     const hand = e.kind === "weapon" || e.kind === "custom";

@@ -17,7 +17,7 @@ function numbers(p) {
 }
 function attacks(p) {
   const { weapons, mods } = getEquipment(p);
-  return weapons.map((w) => ({
+  return weapons.filter((w) => !w.bare).map((w) => ({
     name: w.name,
     prec: w.prec + (w.melee ? mods.precMelee : mods.precRanged),
     damage: w.damage + (w.melee ? mods.dmgMelee : mods.dmgRanged),

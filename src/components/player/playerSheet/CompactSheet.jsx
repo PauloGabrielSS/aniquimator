@@ -423,8 +423,8 @@ export default function CompactSheet({ player, setPlayer, isEditMode, hideStats 
                               <Undo2 />
                             </Button>
                           )}
-                          <Button data-ripple size="sm" onClick={() => attack.doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
-                            <Dices className="size-4" /> Rolar
+                          <Button data-ripple size="sm" onClick={() => attack.doRoll(w)} aria-label={`Preparar ataque com ${t(w.name)}`}>
+                            <Swords className="size-4" /> Preparar
                           </Button>
                         </span>
                       )
