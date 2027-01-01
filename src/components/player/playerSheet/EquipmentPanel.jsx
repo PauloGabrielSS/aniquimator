@@ -21,6 +21,7 @@ import {
   Crosshair,
   Dices,
   Gem,
+  Hand,
   RotateCcw,
   Shield,
   ShieldHalf,
@@ -38,7 +39,7 @@ import { useTranslate } from "../../../translation/translate";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, getEquipment, normalizeCustom, rollAttack } from "../../../libs/playerEquipment";
-import { allItems, applyEquip } from "../equipment/EquipmentInventory";
+import { allItems, applyEquip, handsOf, isUnarmed, SlotPicker } from "../equipment/EquipmentInventory";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { playSfx } from "@/lib/sfx";
 import { spendFabula } from "../../../libs/fabula";
@@ -322,14 +323,221 @@ function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
   );
 }
 
-/** Painel de equipamento da ficha de batalha. */
-export default function EquipmentPanel({ player, setPlayer, isEditMode, title, hint }) {
+/** Carta de uma arma em uso: números, trocar de forma, evoluir, rolar, qualidade e feitiços presos a ela. */
+function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapForm, evolve, className }) {
+  const precBonus = w.melee ? mods.precMelee : mods.precRanged;
+  const dmgBonus = w.melee ? mods.dmgMelee : mods.dmgRanged;
+  const totalPrec = w.prec + precBonus;
+  const totalDmg = w.damage + dmgBonus;
+  const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
+  return (
+    <motion.div
+      layout
+      className={cn("relative isolate rounded-xl border p-3 transition-colors hover:bg-muted/40", className)}
+    >
+      <DamageAura type={w.type || "physical"} />
+      <div className="flex flex-wrap items-start gap-3">
+        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
+          <Icon className="size-4" />
+        </span>
+        <div className="min-w-0 flex-1 basis-40">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="font-semibold">{t(w.name)}</span>
+            {w.martial && <Badge variant="outline" className="text-[0.625rem]">Marcial</Badge>}
+            {w.isSecondaryForm && <Badge variant="outline" className="text-[0.625rem]">Forma 2</Badge>}
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {t(w.category)} · {w.melee ? "Corpo a corpo" : "À distância"} · {w.hands === 2 ? "Duas mãos" : "Uma mão"}
+          </p>
+        </div>
+        <div className="grid grid-cols-2 gap-1.5 sm:w-auto">
+          <Stat
+            label="PRECISÃO"
+            value={`${attrShort(w.att1)} + ${attrShort(w.att2)}${totalPrec ? ` ${signed(totalPrec)}` : ""}`}
+            hint={
+              <>
+                <p className="font-semibold">Teste de Precisão</p>
+                <p>
+                  {attrShort(w.att1)} + {attrShort(w.att2)} (dados atuais)
+                </p>
+                {w.prec !== 0 && <p>Arma: {signed(w.prec)}</p>}
+                {precBonus !== 0 && <p>Bônus de {w.melee ? "corpo a corpo" : "distância"}: {signed(precBonus)}</p>}
+              </>
+            }
+          />
+          <Stat
+            label="DANO"
+            value={
+              <>
+                <span>RA {signed(totalDmg) || "+0"}</span>
+                <span className="flex scale-75">
+                  <TypeIcon type={w.type} />
+                </span>
+              </>
+            }
+            hint={
+              <>
+                <p className="font-semibold">
+                  Dano: <TypeName type={w.type} />
+                </p>
+                <p>Rolagem alta (RA) do teste + {w.damage} da arma</p>
+                {dmgBonus !== 0 && <p>Bônus de {w.melee ? "corpo a corpo" : "distância"}: {signed(dmgBonus)}</p>}
+                {w.bonusParts?.map((x) => <p key={x}>{x} (já somado)</p>)}
+              </>
+            }
+          />
+        </div>
+        {isEditMode && (
+          <div className="flex gap-1 self-center">
+            {w.isTransforming && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" onClick={() => swapForm(w)} aria-label="Trocar forma da arma">
+                    <ArrowLeftRight />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>{w.original?.activeForm !== "secondary" && formCostOf(w.original) ? `Trocar forma (custa ${formCostOf(w.original).amount} ${FORM_COST_LABEL[formCostOf(w.original).kind]})` : "Trocar forma"}</TooltipContent>
+              </Tooltip>
+            )}
+            {w.original?.evolution && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" onClick={() => evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-700 dark:text-emerald-400">
+                    <Sprout />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Evoluir para {w.original.evolution.name}</TooltipContent>
+              </Tooltip>
+            )}
+            {w.original?.evolvedFrom && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button variant="ghost" size="icon" onClick={() => evolve(w, true)} aria-label={`Voltar para ${w.original.evolvedFrom.name}`}>
+                    <Undo2 />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent>Voltar para {w.original.evolvedFrom.name}</TooltipContent>
+              </Tooltip>
+            )}
+            <Button data-ripple onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
+              <Dices /> Rolar
+            </Button>
+          </div>
+        )}
+      </div>
+      {plain(w.quality) && <Markdown terms className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
+      {w.original && spellsOf(w.original, w.isSecondaryForm).map((sp, k) => (
+        <WeaponSpellRow key={`${w.isSecondaryForm ? "f2" : "f1"}-${k}`} spell={sp} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
+      ))}
+    </motion.div>
+  );
+}
+
+function AccessoryCard({ item, t, delay = 0, slot, className }) {
+  return (
+    <div className={cn("relative isolate rounded-xl border p-3", className)}>
+      <span aria-hidden="true" className="aq-glint aq-glint-gem"><i style={{ animationDelay: `${delay}s` }} /></span>
+      <div className="flex items-center gap-2">
+        <Gem className="size-4 text-muted-foreground" />
+        <span className="font-semibold">{t(item.name)}</span>
+        {!slot && <span className="text-xs text-muted-foreground">Acessório</span>}
+      </div>
+      {plain(item.quality) ? <Markdown terms className="mt-1 text-xs text-muted-foreground">{String(item.quality)}</Markdown> : <p className="mt-1 text-xs text-muted-foreground">Sem qualidades.</p>}
+    </div>
+  );
+}
+
+const HAND_KINDS = ["weapon", "custom", "shield"];
+
+/** Um espaço do corpo: o nome dele, Trocar e a carta do que está ali; livre, a caixa tracejada abre o que cabe. */
+function Slot({ icon: Icon, flip, label, entry, kinds, items, player, isEditMode, onToggle, t, wide, children }) {
+  const pick = { player, editable: isEditMode, label, items, kinds, current: entry, onToggle, t };
+  const fits = items.filter((e) => kinds.includes(e.kind) && !e.item.isEquipped).length;
+  return (
+    <div role="group" aria-label={`${label}: ${entry ? "em uso" : "livre"}`} className={cn("flex min-w-0 flex-col gap-1.5", wide && "sm:col-span-2")}>
+      <div className="flex h-6 items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+        <Icon className={cn("size-3.5", flip && "-scale-x-100")} /> {label}
+        {entry && isEditMode && (
+          <SlotPicker {...pick} bare align="end" className="ml-auto flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium">
+            <ArrowLeftRight className="size-3" /> Trocar
+          </SlotPicker>
+        )}
+      </div>
+      {entry ? children : (
+        <SlotPicker {...pick} className="group/slot min-h-20 flex-1 flex-row items-center justify-start gap-3">
+          <Icon aria-hidden="true" className={cn("size-7 shrink-0 text-muted-foreground/40", flip && "-scale-x-100")} />
+          <span className="min-w-0 flex-1">
+            <span className="block text-sm font-semibold text-muted-foreground">Livre</span>
+            {isEditMode && <span className="block text-xs text-muted-foreground">{fits ? `${fits} ${fits === 1 ? "item cabe" : "itens cabem"} aqui` : "Nada na mochila cabe aqui"}</span>}
+          </span>
+          {isEditMode && fits > 0 && <Plus aria-hidden="true" className="size-4 shrink-0 text-muted-foreground group-hover/slot:text-primary" />}
+        </SlotPicker>
+      )}
+    </div>
+  );
+}
+
+/** Mãos, armadura e acessório: o que está em uso e o que está livre. Arma de duas mãos ocupa a linha das duas. */
+function BodySlots({ player, setPlayer, eq, card }) {
+  const { t, isEditMode } = card;
+  const items = useMemo(() => allItems(player), [player]);
+  const on = items.filter((e) => e.item.isEquipped);
+  const byIndex = (kind) => on.filter((e) => e.kind === kind).sort((a, b) => a.index - b.index);
+  // eq.weapons vem na ordem da ficha: as comuns, as personalizadas e, por fim, os Escudos Gêmeos.
+  const armed = [...byIndex("weapon"), ...byIndex("custom")];
+  const attack = new Map(armed.map((e, i) => [e.key, eq.weapons[i]]));
+  // O ataque desarmado aparece para rolar, mas a mão dele conta como livre.
+  const extra = [...armed.filter(isUnarmed).map((e) => attack.get(e.key)), ...eq.weapons.slice(armed.length)];
+  const hands = [...on.filter((e) => attack.has(e.key) && !isUnarmed(e)), ...on.filter((e) => e.kind === "shield")];
+  const used = hands.reduce((n, e) => n + handsOf(e.kind, e.item), 0);
+  const slots = [...hands, ...Array(Math.max(0, 2 - used)).fill(null)];
+  const toggle = (entry) => {
+    const want = !entry.item.isEquipped;
+    playSfx(want ? "equip" : "stow");
+    const { swapped } = applyEquip(player, entry, want);
+    setPlayer((p) => applyEquip(p, entry, want).next);
+    if (swapped.length) toast.success(`Guardado na mochila: ${swapped.filter(Boolean).map((n) => t(n)).join(", ")}`);
+  };
+  const common = { items: items.filter((e) => !(isUnarmed(e) && e.item.isEquipped)), player, isEditMode, onToggle: toggle, t };
+  const armor = on.filter((e) => e.kind === "armor");
+  const jewels = on.filter((e) => e.kind === "accessory");
+  return (
+    <div className="grid gap-x-3 gap-y-4 p-4 sm:grid-cols-2 sm:px-5">
+      {slots.map((e, i) => {
+        const two = e && handsOf(e.kind, e.item) === 2;
+        return (
+          <Slot key={e?.key || `livre-${i}`} {...common} icon={Hand} flip={i === 0} wide={two} label={two ? "Duas mãos" : i === 0 ? "Mão principal" : "Mão secundária"} entry={e} kinds={HAND_KINDS}>
+            {e && (e.kind === "shield" ? <ArmorCard slot item={e.item} icon={ShieldHalf} kind="Escudo" t={t} className="flex-1" /> : <WeaponCard w={attack.get(e.key)} {...card} className="flex-1" />)}
+          </Slot>
+        );
+      })}
+      {extra.map((w) => <WeaponCard key={w.key} w={w} {...card} className="sm:col-span-2" />)}
+      {(armor.length ? armor : [null]).map((e) => (
+        <Slot key={e?.key || "armor"} {...common} icon={Shirt} label="Armadura" entry={e} kinds={["armor"]}>
+          {e && <ArmorCard slot item={e.item} icon={Shirt} kind="Armadura" t={t} muted={eq.hasArmorModule} className="flex-1" />}
+        </Slot>
+      ))}
+      {(jewels.length ? jewels : [null]).map((e) => (
+        <Slot key={e?.key || "accessory"} {...common} icon={Gem} label="Acessório" entry={e} kinds={["accessory"]}>
+          {e && <AccessoryCard slot item={e.item} t={t} className="flex-1" />}
+        </Slot>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * Painel de equipamento da ficha de batalha. `slots` (aba Equipamentos): organizado pelos espaços
+ * do corpo, com os livres à vista; sem ele, só as listas do que está em uso.
+ */
+export default function EquipmentPanel({ player, setPlayer, isEditMode, title, hint, slots = false }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
   const { doRoll, swapForm, evolve, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
 
   const empty = !eq.weapons.length && !eq.armor.length && !eq.shields.length && !eq.accessories.length;
   const { mods } = eq;
+  const card = { mods, t, player, setPlayer, isEditMode, doRoll, swapForm, evolve };
   const modChips = [
     ["Precisão corpo a corpo", mods.precMelee],
     ["Precisão à distância", mods.precRanged],
@@ -349,7 +557,7 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode, title, h
             <p className="text-xs text-muted-foreground">{hint || "Itens equipados. Role ataques direto daqui; troque itens na aba Equipamento."}</p>
           </div>
         </div>
-        {isEditMode && <QuickEquip player={player} setPlayer={setPlayer} t={t} />}
+        {isEditMode && !slots && <QuickEquip player={player} setPlayer={setPlayer} t={t} />}
         {modChips.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {modChips.map(([label, v]) => (
@@ -361,125 +569,17 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode, title, h
         )}
       </header>
 
-      {empty && (
+      {empty && !slots && (
         <p className="px-5 py-6 text-center text-sm text-muted-foreground">
           Nada equipado. Use Equipar, aqui em cima, ou a aba Equipamento.
         </p>
       )}
 
-      <div className="divide-y">
+      {slots ? <BodySlots player={player} setPlayer={setPlayer} eq={eq} card={card} /> : <div className="divide-y">
         {eq.weapons.length > 0 && (
           <Section icon={Sword} title="Armas">
             <div className="space-y-2">
-              {eq.weapons.map((w) => {
-                const precBonus = w.melee ? mods.precMelee : mods.precRanged;
-                const dmgBonus = w.melee ? mods.dmgMelee : mods.dmgRanged;
-                const totalPrec = w.prec + precBonus;
-                const totalDmg = w.damage + dmgBonus;
-                const Icon = weaponIcon(w.icon) || (w.melee ? Sword : Crosshair);
-                return (
-                  <motion.div
-                    key={w.key}
-                    layout
-                    className="relative isolate rounded-xl border p-3 transition-colors hover:bg-muted/40"
-                  >
-                    <DamageAura type={w.type || "physical"} />
-                    <div className="flex flex-wrap items-start gap-3">
-                      <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
-                        <Icon className="size-4" />
-                      </span>
-                      <div className="min-w-0 flex-1 basis-40">
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-semibold">{t(w.name)}</span>
-                          {w.martial && <Badge variant="outline" className="text-[0.625rem]">Marcial</Badge>}
-                          {w.isSecondaryForm && <Badge variant="outline" className="text-[0.625rem]">Forma 2</Badge>}
-                        </div>
-                        <p className="text-xs text-muted-foreground">
-                          {t(w.category)} · {w.melee ? "Corpo a corpo" : "À distância"} · {w.hands === 2 ? "Duas mãos" : "Uma mão"}
-                        </p>
-                      </div>
-                      <div className="grid grid-cols-2 gap-1.5 sm:w-auto">
-                        <Stat
-                          label="PRECISÃO"
-                          value={`${attrShort(w.att1)} + ${attrShort(w.att2)}${totalPrec ? ` ${signed(totalPrec)}` : ""}`}
-                          hint={
-                            <>
-                              <p className="font-semibold">Teste de Precisão</p>
-                              <p>
-                                {attrShort(w.att1)} + {attrShort(w.att2)} (dados atuais)
-                              </p>
-                              {w.prec !== 0 && <p>Arma: {signed(w.prec)}</p>}
-                              {precBonus !== 0 && <p>Bônus de {w.melee ? "corpo a corpo" : "distância"}: {signed(precBonus)}</p>}
-                            </>
-                          }
-                        />
-                        <Stat
-                          label="DANO"
-                          value={
-                            <>
-                              <span>RA {signed(totalDmg) || "+0"}</span>
-                              <span className="flex scale-75">
-                                <TypeIcon type={w.type} />
-                              </span>
-                            </>
-                          }
-                          hint={
-                            <>
-                              <p className="font-semibold">
-                                Dano: <TypeName type={w.type} />
-                              </p>
-                              <p>Rolagem alta (RA) do teste + {w.damage} da arma</p>
-                              {dmgBonus !== 0 && <p>Bônus de {w.melee ? "corpo a corpo" : "distância"}: {signed(dmgBonus)}</p>}
-                              {w.bonusParts?.map((x) => <p key={x}>{x} (já somado)</p>)}
-                            </>
-                          }
-                        />
-                      </div>
-                      {isEditMode && (
-                        <div className="flex gap-1 self-center">
-                          {w.isTransforming && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={() => swapForm(w)} aria-label="Trocar forma da arma">
-                                  <ArrowLeftRight />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>{w.original?.activeForm !== "secondary" && formCostOf(w.original) ? `Trocar forma (custa ${formCostOf(w.original).amount} ${FORM_COST_LABEL[formCostOf(w.original).kind]})` : "Trocar forma"}</TooltipContent>
-                            </Tooltip>
-                          )}
-                          {w.original?.evolution && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={() => evolve(w)} aria-label={`Evoluir para ${w.original.evolution.name}`} className="text-emerald-700 dark:text-emerald-400">
-                                  <Sprout />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Evoluir para {w.original.evolution.name}</TooltipContent>
-                            </Tooltip>
-                          )}
-                          {w.original?.evolvedFrom && (
-                            <Tooltip>
-                              <TooltipTrigger asChild>
-                                <Button variant="ghost" size="icon" onClick={() => evolve(w, true)} aria-label={`Voltar para ${w.original.evolvedFrom.name}`}>
-                                  <Undo2 />
-                                </Button>
-                              </TooltipTrigger>
-                              <TooltipContent>Voltar para {w.original.evolvedFrom.name}</TooltipContent>
-                            </Tooltip>
-                          )}
-                          <Button data-ripple onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
-                            <Dices /> Rolar
-                          </Button>
-                        </div>
-                      )}
-                    </div>
-                    {plain(w.quality) && <Markdown terms className="mt-2 border-t pt-2 text-xs text-muted-foreground">{String(w.quality)}</Markdown>}
-                    {w.original && spellsOf(w.original, w.isSecondaryForm).map((sp, k) => (
-                      <WeaponSpellRow key={`${w.isSecondaryForm ? "f2" : "f1"}-${k}`} spell={sp} player={player} setPlayer={setPlayer} isEditMode={isEditMode} />
-                    ))}
-                  </motion.div>
-                );
-              })}
+              {eq.weapons.map((w) => <WeaponCard key={w.key} w={w} {...card} />)}
             </div>
           </Section>
         )}
@@ -493,28 +593,18 @@ export default function EquipmentPanel({ player, setPlayer, isEditMode, title, h
               {eq.shields.map((s, i) => (
                 <ArmorCard key={`s${i}`} item={s} icon={ShieldHalf} kind="Escudo" t={t} />
               ))}
-              {eq.accessories.map((a, i) => (
-                <div key={`c${i}`} className="relative isolate rounded-xl border p-3">
-                  <span aria-hidden="true" className="aq-glint aq-glint-gem"><i style={{ animationDelay: `${i * 1.7}s` }} /></span>
-                  <div className="flex items-center gap-2">
-                    <Gem className="size-4 text-muted-foreground" />
-                    <span className="font-semibold">{t(a.name)}</span>
-                    <span className="text-xs text-muted-foreground">Acessório</span>
-                  </div>
-                  {plain(a.quality) ? <Markdown terms className="mt-1 text-xs text-muted-foreground">{String(a.quality)}</Markdown> : <p className="mt-1 text-xs text-muted-foreground">Sem qualidades.</p>}
-                </div>
-              ))}
+              {eq.accessories.map((a, i) => <AccessoryCard key={`c${i}`} item={a} t={t} delay={i * 1.7} />)}
             </div>
           </Section>
         )}
-      </div>
+      </div>}
 
       {dialog}
     </section>
   );
 }
 
-function ArmorCard({ item, icon: Icon, kind, t, muted }) {
+function ArmorCard({ item, icon: Icon, kind, t, muted, slot, className }) {
   const def = (Number(item.def) || 0) + (Number(item.defModifier) || 0);
   const mdef = (Number(item.mdef) || 0) + (Number(item.mDefModifier) || 0);
   const init = (Number(item.init) || 0) + (Number(item.initModifier) || 0);
@@ -522,11 +612,11 @@ function ArmorCard({ item, icon: Icon, kind, t, muted }) {
   const defText = isArmor ? (item.martial ? `${def}` : `DES ${signed(def) || "+0"}`) : signed(def) || "+0";
   const mdefText = isArmor ? `AST ${signed(mdef) || "+0"}` : signed(mdef) || "+0";
   return (
-    <div className={cn("rounded-xl border p-3", muted && "opacity-60")}>
+    <div className={cn("rounded-xl border p-3", muted && "opacity-60", className)}>
       <div className="flex flex-wrap items-center gap-2">
         <Icon className="size-4 text-muted-foreground" />
         <span className="font-semibold">{t(item.name)}</span>
-        <span className="text-xs text-muted-foreground">{kind}</span>
+        {!(slot && isArmor) && <span className="text-xs text-muted-foreground">{kind}</span>}
         {item.martial && <Badge variant="outline" className="text-[0.625rem]">Marcial</Badge>}
       </div>
       {muted && <p className="mt-1 text-xs text-amber-700 dark:text-amber-400">Substituída pelo módulo de armadura do veículo.</p>}

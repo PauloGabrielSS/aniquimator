@@ -78,6 +78,9 @@ export function handsOf(kind, item) {
   return 0;
 }
 
+/** Ataque desarmado: toda ficha nova vem com ele "equipado", mas ele não ocupa a mão. */
+export const isUnarmed = (e) => e.kind === "weapon" && e.item.name === "Unarmed Strike";
+
 function dualShield(player) {
   return (player.classes || []).some((c) => (c.skills || []).some((s) => s.specialSkill === "Dual Shieldbearer" && s.currentLvl === 1));
 }
@@ -96,8 +99,14 @@ export function applyEquip(p, entry, want = !entry.item.isEquipped) {
   if (want) {
     const hands = handsOf(kind, item);
     if (hands > 0) {
-      const cur = allItems(next).filter((e) => e.item.isEquipped && handsOf(e.kind, e.item) > 0);
-      const used = cur.reduce((n, e) => n + handsOf(e.kind, e.item), 0);
+      let cur = allItems(next).filter((e) => e.item.isEquipped && handsOf(e.kind, e.item) > 0);
+      const usedBy = (list) => list.reduce((n, e) => n + handsOf(e.kind, e.item), 0);
+      // Faltou mão: o ataque desarmado sai primeiro, sem tirar o que a pessoa segura.
+      if (usedBy(cur) + hands > 2) {
+        cur.filter(isUnarmed).forEach((e) => setEq(KINDS.weapon.list, e.index, false));
+        cur = cur.filter((e) => !isUnarmed(e));
+      }
+      const used = usedBy(cur);
       const twoShields = kind === "shield" && dualShield(p) && cur.every((e) => e.kind === "shield");
       if (used + hands > 2 && !twoShields) {
         cur.forEach((e) => {
@@ -723,10 +732,11 @@ function ItemRow({ entry, diff, t, isEditMode, onToggle, onEdit, onDelete, onGiv
 /**
  * Espaço de equipamento (mão, armadura, acessório): clicar abre a lista do que cabe ali para equipar,
  * e o que está no espaço pode ser guardado. Equipar segue a regra de mãos de sempre (toggle).
+ * `bare`: sem a caixa tracejada (o botão Trocar dos espaços do cartão Equipado).
  */
-function SlotPicker({ player, editable, label, items, kinds, current, onToggle, t, className, children }) {
+export function SlotPicker({ player, editable, label, items, kinds, current, onToggle, t, className, bare = false, align = "start", children }) {
   const [open, setOpen] = useState(false);
-  const box = cn("flex w-full flex-col justify-center rounded-xl border-2 border-dashed px-3 py-2 text-left", className);
+  const box = cn(!bare && "flex w-full flex-col justify-center rounded-xl border-2 border-dashed px-3 py-2 text-left", className);
   if (!editable) return <div className={box}>{children}</div>;
   const fits = items.filter((e) => kinds.includes(e.kind));
   const nameOf = (e) => t(e.kind === "custom" ? normalizeCustom(e.item).name : e.item.name || "") || KINDS[e.kind].label;
@@ -737,7 +747,7 @@ function SlotPicker({ player, editable, label, items, kinds, current, onToggle, 
           {children}
         </button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="tw w-80 p-1.5">
+      <PopoverContent align={align} className="tw w-80 p-1.5">
         <p className="px-2 pb-1 pt-1 text-xs font-semibold">{label}</p>
         {fits.length === 0 && <p className="px-2 py-2 text-xs text-muted-foreground">Nada no inventário cabe aqui.</p>}
         <div className="max-h-72 overflow-y-auto">

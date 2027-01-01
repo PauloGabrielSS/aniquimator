@@ -710,7 +710,7 @@ export default function PlayerEdit() {
     // Equipamentos: o que está equipado (com Rolar) e a mochila. Cadeado fechado: sem criar, editar ou remover.
     if (shownPlace === "gear") return (
       <>
-        <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} title="Equipado" hint="O que está em uso. Role ataques daqui; equipe e guarde na mochila, abaixo." />
+        <EquipmentPanel player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} slots title="Equipado" hint="O que está em cada lugar e o que está livre. Role ataques daqui." />
         {gap}
         <EditPlayerEquipment player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit} bag locked={locked} />
         {!desk && <Projects player={playerTemp} setPlayer={setPlayerTemp} isEditMode={canEdit && !locked} />}
