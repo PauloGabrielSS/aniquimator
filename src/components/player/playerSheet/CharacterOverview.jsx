@@ -2,6 +2,7 @@ import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
 import { ChevronDown as Down, ChevronUp as Up, Shirt } from "lucide-react";
+import { FrameEditor } from "../informations/CharLookEditor";
 import { DieShape } from "@/components/DieShape";
 import { CONDITION_GLYPH, COUNTER_GLYPH, STATUS_ICON } from "@/libs/statusIcons";
 import { activeArcanum } from "@/libs/arcanaLook";
@@ -521,7 +522,7 @@ export function Hint({ children, title, lines, side = "top", className }) {
 }
 
 /** `inline`: ícone ao lado, com o valor grande e o nome embaixo, para as defesas da Principal no PC. */
-function Tile({ label, value, sub, icon: Icon, tone, className, badge, aside, inline = false, ref, ...rest }) {
+function Tile({ label, value, sub, icon: Icon, tone, className, badge, badgeClass = "-right-1.5 -top-1.5", aside, inline = false, ref, ...rest }) {
   if (inline)
     return (
       <div ref={ref} tabIndex={0} {...rest} className={cn("relative flex min-w-0 cursor-help items-center gap-3 rounded-xl border bg-background/60 px-3.5 py-2.5 outline-none transition-[background-color,border-color,scale] hover:border-primary/50 hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring", className)}>
@@ -545,7 +546,7 @@ function Tile({ label, value, sub, icon: Icon, tone, className, badge, aside, in
       )}
     >
       {badge && (
-        <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-5 text-primary-foreground">
+        <span className={cn("absolute grid min-w-5 place-items-center rounded-full bg-primary px-1 text-[0.625rem] font-bold leading-5 text-primary-foreground", badgeClass)}>
           {badge}
         </span>
       )}
@@ -841,7 +842,7 @@ export function AffinityGrid({ player, setPlayer, isEditMode, effects, className
 export function PhotoDialog({ open, onOpenChange, player, setPlayer }) {
   return (
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="tw sm:max-w-lg">
+        <DialogContent className="tw max-h-[88dvh] overflow-y-auto sm:max-w-lg">
           <DialogHeader>
             <DialogTitle>Imagem de {player.name || "personagem"}</DialogTitle>
             <DialogDescription>Envie um arquivo (ele é reduzido e comprimido) ou use um link.</DialogDescription>
@@ -854,6 +855,7 @@ export function PhotoDialog({ open, onOpenChange, player, setPlayer }) {
               onOpenChange(false);
             }}
           />
+          <FrameEditor player={player} setPlayer={setPlayer} />
         </DialogContent>
       </Dialog>
   );
@@ -1308,8 +1310,9 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
           className={cn(
             "relative cursor-pointer select-none active:scale-[0.97]",
             band && "rounded-none border-0 border-r bg-transparent py-2.5 first:rounded-l-xl last:rounded-r-xl last:border-r-0 [&>span:nth-last-child(1)]:text-2xl",
-            count > 0 && "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent"
+            count > 0 && (band ? "bg-accent ring-2 ring-inset ring-primary/60 hover:bg-accent" : "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent")
           )}
+          badgeClass={band ? "right-1.5 top-1.5 min-w-4 leading-4" : undefined}
           badge={count > 1 ? `×${count}` : count === 1 ? "✓" : null}
           label={band ? <>{a.name} <DieShape size={at.current} className="size-2.5 text-primary opacity-40" /></> : a.short}
           value={

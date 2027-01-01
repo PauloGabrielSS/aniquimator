@@ -136,3 +136,17 @@ it("embaixo do retrato cabem as sete classes do nível 50, numa linha só de emb
   expect(list.textContent).toBe(""); // só os emblemas, sem números
   await all.close();
 });
+
+it("as classes vão da maior para a menor, e o + só aparece quando dá para começar outra", async () => {
+  const cls = (name, lvl) => ({ name, lvl, skills: [], spells: [] });
+  const labels = (box) => [...by(box, "Classes").querySelectorAll("button")].map((b) => b.getAttribute("aria-label").replace(/:.*/, ""));
+  const a = await put({ start: { ...hero(), lvl: 30, classes: [cls("Fury", 3), cls("Guardian", 10)] } });
+  expect(labels(a.box)[0]).toMatch(/nível 10/);
+  expect(labels(a.box).at(-1)).toBe("Adicionar classe");
+  await click(by(a.box, "Adicionar classe"));
+  expect(document.querySelector('[role="dialog"]').textContent).toContain("Escolha uma classe");
+  await a.close();
+  const full = await put({ start: { ...hero(), lvl: 13, classes: [cls("Fury", 3), cls("Guardian", 10)] } });
+  expect(labels(full.box)).not.toContain("Adicionar classe");
+  await full.close();
+});

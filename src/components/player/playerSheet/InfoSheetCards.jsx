@@ -61,8 +61,7 @@ export function InfoClassesCard({ player, isEditMode, onEdit, onOpen }) {
         <Empty>Nenhuma classe ainda.</Empty>
       ) : (
         <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-          {classes.map((c, i) => {
-            const lvl = parseInt(c.lvl, 10) || 0;
+          {classes.map((c, i) => ({ c, i, lvl: parseInt(c.lvl, 10) || 0 })).sort((a, b) => b.lvl - a.lvl).map(({ c, i, lvl }) => {
             const mastered = lvl >= 10;
             return (
               <li key={`${c.name}-${i}`} className="contents">

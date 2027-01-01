@@ -20,6 +20,7 @@ import { TypeIcon, TypeName } from "../stats/types";
 import { AFFINITY, AffinityGrid, AttrTiles, BoostControls, ConditionGrid, DefenseTiles, Hint, LuxoCorners, PhotoDialog, affinityStatusItems, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, frameEmblem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
 import { ExpCard } from "./ResourceInfo";
 import StatusDialog from "./StatusDialog";
+import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
 
 // Aba Principal do visual em abas, no PC. PV, PM, PI, Fabula e zênites ficam só na barra do alto
 // (SheetVitals); aqui ficam quem o personagem é, os dados dele e o que está valendo agora (Estado).
@@ -44,12 +45,17 @@ function Level({ player, setPlayer, can }) {
 
 // Emblema pequeno, igual para qualquer quantidade: as sete classes do nível 50 (quatro dominadas e três em
 // andamento) cabem numa linha só, na largura do retrato (11rem).
-/** Classes embaixo do retrato, numa linha só de emblemas; o nome e o nível ficam na dica, e clicar abre a classe. */
-function Classes({ player, onOpen }) {
+/**
+ * Classes embaixo do retrato, numa linha só de emblemas, da de maior nível para a de menor; o nome e o nível
+ * ficam na dica, e clicar abre a classe. O "+" aparece quando a ficha pode começar outra (`canAddClass`).
+ */
+function Classes({ player, setPlayer, onOpen, onAdded }) {
   const { t } = useTranslate();
-  const list = (player.classes || []).map((c, i) => ({ c, i, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 }));
-  if (!list.length) return null;
-  const n = list.length;
+  const list = (player.classes || []).map((c, i) => ({ c, i, name: t(c.name), lvl: parseInt(c.lvl, 10) || 0 })).sort((a, b) => b.lvl - a.lvl);
+  const [adding, setAdding] = useState(false);
+  const canAdd = !!setPlayer && canAddClass(player);
+  if (!list.length && !canAdd) return null;
+  const n = list.length + (canAdd ? 1 : 0);
   return (
     <ul aria-label="Classes" className={cn("m-0 mt-3 flex list-none p-0", n === 7 ? "justify-between" : "flex-wrap gap-1.5")}>
       {list.map(({ c, i, name, lvl }) => (
@@ -61,6 +67,16 @@ function Classes({ player, onOpen }) {
           </Hint>
         </li>
       ))}
+      {canAdd && (
+        <li className="flex">
+          <Hint title="Adicionar classe" lines={["Há nível para distribuir."]} side="bottom">
+            <button type="button" aria-haspopup="dialog" aria-label="Adicionar classe" onClick={() => setAdding(true)} className="grid size-[1.375rem] place-items-center rounded-full border border-dashed border-primary/70 text-primary outline-none transition-[background-color,scale] hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring active:scale-95">
+              <Plus className="size-3" />
+            </button>
+          </Hint>
+          {adding && <QuickAddClass player={player} setPlayer={setPlayer} onClose={() => setAdding(false)} onAdded={onAdded} />}
+        </li>
+      )}
     </ul>
   );
 }
@@ -200,7 +216,7 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
                 )}
               </AnimatePresence>
             </div>
-            <Classes player={player} onOpen={onOpenClass} />
+            <Classes player={player} setPlayer={can ? setPlayer : undefined} onOpen={onOpenClass} onAdded={() => onMaxChange?.()} />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-start justify-between gap-3">

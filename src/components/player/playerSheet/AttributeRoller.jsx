@@ -15,15 +15,16 @@ import { SumResult, useSumField } from "@/lib/sumField";
 import { diceOf } from "../../../libs/charLook";
 import { SPRING, SPRING_FLICK } from "@/lib/motion";
 
-export const MAX_DICE = 4;
+/** Um teste usa sempre dois dados de atributo, iguais ou diferentes. */
+export const MAX_DICE = 2;
 
 /**
  * Clique num atributo: o 1º põe no teste, o 2º dobra (dado duplo, ex.: DES + DES) e o 3º tira.
- * Sem espaço para mais um dado, o 2º clique já tira.
+ * Com os dois dados já escolhidos, um atributo de fora entra no lugar do último; um que já está sai.
  */
 export function cycleAttr(sel, short) {
   const count = sel.filter((s) => s === short).length;
-  if (count === 0) return sel.length >= MAX_DICE ? sel : [...sel, short];
+  if (count === 0) return [...sel.slice(0, MAX_DICE - 1), short];
   if (count === 1 && sel.length < MAX_DICE) return [...sel, short];
   return sel.filter((s) => s !== short);
 }
