@@ -539,13 +539,19 @@ html[data-style="blotch"] .legacy-cards .MuiPaper-root > .MuiTypography-h1:first
   0% { transform: translateX(-100%); }
   45%, 100% { transform: translateX(100%); }
 }
-/* Pincelada do símbolo se desenhando (SymbolSigil com `draw`): o círculo e depois os traços. */
-html[data-motion="full"] :is(.aq-ink-ring, .aq-ink-line) { stroke-dasharray: 1 2; animation: aq-ink 0.45s cubic-bezier(0.23, 1, 0.32, 1) both; }
-html[data-motion="full"] .aq-ink-line { animation-duration: 0.28s; animation-delay: calc(0.18s + min(var(--i, 0), 8) * 0.03s); }
-@keyframes aq-ink { from { stroke-dashoffset: 1.05; opacity: 0; } 15% { opacity: 1; } to { stroke-dashoffset: 0; } }
+/* Círculo ritual (SymbolSigil): `draw` risca os aros, põe as marcas e acende o símbolo; `spin` gira as marcas. */
+.aq-rite-turn { transform-box: view-box; transform-origin: 50% 50%; }
+html[data-motion="full"] .aq-rite-turn { animation: aq-rite-turn 90s linear infinite; }
+html[data-motion="full"] .aq-rite-ring { stroke-dasharray: 1 2; animation: aq-rite-ring 0.5s cubic-bezier(0.23, 1, 0.32, 1) both; }
+html[data-motion="full"] .aq-rite-marks { animation: aq-rite-in 0.35s ease-out 0.15s both; }
+html[data-motion="full"] .aq-rite-glyph { transform-box: view-box; transform-origin: 50% 50%; animation: aq-rite-glyph 0.4s cubic-bezier(0.23, 1, 0.32, 1) 0.22s both; }
+@keyframes aq-rite-turn { to { transform: rotate(360deg); } }
+@keyframes aq-rite-ring { from { stroke-dashoffset: 1.05; opacity: 0; } 15% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes aq-rite-in { from { opacity: 0; } }
+@keyframes aq-rite-glyph { from { opacity: 0; transform: scale(0.9); filter: brightness(2.2); } }
 @keyframes aq-sigil-breathe { 50% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) {
-  .aq-sigil-live::after, .aq-sigil-glow::before { animation: none; }
+  .aq-sigil-live::after, .aq-sigil-glow::before, html[data-motion="full"] .aq-rite-turn { animation: none; }
 }
 
 
@@ -1439,7 +1445,7 @@ html:is([data-motion="soft"], [data-motion="off"]) .aq-staff * { animation: none
 html[data-still] *:not(.animate-spin, [class*="MuiCircularProgress"]),
 html[data-still] *::before,
 html[data-still] *::after { animation-iteration-count: 1 !important; }
-html[data-still] :is(.aq-bubble, .aq-bubble-dot, .aq-holo, .aq-holo-dark, .aq-low-hp, .aq-low-hp-icon, .aq-low-mp-icon, .aq-low-ip-icon, .aq-level-ready-stroke, .aq-crisis-vignette, .aq-glint i, .aq-cond, .aq-cond-bubble, .aq-mastered, .aq-bond, .aq-dash-sweep, .aq-stars-star, .aq-flask *, .aq-plant *, .aq-aura *),
+html[data-still] :is(.aq-bubble, .aq-bubble-dot, .aq-holo, .aq-holo-dark, .aq-low-hp, .aq-low-hp-icon, .aq-low-mp-icon, .aq-low-ip-icon, .aq-level-ready-stroke, .aq-crisis-vignette, .aq-glint i, .aq-cond, .aq-cond-bubble, .aq-mastered, .aq-bond, .aq-dash-sweep, .aq-stars-star, .aq-flask *, .aq-plant *, .aq-aura *, .aq-rite-turn),
 html[data-still] .aq-low-mp > div:last-of-type,
 html[data-still] :is(.aq-sheen, .aq-sigil-live, .aq-turn-glow)::after,
 html[data-still] :is(.aq-sigil-glow, .aq-turn-glow)::before,

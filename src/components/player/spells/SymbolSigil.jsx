@@ -1,57 +1,58 @@
-import React, { useId } from "react";
+import React from "react";
+import { SYMBOL_GLYPHS } from "../../../libs/symbolGlyphs";
 import { cn } from "@/lib/utils";
 
 const C = 32; // centro do desenho (viewBox 0 0 64 64)
-const EDGE = 28.6; // raio dos pontos de escolha, sobre o círculo de tinta
+const OUT = 30.5; // aro de fora
+const ORBIT = 26; // aro onde ficam os pontos
+const TAU = Math.PI * 2;
 
-// Círculo feito numa pincelada só: começa fino no alto, engrossa e volta.
-const BRUSH = "M45 9C33 1 14 6 7 21c-7 16 3 34 19 38 17 4 33-8 34-25 0-8-3-15-8-20 3 6 5 12 4 19-2 14-15 23-28 20C15 50 7 37 12 24 17 11 31 5 45 9Z";
+// Ponto no círculo, a partir do topo em sentido horário (`turn` de 0 a 1).
+const at = (r, turn) => [C + r * Math.sin(turn * TAU), C - r * Math.cos(turn * TAU)].map((n) => +n.toFixed(2));
+const square = (turn) => `M${[0, 1, 2, 3].map((i) => at(ORBIT, turn + i / 4).join(" ")).join("L")}Z`;
+const STAR = square(0) + square(1 / 8);
+const TICKS = Array.from({ length: 24 }, (_, i) => `M${at(27.2, i / 24).join(" ")}L${at(29.3, i / 24).join(" ")}`).join("");
 
 /**
- * Símbolo pintado a pincel: o traço dele dentro de um círculo de tinta. `choice` é o
- * índice da opção escolhida (o ponto correspondente na borda fica cheio, a partir do
- * topo em sentido horário); os pontos só aparecem nos tamanhos grandes, porque nos
- * pequenos o nome da escolha já vem escrito ao lado. `onPick` torna os pontos
- * clicáveis. `draw`: a pincelada se desenha ao aparecer.
+ * Símbolo num círculo ritual: o desenho dele no centro, com aros, marcas e pontos em volta.
+ * `choice` é o índice da opção escolhida: nos símbolos com opções há um ponto para cada
+ * uma (a partir do topo, em sentido horário) e o da escolhida fica aceso. `onPick` torna os
+ * pontos clicáveis. Abaixo de 40 px ficam só o aro e o desenho. `draw`: o círculo se
+ * desenha e o símbolo acende; `spin`: as marcas giram devagar.
  */
-export default function SymbolSigil({ meta, choice = null, onPick, size = 180, className, title, draw = false }) {
-  const mask = useId();
-  const color = meta.color;
-  const ink = `color-mix(in oklab, ${color} 62%, black)`;
-  const lines = meta.lines || [];
-  const shapes = [...lines.map((d) => ({ d })), ...(meta.fills || []).map((d) => ({ d, full: true }))];
-  const zoom = size < 40 ? 1.14 : 1; // o traço ocupa mais do círculo nos tamanhos pequenos
-  const turns = Array.from({ length: meta.turns || 1 }, (_, i) => (i * 360) / (meta.turns || 1));
-  const options = onPick || size >= 90 ? meta.options || [] : [];
-  const paint = (tone, width, fullWidth) => (
-    <g transform={`translate(${C} ${C}) scale(${zoom})`} style={{ stroke: tone }} fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {turns.map((turn) =>
-        shapes.map(({ d, full }, i) => (
-          <path key={`${turn}:${i}`} d={d} transform={turn ? `rotate(${turn})` : undefined} pathLength={1} strokeWidth={full ? fullWidth : width} style={{ fill: full ? tone : undefined, "--i": i + turn / 60 }} className={draw ? "aq-ink-line" : undefined} />
-        ))
-      )}
-    </g>
-  );
+export default function SymbolSigil({ meta, choice = null, onPick, size = 180, className, title, draw = false, spin = false }) {
+  const { color } = meta;
+  const dark = (pct) => `color-mix(in oklab, ${color} ${pct}%, #0b0f10)`;
+  const small = size < 40;
+  const options = meta.options || [];
+  const dots = small ? [] : options.length ? options : Array(8).fill(null);
+  const glyph = small ? 42 : 29.5; // lado do desenho, em unidades do viewBox
   return (
     <svg viewBox="0 0 64 64" width={size} height={size} className={cn("overflow-visible", className)} role={onPick ? "group" : "img"} aria-label={title || meta.title}>
-      {draw && (
-        <mask id={mask} maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
-          <circle cx={C} cy={C} r="26" fill="none" stroke="#fff" strokeWidth="16" pathLength={1} transform="rotate(-62 32 32) matrix(1 0 0 -1 0 64)" className="aq-ink-ring" />
-        </mask>
+      <circle cx={C} cy={C} r={OUT} style={{ fill: dark(small ? 26 : 32) }} />
+      {!small && (
+        <>
+          <g className={cn(spin && "aq-rite-turn", draw && "aq-rite-marks")} fill="none">
+            <path d={STAR} style={{ stroke: dark(58) }} strokeWidth={0.7} />
+            <path d={TICKS} style={{ stroke: dark(78) }} strokeWidth={0.7} />
+          </g>
+          <circle cx={C} cy={C} r={ORBIT} fill="none" style={{ stroke: dark(72) }} strokeWidth={0.7} pathLength={1} className={draw ? "aq-rite-ring" : undefined} />
+          <circle cx={C} cy={C} r={19.5} style={{ fill: dark(17) }} />
+        </>
       )}
-      <path d={BRUSH} style={{ fill: ink }} mask={draw ? `url(#${mask})` : undefined} />
-      {paint(ink, 5.4, 3.6)}
-      {paint(color, 2.3, 0.6)}
-      {options.map((label, i) => {
-        const a = -Math.PI / 2 + (i * 2 * Math.PI) / options.length;
-        const x = C + EDGE * Math.cos(a);
-        const y = C + EDGE * Math.sin(a);
+      <circle cx={C} cy={C} r={OUT} fill="none" style={{ stroke: color }} strokeWidth={small ? 2.4 : 1.3} pathLength={1} transform={`rotate(-90 ${C} ${C})`} className={draw ? "aq-rite-ring" : undefined} />
+      <g className={draw ? "aq-rite-glyph" : undefined}>
+        <path data-glyph d={SYMBOL_GLYPHS[meta.glyph]} transform={`translate(${C - glyph / 2} ${C - glyph / 2}) scale(${glyph / 512})`} style={{ fill: `color-mix(in oklab, ${color} 82%, white)` }} />
+      </g>
+      {dots.map((label, i) => {
+        const [x, y] = at(ORBIT, i / dots.length);
+        if (!label) return <circle key={i} cx={x} cy={y} r={1.5} style={{ fill: color }} />;
         const on = choice === i;
         return (
           <g key={label} onClick={onPick ? () => onPick(i) : undefined} style={onPick ? { cursor: "pointer" } : undefined}>
             <title>{label}</title>
             {onPick && <circle cx={x} cy={y} r={6} fill="transparent" />}
-            <circle cx={x} cy={y} r={on ? 3.2 : 2.3} style={{ fill: on ? color : "var(--card)", stroke: ink }} strokeWidth={1.1} />
+            <circle cx={x} cy={y} r={on ? 3.2 : 2} style={{ fill: on ? `color-mix(in oklab, ${color} 70%, white)` : dark(30), stroke: color }} strokeWidth={1} />
           </g>
         );
       })}

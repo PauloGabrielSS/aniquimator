@@ -299,7 +299,7 @@ function Altar({ active, limit, everyone, editable, onChange, onDestroy, onNew }
                   className="group/slot flex w-full flex-col items-center gap-2 rounded-xl text-center outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <span className={cn("aq-sigil-glow rounded-full transition-transform duration-200 group-hover/slot:-translate-y-1 group-active/slot:scale-95", on && "ring-2 ring-[var(--sigil)] ring-offset-4 ring-offset-card", i >= limit && limit > 0 && "ring-2 ring-red-500")}>
-                    <SymbolSigil meta={m} choice={a.choice ?? null} size={68} />
+                    <SymbolSigil meta={m} choice={a.choice ?? null} size={68} spin />
                   </span>
                   <span className="w-full min-w-0">
                     <span className="aq-sigil-title block truncate text-sm leading-tight">{m.title}</span>

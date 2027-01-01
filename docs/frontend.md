@@ -275,7 +275,7 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Retrato em carta** (`TiltPortrait`, em `CharacterCard.tsx`): inclina com o ponteiro; tocar na imagem aproxima 2,5× no ponto tocado, e outro toque volta. Abre pelo card do personagem, pelo NPC da mesa e pelo retrato no resumo do personagem (`CharacterPeek`).
 
-**Símbolos do Simbolista** (`SymbolSigil.jsx`, desenhos e cores em `src/libs/symbolSigils.js`: `lines`, `fills` e `turns`): pintados a pincel, o traço dentro de um círculo de tinta. Os pontos de escolha na borda só aparecem a partir de 90 px; com `draw` (painel de criar), a pincelada se desenha ao trocar de símbolo.
+**Símbolos do Simbolista** (`SymbolSigil.jsx`; cores e opções em `src/libs/symbolSigils.js`, desenhos de game-icons.net em `src/libs/symbolGlyphs.js`): o desenho no centro de um círculo ritual, com aros, marcas e pontos. Nos símbolos com opções há um ponto para cada uma e o da escolhida fica aceso; nos outros, oito pontos de enfeite. Abaixo de 40 px ficam só o aro e o desenho. Com `draw` (painel de criar), o círculo se desenha e o símbolo acende; com `spin` (altar), as marcas giram devagar, só com as animações completas.
 
 **Movimento das ilhas** (`IslandShell.jsx`): o corpo é um só e muda de tamanho com a mola padrão conforme o conteúdo (medido por `ResizeObserver`); trocar `face` (preparo, resultado, pílula) funde os conteúdos; desmontar deixa uma cópia que desce e some; `Num` faz o número andar. Com animações suaves, o tamanho muda direto e a saída só apaga.
 
