@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import * as React from "react";
 import { affinityBreakdown, originText } from "@/libs/passives";
 import useReceivedEffects from "@/hooks/useReceivedEffects";
@@ -22,7 +23,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 /** O que o mestre consulta sem abrir a ficha, no pé do card: `stats` (Defesas, atributos, afinidades) e `more` (Traços e Laços). */
 export default function CharacterNumbers({ c, stats, more }: { c: any; stats: boolean; more: boolean }) {
-  const d = React.useMemo(() => derivePlayer(c), [c]);
+  const d = useDerived(c);
   const breakdown = affinityBreakdown(c, useReceivedEffects(c.id));
   const affinities = DAMAGE_TYPES.map((t) => [t, breakdown[t.key]?.v] as const).filter(([, v]) => AFF_CLS[v as string]);
   const bonds = ((c.info?.bonds || []) as any[]).filter((b) => b?.name || bondStrength(b));

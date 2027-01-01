@@ -7,7 +7,7 @@ import { spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
 import OpportunityButton from "./Opportunity";
-import { boostSteps } from "../../../libs/playerDerived";
+import { derivePlayer } from "../../../libs/playerDerived";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { ChevronDown, Crosshair, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
@@ -36,9 +36,10 @@ import CastFlash, { castKind, spellColor } from "../spells/CastFlash";
 import { castRings, charge, manaOrb } from "@/lib/buttonFx";
 import { spellChoice, choiceTitle } from "../../../libs/resistSources";
 import { damageType } from "../../../libs/damageTypes";
+import { AttrPick } from "./BoostChoice";
+import { effectBoosts, withAttr } from "../../../libs/effectBoosts";
 import AllyPicker, { useGroupAllies, applyToTargets, SELF_ID } from "./AllyPicker";
 
-const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 import { shareRoll } from "@local-db/groups";
 import { guard } from "@/components/shell/ConfirmHost";
 import { normalizeCustom } from "../../../libs/playerEquipment";
@@ -46,18 +47,10 @@ import { SPRING } from "@/lib/motion";
 
 const rollDie = (n) => 1 + Math.floor(Math.random() * n);
 
-/** Atributos atuais (com condições e aumentos). */
+/** Atributos atuais (com condições, aumentos e efeitos). */
 function currentAttributes(player) {
-  const s = player.statuses || {};
-  const a = player.attributes || {};
-  const calc = (base, down, up) => clamp(base - down.filter((k) => s[k]).length * 2 + up.reduce((t, k) => t + boostSteps(s[k]), 0) * 2, 6, 12);
-  return {
-    dexterity: calc(a.dexterity, ["slow", "enraged"], ["dexUp"]),
-    insight: calc(a.insight, ["dazed", "enraged"], ["insUp"]),
-    might: calc(a.might, ["weak", "poisoned"], ["migUp"]),
-    will: calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]),
-    willpower: calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]),
-  };
+  const { DES, AST, VIG, VON } = derivePlayer(player).attrs;
+  return { dexterity: DES.current, insight: AST.current, might: VIG.current, will: VON.current, willpower: VON.current };
 }
 
 function magicBonus(player) {
@@ -145,6 +138,9 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
   const [allyIds, setAllyIds] = useState(onlyMe);
   const choosing = spellChoice(spell.name); // feitiços de "escolha um tipo de dano"
   const [dtype, setDtype] = useState("");
+  // "Escolha um atributo": o escolhido vai no título do efeito, e a ficha de quem recebe soma sozinha.
+  const attrPick = lasting ? effectBoosts({ title: "", text: t(spell.description || "") })?.choose : null;
+  const [attr, setAttr] = useState("");
   const plainText = (x) => String(t(x || "")).replace(/\*\*/g, "").replace(/[【】]/g, "").trim().slice(0, 780);
   const { mp: each, reduced } = spellMp(spell, player);
   // Ofensivo em combate aberto: os alvos são os adversários; tocar no cartão de um deles também marca.
@@ -212,7 +208,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         from: player,
         kind: "spell",
         effect: {
-          title: choosing && dtype ? choiceTitle(spell.name, dtype) : spell.name || "Feitiço",
+          title: choosing && dtype ? choiceTitle(spell.name, dtype) : attrPick && attr ? withAttr(t(spell.name || "Feitiço"), attr) : t(spell.name || "Feitiço"),
           text: plainText(spell.description),
           duration: spell.duration ? t(spell.duration) : "",
           fromName: player.name || "Aliado",
@@ -314,7 +310,6 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
         anchor={panel}
         preview={(seen || bond) && <span className="inline-flex items-center gap-1">{seen?.text}{seen?.type && <><span className="inline-flex [&_svg]:size-3.5"><TypeIcon type={seen.type} /></span><span className="sr-only">de {damageType(seen.type)?.label}</span></>}{bond && <span className="text-primary">teste +{bond.value}</span>}</span>}
         onRemove={removeTarget}
-        top={tested && evoke.row}
         result={showing && result ? <CastResult result={result} dealt={dealt} paid={paid} useMp={useMp} t={t} status={
           answer ? <ActionStatus action={answer} npcs={fight.battle.npcs} /> : sendState === "sending" ? "Enviando ao mestre…" : sendState === "failed" ? "Não foi enviado: tente pelo cartão" : fight && spell.isOffensive && !gamble && !foes.length ? "Escolha o alvo no cartão para enviar" : ""
         } /> : null}
@@ -341,6 +336,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           </div>
         }
       >
+        {tested && evoke.button}
         <Button
           ref={castBtn}
           onClick={cast}
@@ -396,6 +392,7 @@ export function CastPanel({ spell, player, setPlayer, onClose, useMp, useIp }) {
           ))}
         </div>
       )}
+      {preparing && attrPick && <AttrPick keys={attrPick} value={attr} onChange={setAttr} />}
       {preparing && !spell.isOffensive && !gamble && (aims.self || aims.ally) && (
         <AllyPicker allies={aims.ally ? allies : []} selected={allyIds} onChange={setAllyIds} max={multi ? maxT : 1} self={aims.self ? { img: player.info?.imgurl } : undefined} label="Aplicar em" />
       )}

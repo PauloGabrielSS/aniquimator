@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useSheetJump } from "@/lib/sheetJump";
 import { useCardArt } from "@/components/shell/CardArt";
@@ -26,7 +27,6 @@ import DamageAura from "./DamageAura";
 import useTurnedOn from "../../../hooks/useTurnedOn";
 import DragGallery from "./DragGallery";
 import RareItemPicker from "./RareItemPicker";
-import { derivePlayer } from "../../../libs/playerDerived";
 import { equipDiff } from "../../../libs/equipCompare";
 import { TypeIcon } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
@@ -893,7 +893,7 @@ export default function EquipmentInventory({ player, setPlayer, isEditMode, onAd
     kind === "item" ? removeAt(setPlayer, ["items"], index, player.items?.[index]?.name) : onDelete(kind, index);
 
   const items = useMemo(() => allItems(player), [player]);
-  const derived = useMemo(() => derivePlayer(player), [player]);
+  const derived = useDerived(player);
   const equipped = items.filter((e) => e.item.isEquipped);
   const handItems = equipped.filter((e) => handsOf(e.kind, e.item) > 0);
   const handSlots = [];

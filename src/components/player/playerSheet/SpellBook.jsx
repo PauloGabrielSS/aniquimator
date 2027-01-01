@@ -36,10 +36,10 @@ function MpCost({ cost, full, have, per }) {
       <span className={cn("text-xs", lack ? "font-semibold text-amber-700 dark:text-amber-300" : "text-muted-foreground")}>{lack ? `faltam ${cost - have}` : per}</span>
       <span
         title={`Custa ${cost} PM${per ? ` ${per}` : ""}${reduced ? `, em vez de ${full}, em Crise` : ""}`}
-        className={cn("flex h-6 min-w-14 items-center justify-center gap-1 rounded-full px-2 text-sm font-bold tabular-nums", lack ? "bg-muted text-muted-foreground" : reduced ? "bg-rose-600 text-white" : "bg-[color-mix(in_oklab,var(--aq-mp,#0284c7)_80%,black)] text-white")}
+        className={cn("flex h-5 min-w-11 items-center justify-center gap-1 rounded-full px-1.5 text-xs font-bold tabular-nums", lack ? "bg-muted text-muted-foreground" : reduced ? "bg-rose-600 text-white" : "bg-[color-mix(in_oklab,var(--aq-mp,#0284c7)_80%,black)] text-white")}
       >
-        <Droplet aria-hidden="true" className="size-3 fill-current" />
-        {reduced && <s className="text-xs font-semibold opacity-75">{full}</s>}
+        <Droplet aria-hidden="true" className="size-2.5 fill-current" />
+        {reduced && <s className="text-[0.6875rem] font-semibold opacity-75">{full}</s>}
         {cost}<span className="sr-only"> PM</span>
       </span>
     </span>
@@ -48,6 +48,7 @@ function MpCost({ cost, full, have, per }) {
 
 /** Índice do grimório: os feitiços de cada classe, com o custo do momento. */
 function Index({ groups, selected, onSelect, player }) {
+  const reduce = useReducedMotion();
   const { t } = useTranslate();
   const have = player.stats?.mp?.current ?? 0;
   return (
@@ -72,7 +73,10 @@ function Index({ groups, selected, onSelect, player }) {
               >
                 <Art spell={s} cls={cls} className="size-7 rounded-lg" glyph="size-4" />
                 <span className={cn("min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium")}>{nameOf(s, t)}</span>
+                {/* Aberto, o custo sobe e some: ele já está na página do feitiço. */}
+                <motion.span className="flex shrink-0" aria-hidden={on || undefined} initial={false} animate={on ? { opacity: 0, y: reduce ? 0 : -16 } : { opacity: 1, y: 0 }} transition={{ duration: on ? 0.28 : 0.16, ease: [0.23, 1, 0.32, 1] }}>
                 <MpCost cost={cost} full={isGamble(s) ? null : Number(s.mp) || 0} have={have} per={isGamble(s) ? "por dado" : Number(s.maxTargets) !== 1 ? "por alvo" : ""} />
+                </motion.span>
               </button>
             );
           })}

@@ -112,6 +112,10 @@ export function derivePlayer(player) {
       value += 2;
       parts.push(`${auto.insight}: +1 passo`);
     }
+    auto.attr[a.short].forEach(([name, n]) => {
+      value += 2 * n;
+      parts.push(`${name}: ${boostText(n)}`);
+    });
     const current = clamp(value, 6, 12);
     // Passos que passaram do limite (d6 a d12): o dado não muda, mas a ficha mostra quanto sobra ou falta.
     const over = (value - current) / 2;
@@ -202,6 +206,20 @@ export function derivePlayer(player) {
   ];
   mdef.value = mdef.base + sum(mdefBits, (b) => b[1]);
   mdefBits.forEach(([label, v]) => v && mdef.parts.push(`${label}: ${v > 0 ? "+" : ""}${v}`));
+
+  // Barreira e Aura: o valor não fica abaixo de um mínimo. `effects` é o que o cartão da defesa mostra como indicador.
+  for (const [key, side] of [["def", def], ["mdef", mdef]]) {
+    side.effects = auto[key].filter(([, v]) => v).map(([name, v]) => ({ name, text: `${v > 0 ? "+" : "−"}${Math.abs(v)}` }));
+    auto.floors.filter((f) => f.key === key).forEach((f) => {
+      side.parts.push(f.value > side.value ? `${f.name}: conta como ${f.value}` : `${f.name}: mínimo ${f.value} (o seu já é maior)`);
+      side.effects.push({ name: f.name, text: `no mínimo ${f.value}` });
+      side.value = Math.max(side.value, f.value);
+    });
+    auto.partial.filter((x) => x.key === key).forEach((x) => {
+      side.parts.push(`${x.name}: ${x.text} (some quando valer)`);
+      side.effects.push({ name: x.name, text: x.text });
+    });
+  }
 
   // ---- Iniciativa (teste DES + AST + modificador) ----
   const init = { parts: [`Teste: DES (d${dex}) + AST (d${ins})`] };

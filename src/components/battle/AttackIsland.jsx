@@ -58,14 +58,11 @@ export default function AttackIsland({ player, weapon, mods, roll, details, onRo
         pill={r ? `${r.precision} · ${r.damage} de dano` : marked.map((x) => x.name).join(", ")}
         restAfter={answer?.status === "pending" ? 30000 : 10000}
         onCancel={onClose}
-        top={<>
-          {fight && (
-            <div className="max-h-28 overflow-y-auto px-4 pt-2">
-              <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} dmgType={type} pierce={pierce} />
-            </div>
-          )}
-          {evoke.row}
-        </>}
+        top={fight && (
+          <div className="max-h-28 overflow-y-auto px-4 pt-2">
+            <TargetPicker npcs={fight.battle.npcs} value={foes} onChange={setFoes} dmgType={type} pierce={pierce} />
+          </div>
+        )}
         result={r ? (
           <>
             <p className="m-0 flex flex-wrap items-baseline gap-x-3 text-sm">
@@ -81,6 +78,7 @@ export default function AttackIsland({ player, weapon, mods, roll, details, onRo
           </>
         ) : null}
       >
+        {evoke.button}
         <Button data-ripple className="rounded-full bg-red-600 text-white hover:bg-red-700" onClick={() => evoke.confirm(() => onRoll(weapon, fight ? marked.map((x) => x.id) : undefined, evoke.bond))}><Dices className="size-4" /> Atacar</Button>
       </CastIsland>
       {/* Só para mandar o pedido: a parte visível é a ilha, e corrigir é nos detalhes. */}

@@ -6,6 +6,7 @@ import { SkillIcon } from "./skillIcons";
 import { SYMBOLS, symbolMeta } from "./symbolSigils";
 import { passives } from "./passives";
 import { leaveForm } from "./magicForms";
+import { boostSummary } from "./effectBoosts";
 
 const MAX = 20;
 const newId = () => Math.random().toString(36).slice(2, 10);
@@ -162,6 +163,8 @@ export function selfStatusList(player, t = (x) => x) {
   passives(player)
     .list.filter((p) => p.live)
     .forEach((p) => out.push({ key: `passive-${p.id}`, kind: "passive", title: p.name, text: p.text, duration: "Enquanto a condição valer" }));
+  // O que cada um aumenta ("Vigor +1 passo"), para o status dizer.
+  out.forEach((e) => (e.boost = e.kind === "passive" ? "" : boostSummary(e, player)));
   return out;
 }
 

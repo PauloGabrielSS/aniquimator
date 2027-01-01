@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import { affinityBreakdown, originText } from "../../libs/passives";
 import useReceivedEffects from "../../hooks/useReceivedEffects";
 import React, { useMemo, useState } from "react";
@@ -13,7 +14,7 @@ import { useAutoSave } from "@/hooks/useAutoSave";
 import { appPrompt } from "@/components/shell/appDialog";
 import VitalIcon from "@/components/shell/VitalIcon";
 import { useTranslate } from "../../translation/translate";
-import { CONDITIONS, derivePlayer } from "../../libs/playerDerived";
+import { CONDITIONS } from "../../libs/playerDerived";
 import { attrShort, getEquipment } from "../../libs/playerEquipment";
 import { spellOwnersInOrder } from "../../libs/spellCategories";
 import { spellMp } from "../../libs/spellCost";
@@ -48,7 +49,7 @@ function Section({ icon: Icon, title, children }) {
 
 function PcCard({ player, edit, setPlayer }) {
   const { t } = useTranslate();
-  const d = useMemo(() => derivePlayer(player), [player]);
+  const d = useDerived(player);
   const eq = useMemo(() => getEquipment(player), [player]);
   const st = player.stats || {};
   const hp = st.hp || { current: 0, max: 0 };

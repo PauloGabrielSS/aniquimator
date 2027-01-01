@@ -55,7 +55,8 @@ it("fora do combate, a arma é preparada na ilha e o Laço gasta 1 Ponto de Fabu
   await put(hero, (p, set) => <EquipmentPanel player={p} setPlayer={set} isEditMode slots />);
   await click(/Preparar ataque com Espada/);
   expect(shared).toHaveLength(0);
-  await click(/^Lia \+2$|Lia \+2/);
+  await click(/^Evocar Laço$/);
+  await click(/^Lia\+2$/);
   expect(now.info.fabulapoints).toBe(2); // só gasta ao rolar
   await click(/Atacar/);
   expect(now.info.fabulapoints).toBe(1);
@@ -67,13 +68,15 @@ it("fora do combate, a arma é preparada na ilha e o Laço gasta 1 Ponto de Fabu
 it("sem Pontos de Fabula, o Laço não pode ser evocado", async () => {
   await put({ ...hero, info: { ...hero.info, fabulapoints: 0 } }, (p, set) => <EquipmentPanel player={p} setPlayer={set} isEditMode slots />);
   await click(/Preparar ataque com Espada/);
-  expect(button(/Lia \+2/).disabled).toBe(true);
+  await click(/^Evocar Laço$/);
+  expect(button(/^Lia\+2$/).disabled).toBe(true);
 });
 
 it("feitiço ofensivo também evoca o Laço antes do teste", async () => {
   const spell = { name: "Clarão", spellType: "default", isOffensive: true, mp: 10, maxTargets: 1, description: "", attr1: "insight", attr2: "willpower" };
   await put(hero, (p, set) => <CastPanel spell={spell} player={p} setPlayer={set} onClose={() => {}} useMp useIp={false} />);
-  await click(/Lia \+2/);
+  await click(/^Evocar Laço$/);
+  await click(/^Lia\+2$/);
   await click(/Lançar e rolar/);
   expect(now.info.fabulapoints).toBe(1);
   expect(now.stats.mp.current).toBe(40);

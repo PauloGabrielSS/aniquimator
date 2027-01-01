@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from "react";
+import useDerived from "@/hooks/useDerived";
+import React, { useState } from "react";
 import { Camera, ChevronDown, Plus, TriangleAlert, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Balloon } from "@/components/ui/balloon";
@@ -14,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { CelPortrait } from "@/components/shell/CelFx";
 import avatar_image from "../../avatar.jpg";
 import { useTranslate } from "../../../translation/translate";
-import { CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
+import { CONDITIONS } from "../../../libs/playerDerived";
 import { selfStatusList } from "../../../libs/selfEffects";
 import { ThemeInput } from "../informations/EditPlayerTraits";
 import { TypeIcon, TypeName } from "../stats/types";
@@ -134,10 +135,13 @@ function State({ player, setPlayer, can, effects, uid, d }) {
     ...boostStatusItems(statuses),
     ...(arcanum ? [{ ...arcanum, note: "Arcano" }] : []),
     ...selfStatusItems(selfStatusList(player, t)).map((x) => ({ ...x, note: x.raw.data.duration })),
-    ...groupStatusItems(effects).map((x) => ({ ...x, note: x.raw.data.duration })),
+    ...groupStatusItems(effects, player).map((x) => ({ ...x, note: x.raw.data.duration })),
   ];
   const affinities = affinityStatusItems(player, effects);
   const all = [...(d.crisis ? [crisisStatusItem()] : []), ...conditions, ...working, ...affinities];
+  // O que aumenta atributo ou Defesa aparece escrito; o resto, só com o ícone.
+  const raised = working.filter((x) => x.boost);
+  const others = working.filter((x) => !x.boost);
   const none = !conditions.length && !immune.length && !working.length && !affinities.length;
   const off = (key) => setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: false } }));
   return (
@@ -162,7 +166,8 @@ function State({ player, setPlayer, can, effects, uid, d }) {
           {immune.length > 0 && <span className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</span>}
         </Line>
       )}
-      {working.length > 0 && <Line label="Efeitos">{working.map((x) => <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} />)}</Line>}
+      {raised.length > 0 && <Line label="Aumentos">{raised.map((x) => <Chip key={x.key} it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} />)}</Line>}
+      {others.length > 0 && <Line label="Efeitos">{others.map((x) => <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} />)}</Line>}
       {affinities.length > 0 && <Line label="Afinidades">{affinities.map((x) => <Chip key={x.key} it={{ ...x, name: <TypeName type={x.raw.data.damage} /> }} icon={<TypeIcon type={x.raw.data.damage} />} note={AFFINITY[x.aff].name} onOpen={() => setOpenKey(x.key)} />)}</Line>}
       {none && <p className="m-0 border-t py-3 text-sm text-muted-foreground">Nenhuma condição, efeito ou afinidade agora.</p>}
       <StatusDialog items={all} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={can ? setPlayer : undefined} uid={uid} />
@@ -175,7 +180,7 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
   const luxo = useLuxo();
   const can = isEditMode && !!setPlayer;
   const edit = editing && can;
-  const d = useMemo(() => derivePlayer(player), [player]);
+  const d = useDerived(player);
   const test = useAttributeTest(player, setPlayer, isEditMode, d);
   const [photo, setPhoto] = useState(false);
   const info = player.info || {};

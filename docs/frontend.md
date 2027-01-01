@@ -255,7 +255,7 @@ Cada tipo de ação tem um efeito próprio, para o efeito já dizer o que o bot�
 
 **Ataques com arma:** todo ataque é preparado: `useAttackRoll` abre a `AttackIsland`. Em combate aberto ela tem os alvos e mostra o resultado, que vai sozinho ao mestre e depois encolhe ("Fabula, Laço e detalhes" abre a janela). Fora de combate, o resultado abre direto na janela. `getEquipment` sempre inclui o ataque desarmado (`bare: true` quando não é um item da ficha).
 
-**Evocar Laço antes de rolar:** [`useEvokeBond`](../src/components/player/playerSheet/EvokeBond.jsx) põe a linha de Laços na ilha do ataque e na dos feitiços ofensivos: um só, soma a força dele ao teste e gasta 1 Ponto de Fabula ao rolar.
+**Evocar Laço antes de rolar:** [`useEvokeBond`](../src/components/player/playerSheet/EvokeBond.jsx) põe o botão de Laço, que abre a lista, na ilha do ataque e na dos feitiços ofensivos: um só, soma a força dele ao teste e gasta 1 Ponto de Fabula ao rolar.
 
 **Encolher e guardar:** a alça da ilha (toque ou arraste) a reduz a uma pílula. Fora da vez, "Na minha vez" guarda o preparo encolhido e o reabre com aviso quando o turno chega; vive no componente, então sair da tela perde. **Afinidade:** `AffTag` marca VU/RES/IM/ABS nos alvos, só com o que o Estudo revelou (`npc.known.affinities`).
 

@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Crown, Dices, Handshake, Hourglass, Link2, Send, X } from "lucide-react";
 import { useLocation } from "react-router-dom";
@@ -15,7 +16,6 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { GROUPS_AVAILABLE, shareRoll, useGroups } from "@local-db/groups";
 import { closeCheck, leadCheck, openGroupCheck, startCheck, supportCheck, useChecks, useCheckView } from "@local-db/checks";
 import { beats, groupCheckResult } from "../../libs/combat";
-import { derivePlayer } from "../../libs/playerDerived";
 import { fabulaPoints, spendFabula } from "../../libs/fabula";
 import { NativeSelect, Stepper } from "../npc/forms/NpcBasicsForm";
 import { ruleOn } from "../../libs/tableRules";
@@ -74,7 +74,7 @@ function Start({ group, mine, charId }) {
 
 /** Rolagem de um personagem meu, como líder ou apoio. */
 function MyRoll({ check, char, lead, groupId, helpers }) {
-  const d = useMemo(() => derivePlayer(char), [char]);
+  const d = useDerived(char);
   const [mod, setMod] = useState(0);
   const [bondSel, setBondSel] = useState([]);
   const [roll, setRoll] = useState(null);

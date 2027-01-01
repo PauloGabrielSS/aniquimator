@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import * as React from "react";
 import SpringFill from "@/components/shell/SpringFill";
 import { Boxes, Check, Dices, Droplet, Heart, Maximize2, Minus, Pin, PinOff, Plus, ScrollText, Skull, Swords } from "lucide-react";
@@ -10,7 +11,7 @@ import { collection, query, where } from "@local-db/firestore";
 import { useCollectionData } from "@local-db/hooks-firestore";
 import { useBattle } from "@local-db/battles";
 import { shareRoll, useGroups } from "@local-db/groups";
-import { ATTRS, derivePlayer } from "@/libs/playerDerived";
+import { ATTRS } from "@/libs/playerDerived";
 // @ts-ignore módulo em JSX
 import { cycleAttr, rollDice } from "@/components/player/playerSheet/AttributeRoller";
 import { HEALTH, healthOf } from "@/libs/liveBattle";
@@ -154,7 +155,7 @@ const SIZES = [6, 8, 10, 12, 20];
 
 /** Dados rápidos: atributos do personagem (com as condições) ou dois dados quaisquer. */
 function QuickDice({ c }: { c?: any }) {
-  const d = React.useMemo(() => (c ? derivePlayer(c) : null), [c]);
+  const d = useDerived(c);
   const [sel, setSel] = React.useState<string[]>([]);
   const [free, setFree] = React.useState<[number, number]>([8, 8]);
   const [mod, setMod] = React.useState(0);

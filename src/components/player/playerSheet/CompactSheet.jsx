@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import { useSpend } from "@/lib/spend";
 import { spellMp } from "@/libs/spellCost";
 import { spellColor } from "../spells/CastFlash";
@@ -9,7 +10,7 @@ import { ArrowLeftRight, Backpack, ChevronDown, Crosshair, Crown, Dices, Droplet
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useTranslate } from "../../../translation/translate";
-import { CONDITIONS, derivePlayer } from "../../../libs/playerDerived";
+import { CONDITIONS } from "../../../libs/playerDerived";
 import { attrShort, getEquipment, normalizeCustom } from "../../../libs/playerEquipment";
 import { spellDamageTypes } from "../../../libs/damageTypes";
 import { selfStatusList } from "../../../libs/selfEffects";
@@ -170,7 +171,7 @@ function MiniClock({ clock, can, onChange }) {
  */
 export default function CompactSheet({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, headEnd, children }) {
   const { t } = useTranslate();
-  const d = useMemo(() => derivePlayer(player), [player]);
+  const d = useDerived(player);
   const eq = useMemo(() => getEquipment(player), [player]);
   const test = useAttributeTest(player, setPlayer, isEditMode, d);
   const attack = useAttackRoll(player, setPlayer, isEditMode, eq);

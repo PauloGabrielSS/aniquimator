@@ -9,6 +9,8 @@
 import { activeArcanum } from "./arcanaLook";
 import { resistSources } from "./resistSources";
 import { damageType } from "./damageTypes";
+import { ATTR_LABEL, boostAttrs, boostId, boostSummary, defText, effectBoosts } from "./effectBoosts";
+import { tableEffectsOn } from "./tableEffects";
 
 const RANGE_NAME = { melee: "corpo a corpo", ranged: "à distância", spell: "feitiços" };
 
@@ -51,6 +53,18 @@ const ARCANA = {
   Qilin: { insight: true },
 };
 
+/** Efeitos com texto que valem para o personagem: os dele, os da mesa e o que ele mesmo escreveu (símbolo, forma, dança). */
+function activeEffects(player, received) {
+  const own = (player?.classes || []).flatMap((c) => c.spells || []).flatMap((s) => [
+    ...(s?.activeForms || []).map((f) => (f?.name === "mutant_therioform_tachytheria" ? { title: "Taquitéria", text: "Destreza +1 passo" } : { title: f?.customName, text: f?.description })),
+    ...(s?.spellType === "symbol" && Array.isArray(s.active) ? s.active : []).filter((a) => a?.how === "self").map((a) => ({ title: a.customName, text: a.effect })),
+    ...(s?.activeDance?.name === "dance_custom_name" ? [{ title: s.activeDance.customName, text: s.activeDance.effect }] : []),
+  ]);
+  return [...(player?.selfEffects || []), ...own, ...(received.length ? received : tableEffectsOn(player?.id))].filter((e) => e?.title && e.text);
+}
+/** Magissemente plantada já na 2ª seção do relógio ou depois. */
+const germinated = (player, name) => (player?.classes || []).some((c) => (c.spells || []).some((s) => s?.spellType === "magiseed" && s.showInPlayerSheet !== false && s.currentMagiseed?.name === name && Number(s.growthClock) >= 2));
+
 /**
  * Tudo que a ficha ganha agora. Devolve a lista (para mostrar e desligar) e os
  * totais já sem o que foi desligado.
@@ -59,7 +73,7 @@ export function passives(player, received = []) {
   const off = player?.passivesOff || {};
   const lvl = Number(player?.lvl) || 0;
   const crisis = inCrisis(player);
-  const out = { list: [], max: { hp: [], mp: [], ip: [] }, def: [], mdef: [], damage: [], type: null, aff: {}, imm: {}, insight: null, reduce: null, arcanumDiscount: null };
+  const out = { list: [], max: { hp: [], mp: [], ip: [] }, def: [], mdef: [], attr: { DES: [], AST: [], VIG: [], VON: [] }, floors: [], partial: [], damage: [], type: null, aff: {}, imm: {}, insight: null, reduce: null, arcanumDiscount: null };
 
   /** Registra um efeito; `apply` só roda se ele não foi desligado. */
   const add = (id, name, text, apply, live = false) => {
@@ -168,6 +182,25 @@ export function passives(player, received = []) {
     });
     if (src.choice) out.list[out.list.length - 1].choice = src.choice;
   });
+
+  // ---- Atributos e Defesas aumentados por efeitos ativos (feitiços, poções, habilidades, símbolos e formas próprias) ----
+  // O mesmo efeito duas vezes vale uma só; efeitos diferentes se somam.
+  activeEffects(player, received).forEach((e) => {
+    const b = effectBoosts(e);
+    const id = boostId(e);
+    if (!b || out.list.some((x) => x.id === id)) return;
+    add(id, e.title, boostSummary(e, player), () => {
+      boostAttrs(b, e, player).forEach((k) => out.attr[k].push([e.title, b.steps]));
+      b.defs.forEach((d) => {
+        if (d.when) out.partial.push({ key: d.key, name: e.title, text: defText(d) });
+        else if (d.floor) out.floors.push({ key: d.key, name: e.title, value: d.floor });
+        else out[d.key].push([e.title, d.add]);
+      });
+    });
+    if (b.choose) out.list[out.list.length - 1].choice = { value: boostAttrs(b, e, player)[0] || "", options: b.choose.map((v) => ({ v, label: ATTR_LABEL[v] })) };
+  });
+  if (germinated(player, "magiseed_ocean_lotus")) add("seed:lotus", "Lótus plantada", "Destreza e Astúcia +1 passo", () => ["DES", "AST"].forEach((k) => out.attr[k].push(["Lótus plantada", 1])));
+  if (germinated(player, "magiseed_regal_protea")) add("seed:protea", "Prótea plantada", "Vigor e Vontade +1 passo", () => ["VIG", "VON"].forEach((k) => out.attr[k].push(["Prótea plantada", 1])));
 
   // ---- Lembretes (dependem da jogada) ----
   const cheap = skillLevel(player, "Cheap Shot");

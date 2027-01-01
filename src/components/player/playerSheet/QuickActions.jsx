@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import React, { useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { ChevronDown, ChevronsLeft, ChevronsRight, Crosshair, Dices, FlaskConical, Package, Settings2, Star, Sword, Swords, Zap } from "lucide-react";
@@ -11,7 +12,6 @@ import { useLuxo } from "@/lib/look";
 import { SpellTile } from "../../../libs/spellIcons";
 import { useTranslate } from "../../../translation/translate";
 import { getEquipment } from "../../../libs/playerEquipment";
-import { derivePlayer } from "../../../libs/playerDerived";
 import { spellMp } from "@/libs/spellCost";
 import { weaponIcon } from "@/libs/weaponIcons";
 import { useAttackRoll } from "./EquipmentPanel";
@@ -47,7 +47,7 @@ function allSpells(player) {
 export default function QuickActions({ player, setPlayer, isEditMode, onMore, highlight = false, desk = false, mini = false, onMini }) {
   const { t } = useTranslate();
   const eq = useMemo(() => getEquipment(player), [player]);
-  const d = useMemo(() => derivePlayer(player), [player]);
+  const d = useDerived(player);
   const { doRoll, dialog } = useAttackRoll(player, setPlayer, isEditMode, eq);
   const test = useAttributeTest(player, setPlayer, isEditMode, d);
   const [useMp] = useSpend(player.id, "mp");

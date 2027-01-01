@@ -7,6 +7,8 @@ import { LIMITS } from "../../../libs/skillLimits";
 import { useOf } from "../../../libs/skillUse";
 import { classColor } from "../../../libs/classIcons";
 import PrepIsland, { IslandChips } from "./PrepIsland";
+import { AttrPick } from "./BoostChoice";
+import { effectBoosts, withAttr } from "../../../libs/effectBoosts";
 
 const UNIT = { mp: "PM", ip: "PI", hp: "PV" };
 const DURATIONS = ["Até o fim da cena", "Até o seu próximo turno", "Instantâneo", "Até ser usado"];
@@ -24,6 +26,9 @@ export default function SkillPrep({ skill, info, cls, player, setPlayer, onClose
   const [spend, setSpend] = useState(cost?.n || 0);
   const [pay, setPay] = useState(true);
   const [duration, setDuration] = useState("");
+  const label = skill.heroic || !skill.currentLvl ? name : `${name} (NH ${skill.currentLvl})`;
+  const attrPick = targets.self || targets.ally ? effectBoosts({ title: "", text: desc })?.choose : null;
+  const [attr, setAttr] = useState("");
   const used = canTrack(limit) && isUsed(player, skill);
   return (
     <PrepIsland
@@ -34,7 +39,7 @@ export default function SkillPrep({ skill, info, cls, player, setPlayer, onClose
       text={desc}
       costs={cost ? [{ stat: cost.stat, n: spend }] : []}
       pay={pay}
-      allies={targets.self || targets.ally ? { self: targets.self, max: targets.ally ? undefined : 1, label: "Efeito em", kind: "skill", effect: { title: skill.heroic || !skill.currentLvl ? name : `${name} (NH ${skill.currentLvl})`, text: desc, duration, sl: Number(skill.currentLvl) || 0 } } : undefined}
+      allies={targets.self || targets.ally ? { self: targets.self, max: targets.ally ? undefined : 1, label: "Efeito em", kind: "skill", effect: { title: attrPick && attr ? withAttr(label, attr) : label, text: desc, duration, sl: Number(skill.currentLvl) || 0 } } : undefined}
       foes={targets.enemy ? 30 : 0}
       foeNote={`${name}: ${desc || ""}`}
       hint={used ? "Já usada" : limit?.key ? LIMITS[limit.key] : ""}
@@ -56,6 +61,7 @@ export default function SkillPrep({ skill, info, cls, player, setPlayer, onClose
           )}
         </div>
       )}
+      {attrPick && <AttrPick keys={attrPick} value={attr} onChange={setAttr} />}
       {(targets.self || targets.ally) && <IslandChips label="Duração do efeito" value={duration} onChange={(v) => setDuration(duration === v ? "" : v)} items={DURATIONS.map((d) => ({ v: d, label: d }))} />}
     </PrepIsland>
   );

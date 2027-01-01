@@ -1,0 +1,16 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`leitura do texto > só os textos certos do catálogo são lidos como aumento 1`] = `
+[
+  "magichant_tone_lively_desc",
+  "Withstand_desc",
+  "Encourage_desc",
+  "Vortex_desc",
+  "Aura_desc",
+  "Awaken_desc",
+  "Barrier_desc",
+  "mutant_therioform_tachytheria_desc",
+  "pilot_module_shield_desc",
+  "AgileDefender_desc",
+]
+`;

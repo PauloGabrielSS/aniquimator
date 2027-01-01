@@ -1,7 +1,8 @@
+import useDerived from "@/hooks/useDerived";
 import { aimedIn } from "@/lib/aim";
 import { showToTable } from "@local-db/flashes";
 import { rollCard } from "@/libs/tableFlash";
-import React, { useMemo, useRef, useState } from "react";
+import React, { useRef, useState } from "react";
 import { Dices, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/shell/toast";
@@ -9,7 +10,6 @@ import { cn } from "@/lib/utils";
 import { sendAction } from "@local-db/battles";
 import { shareRoll } from "@local-db/groups";
 import { bondStrength } from "../player/informations/EditPlayerBonds";
-import { derivePlayer } from "../../libs/playerDerived";
 import { Stepper } from "../npc/forms/NpcBasicsForm";
 import { Segmented } from "../player/equipment/GearEditor";
 import { useTableRules } from "../../libs/tableRules";
@@ -37,7 +37,7 @@ export const bondsOf = (player) =>
  * `as` ({ name, dice, reroll, bonus }) rola com os dados do companheiro no lugar do personagem.
  */
 export default function CheckForm({ kind, player, setPlayer, battle, groupId, battleRef, leader, leaderName, onDone, as }) {
-  const own = useMemo(() => derivePlayer(player), [player]);
+  const own = useDerived(player);
   const derived = as ? { attrs: as.dice, init: { value: 0 } } : own;
   const init = kind === "init";
   const [attrs, setAttrs] = useState(init ? ["DES", "AST"] : ["AST", "AST"]);

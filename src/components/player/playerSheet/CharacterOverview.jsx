@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import { affinityBreakdown, originText } from "../../../libs/passives";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { Button } from "@/components/ui/button";
@@ -36,7 +37,7 @@ import { useLuxo } from "@/lib/look";
 import { useTranslate } from "../../../translation/translate";
 import { Input } from "@/components/ui/input";
 import { ThemeInput } from "../informations/EditPlayerTraits";
-import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostText, derivePlayer } from "../../../libs/playerDerived";
+import { ATTRS, BOOSTS, BOOST_MAX, CONDITIONS, activeBoosts, boostSteps, boostText } from "../../../libs/playerDerived";
 import { clampCounter, playerCounters } from "../../../libs/classResources";
 import { TypeIcon, TypeName, typeList } from "../stats/types";
 import { damageType } from "../../../libs/damageTypes";
@@ -47,7 +48,8 @@ import AnimatedStatBar from "./AnimatedStatBar";
 import { physicalParts } from "../../../libs/playerInfo";
 import ImagePicker from "@/components/shell/ImagePicker";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Camera } from "lucide-react";
+import { Camera, ShieldPlus } from "lucide-react";
+import { boostSummary } from "../../../libs/effectBoosts";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -406,7 +408,8 @@ export function selfStatusItems(list) {
       key: e.key,
       icon: e.icon || k.icon,
       label: e.title,
-      hint: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
+      hint: [e.boost, `${k.label} em si mesmo`, e.duration].filter(Boolean).join(" · "),
+      boost: e.boost,
       cls: k.cls,
       raw: { type: "self", data: e },
       style: e.color ? { color: e.color, borderColor: e.color + "80", background: e.color + "1f" } : undefined,
@@ -431,8 +434,8 @@ export const boostStatusItems = (statuses) =>
       : "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/40",
   }));
 /** Efeitos que vieram da mesa. */
-export const groupStatusItems = (effects) =>
-  effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, hint: `${e.fromName}${e.duration ? ` · ${e.duration}` : ""}`, cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } }));
+export const groupStatusItems = (effects, player) =>
+  effects.map((e) => ({ key: e.id, icon: STATUS_ICON.effect, label: e.title, boost: boostSummary(e, player), hint: [boostSummary(e, player), e.fromName, e.duration].filter(Boolean).join(" · "), cls: "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/40", raw: { type: "group", data: e } }));
 
 /** `inline`: sem o título "Status", para caber na linha dos selos do topo (Combate enxuto). */
 export function StatusStrip({ active, statuses, effects, crisis, affinities = [], selfItems = [], player, setPlayer, uid, inline = false, hideEmpty = false, row = false }) {
@@ -444,7 +447,7 @@ export function StatusStrip({ active, statuses, effects, crisis, affinities = []
     ...boostStatusItems(statuses),
     ...(arcanum ? [arcanum] : []),
     ...selfItems,
-    ...groupStatusItems(effects),
+    ...groupStatusItems(effects, player),
     ...affinities,
   ];
   // Na faixa do visual em abas, sem nada ativo o Status some (não deixa espaço em branco).
@@ -577,7 +580,8 @@ export function useAttributeTest(player, setPlayer, isEditMode, d) {
   const discordOn = player.discordRolls !== false;
   const [roll, setRoll] = useState(null);
   const sizes = Object.fromEntries(ATTRS.map((a) => [a.short, d.attrs[a.short].current]));
-  const toggleAttr = (short) => setSelection((sel) => cycleAttr(sel, short));
+  // `clear` (botão direito): tira o atributo de uma vez, mesmo com dado duplo.
+  const toggleAttr = (short, clear = false) => setSelection((sel) => (clear ? sel.filter((s) => s !== short) : cycleAttr(sel, short)));
   const rollText = (r) =>
     [r.mod ? `Modificador: **${r.mod > 0 ? "+" : ""}${r.mod}**` : "", bondsText(r.bonds)].filter(Boolean).join("\n") || undefined;
   const doRoll = (sel = selection, m = mod, names = bondSel) => {
@@ -868,7 +872,7 @@ export function PhotoDialog({ open, onOpenChange, player, setPlayer }) {
 export default function CharacterOverview({ player, setPlayer, isEditMode, hideStats = false, effects = [], uid, lean = false, nameExtra = null, afterHero = null, editing = false, onMaxChange, foldState = false }) {
   const luxo = useLuxo();
   const { t } = useTranslate();
-  const d = useMemo(() => derivePlayer(player), [player]);
+  const d = useDerived(player);
 
   const [photoOpen, setPhotoOpen] = useState(false);
   const { selection, toggleAttr, sizes, ui: attrTest } = useAttributeTest(player, setPlayer, isEditMode, d);
@@ -1288,7 +1292,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
           `Base: d${at.base}`,
           ...at.parts,
           `Usado em: ${ATTR_USES[a.short]}`,
-          count > 1 ? "Dado duplo no teste. Clique de novo para tirar." : count ? "No teste. Clique de novo para dobrar o dado." : "Clique para incluir num teste (2 cliques: dado duplo).",
+          count > 1 ? "Dado duplo no teste. Clique de novo ou com o botão direito para tirar." : count ? "No teste. Clique de novo para dobrar o dado; com o botão direito, tira." : "Clique para incluir num teste (2 cliques: dado duplo).",
         ]}
       >
         <Tile
@@ -1296,6 +1300,11 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false })
           aria-pressed={count > 0}
           aria-label={`${at.name} d${at.current}${changed ? `, antes d${at.base}` : ""}${at.over ? `, ${at.over > 0 ? "+" : "−"}${Math.abs(at.over)} além do limite` : ""}${count > 1 ? ", dado duplo" : count ? ", selecionado" : ""}`}
           onClick={() => onToggle?.(a.short)}
+          onContextMenu={(e) => {
+            if (!count) return;
+            e.preventDefault();
+            onToggle?.(a.short, true);
+          }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
@@ -1407,12 +1416,13 @@ function InitiativeTile({ d, sizes, player, band, aside }) {
   );
 }
 
-/** Canto do cartão de defesa: o equipamento que mexe nela e se o total está acima ou abaixo do natural. */
-function DefenseAside({ gear = [], delta, natural }) {
-  if (!gear.length && !delta) return null;
+/** Canto do cartão de defesa: o equipamento que mexe nela, os feitiços e poderes que a aumentam e se o total está acima ou abaixo do natural. */
+function DefenseAside({ gear = [], effects = [], delta, natural }) {
+  if (!gear.length && !effects.length && !delta) return null;
   return (
     <span className="absolute right-3 top-3 flex items-center gap-1 text-muted-foreground/60">
       {gear.map(({ Icon, name }, i) => <span key={i} role="img" aria-label={`Equipado: ${name}`} title={`Equipado: ${name}`}><Icon className="size-3.5 fill-current" /></span>)}
+      {effects.map((e, i) => <span key={`fx${i}`} role="img" aria-label={`Efeito: ${e.name}, ${e.text}`} title={`${e.name}: ${e.text}`} className="text-violet-700 dark:text-violet-300"><ShieldPlus className="size-3.5" /></span>)}
       {delta !== 0 && (
         // Só a seta: o número fica na dica, e as parcelas nos detalhes do cartão.
         <span role="img" aria-label={`${delta > 0 ? "Acima" : "Abaixo"} do natural: ${Math.abs(delta)}`} title={`${Math.abs(delta)} ${delta > 0 ? "acima" : "abaixo"} de ${natural}`} className={delta > 0 ? "text-emerald-700/80 dark:text-emerald-400/70" : "text-rose-700/80 dark:text-rose-400/70"}>
@@ -1429,17 +1439,17 @@ export function DefenseTiles({ d, sizes, player, band = false }) {
   const armor = worn("armor", Shirt);
   const gear = [...armor, ...worn("shields", Shield)];
   const penalty = band ? (player?.armor || []).some((x) => x?.isEquipped && (Number(x.init) || Number(x.initModifier))) : false;
-  const aside = (value, attr, name) => (band ? <DefenseAside gear={gear} delta={value - d.attrs[attr].base} natural={`${d.attrs[attr].base}, o dado de ${name}`} /> : null);
+  const aside = (value, attr, name, effects) => (band ? <DefenseAside gear={gear} effects={effects} delta={value - d.attrs[attr].base} natural={`${d.attrs[attr].base}, o dado de ${name}`} /> : null);
   return (
     <>
       <DefenseCard kind="def" value={d.def.value} parts={d.def.parts}>{(btn) => (
       <Hint title={`Defesa: ${d.def.value}`} lines={[...d.def.parts, "Ataques precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile inline={band} aside={aside(d.def.value, "DES", "Destreza")} label={band ? "Defesa" : "DEF"} icon={Shield} value={d.def.value} {...btn} />
+        <Tile inline={band} aside={aside(d.def.value, "DES", "Destreza", d.def.effects)} label={band ? "Defesa" : "DEF"} icon={Shield} value={d.def.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       <DefenseCard kind="mdef" value={d.mdef.value} parts={d.mdef.parts}>{(btn) => (
       <Hint title={`Defesa Mágica: ${d.mdef.value}`} lines={[...d.mdef.parts, "Feitiços ofensivos precisam igualar ou passar este valor.", "Toque para ver os detalhes."]}>
-        <Tile inline={band} aside={aside(d.mdef.value, "AST", "Astúcia")} label={band ? "Defesa Mágica" : "DEF M."} icon={band ? SparklesSolid : Sparkles} value={d.mdef.value} {...btn} />
+        <Tile inline={band} aside={aside(d.mdef.value, "AST", "Astúcia", d.mdef.effects)} label={band ? "Defesa Mágica" : "DEF M."} icon={band ? SparklesSolid : Sparkles} value={d.mdef.value} {...btn} />
       </Hint>
       )}</DefenseCard>
       {sizes && player ? (

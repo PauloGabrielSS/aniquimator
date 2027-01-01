@@ -1,6 +1,7 @@
 // Grupos (mesas de RPG): chamadas à API e um hook com a lista dos seus grupos.
 // Só funcionam no modo nuvem (com login).
 
+import { setTableEffects } from "../libs/tableEffects";
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { noteRoll } from "@/lib/rollFeed";
 import { appUrl } from "@/lib/appUrl";
@@ -24,6 +25,7 @@ let inflight = null;
 
 function setState(next) {
   state = { ...state, ...next };
+  if (next.groups) setTableEffects(next.groups); // aumentos de atributo e Defesa que vieram da mesa
   listeners.forEach((fn) => fn());
 }
 

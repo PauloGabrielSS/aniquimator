@@ -19,6 +19,8 @@ import { toast } from "@/components/shell/toast";
 import { cn } from "@/lib/utils";
 import { useLuxo } from "@/lib/look";
 import { SELF_KIND, removeSelfStatus, selfStatusList } from "../../../libs/selfEffects";
+import BoostChoice from "./BoostChoice";
+import { boostSummary } from "../../../libs/effectBoosts";
 import { useTranslate } from "../../../translation/translate";
 
 const FOLD_KEY = "aniq.effectsFolded";
@@ -64,6 +66,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
       const k = SELF_KIND[e.kind] || SELF_KIND.other;
       return {
         key: `s:${e.key}`, raw: { ...e, self: true }, title: e.title, text: e.text, duration: e.duration, icon: e.icon || k.icon, cls: k.cls, color: e.color,
+        boost: e.boost,
         info: `${k.label} em si mesmo${e.duration ? ` · ${e.duration}` : ""}`,
         style: e.color ? { borderColor: e.color + "80", background: e.color + "14" } : undefined,
         can: isEditMode && !!setPlayer && !!e.remove,
@@ -71,6 +74,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
     }),
     ...effects.map((e) => ({
       key: `g:${e.id}`, raw: e, title: e.title, text: e.text, duration: e.duration, icon: Sparkles, cls: "border-violet-500/40 bg-violet-500/5 text-violet-700 dark:text-violet-300",
+      boost: boostSummary(e, player),
       info: `de ${e.fromName}${e.duration ? ` · ${e.duration}` : ""} · ${e.groupName}`,
       can: e.isMaster || e.fromUid === uid || e.targetOwner === uid,
     })),
@@ -109,7 +113,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
       </AlertDialogContent>
     </AlertDialog>
   );
-  if (compact) return <CompactEffects rows={rows} subtitle={subtitle} onRemove={setConfirm} dialog={dialog} />;
+  if (compact) return <CompactEffects rows={rows} subtitle={subtitle} onRemove={setConfirm} dialog={dialog} choice={(e) => <BoostChoice effect={e.raw} player={player} setPlayer={isEditMode ? setPlayer : undefined} className="mt-2" />} />;
   return (
     <div className="tw mt-3">
       <SectionCard
@@ -135,6 +139,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
                   <button type="button" aria-expanded={false} title="Mostrar o efeito" onClick={() => flip(e.key)} className={cn("flex min-h-9 max-w-full items-center gap-2 rounded-full border py-1 pl-2 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", e.cls)} style={e.style}>
                     <Icon className="size-4 shrink-0" style={e.color ? { color: e.color } : undefined} />
                     <span className="min-w-0 truncate text-sm font-semibold text-foreground">{e.title}</span>
+                    {e.boost && <span className="shrink-0 text-xs font-medium">{e.boost}</span>}
                     {e.duration && <span className="hidden shrink-0 text-xs text-muted-foreground sm:inline">{e.duration}</span>}
                   </button>
                 </li>
@@ -150,7 +155,9 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
                     <span className="text-xs text-muted-foreground">{e.info}</span>
                     <ChevronUp className="ml-auto size-4 shrink-0 self-center text-muted-foreground" />
                   </button>
+                  {e.boost && <p className="m-0 mt-1 text-sm font-semibold">{e.boost}</p>}
                   {e.text && <p className="m-0 mt-1 whitespace-pre-line text-sm text-foreground/85">{e.text}</p>}
+                  <BoostChoice effect={e.raw} player={player} setPlayer={isEditMode ? setPlayer : undefined} className="mt-2" />
                 </div>
                 {e.can && (
                   <Button variant="ghost" size="sm" onClick={() => setConfirm(e.raw)} className="shrink-0 text-muted-foreground hover:text-destructive" title="Remover efeito (acabou)">
@@ -169,7 +176,7 @@ export default function ReceivedEffects({ effects = [], uid, player, setPlayer, 
 }
 
 /** Ícone de um efeito; tocar mostra o que ele faz. */
-function EffectIcon({ e, onRemove, small = false }) {
+function EffectIcon({ e, onRemove, choice, small = false }) {
   const Icon = e.icon;
   return (
     <Popover>
@@ -183,7 +190,9 @@ function EffectIcon({ e, onRemove, small = false }) {
       <PopoverContent side="left" align="start" className="tw w-72 p-3">
         <p className="m-0 font-semibold">{e.title}</p>
         <p className="m-0 text-xs text-muted-foreground">{e.info}</p>
+        {e.boost && <p className="m-0 mt-2 text-sm font-semibold">{e.boost}</p>}
         {e.text && <p className="m-0 mt-2 whitespace-pre-line text-sm">{e.text}</p>}
+        {choice?.(e)}
         {e.can && (
           <Button variant="ghost" size="sm" onClick={() => onRemove(e.raw)} className="mt-2 -ml-2 text-muted-foreground hover:text-destructive">
             <Trash2 className="size-3.5" /> Remover (acabou)
@@ -201,7 +210,7 @@ const OPEN_KEY = "aniq.effectsOpen";
  * Ações rápidas. Retraído, os ícones vão para o lado do título; o que não cabe
  * vira um "+N" que abre o card.
  */
-function CompactEffects({ rows, subtitle, onRemove, dialog }) {
+function CompactEffects({ rows, subtitle, onRemove, dialog, choice }) {
   const [open, setOpen] = useState(() => {
     try {
       return localStorage.getItem(OPEN_KEY) !== "closed";
@@ -241,7 +250,7 @@ function CompactEffects({ rows, subtitle, onRemove, dialog }) {
           <h2 className="m-0 text-sm font-semibold">Efeitos ativos</h2>
         </button>
         <div ref={stripRef} className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden py-1.5">
-          {!open && shown.map((e) => <EffectIcon key={e.key} e={e} onRemove={onRemove} small />)}
+          {!open && shown.map((e) => <EffectIcon key={e.key} e={e} onRemove={onRemove} choice={choice} small />)}
           {!open && over && (
             <button type="button" onClick={toggle} title="Ver todos os efeitos" className="grid h-7 shrink-0 place-items-center rounded-lg border bg-background/60 px-1.5 text-xs font-semibold tabular-nums text-muted-foreground hover:text-foreground">
               +{rows.length - shown.length}
@@ -261,7 +270,7 @@ function CompactEffects({ rows, subtitle, onRemove, dialog }) {
               <ul className="m-0 flex flex-wrap gap-2 p-0">
                 {rows.map((e) => (
                   <li key={e.key} className="list-none">
-                    <EffectIcon e={e} onRemove={onRemove} />
+                    <EffectIcon e={e} onRemove={onRemove} choice={choice} />
                   </li>
                 ))}
               </ul>

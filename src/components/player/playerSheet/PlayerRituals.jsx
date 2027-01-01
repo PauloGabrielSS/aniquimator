@@ -8,7 +8,7 @@ import { shareRoll } from "@local-db/groups";
 import RitualInvoke from "./RitualInvoke";
 import { fabulaPoints, spendFabula } from "../../../libs/fabula";
 import OpportunityButton from "./Opportunity";
-import { boostSteps } from "../../../libs/playerDerived";
+import { derivePlayer } from "../../../libs/playerDerived";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
 import { BookOpen, Clock as ClockIcon, Dices, Droplet, FlaskConical, Info, RotateCcw, Sparkles, Timer, Wand2 } from "lucide-react";
@@ -79,15 +79,9 @@ export function ritualNumbers({ power, area, ingredient, itemDl = 0, fast }) {
   return { pm: Math.ceil(P.pm * A.mult * (ingredient ? 0.5 : 1)), nd: P.nd - (Number(itemDl) || 0), clock: fast && P.clock >= 6 ? P.clock - 2 : P.clock };
 }
 
-const clamp = (v, a, b) => Math.max(a, Math.min(v, b));
 function attrDie(player, key) {
-  const s = player.statuses || {};
-  const a = player.attributes || {};
-  const calc = (base, down, up) => clamp(base - down.filter((k) => s[k]).length * 2 + up.reduce((t, k) => t + boostSteps(s[k]), 0) * 2, 6, 12);
-  if (key === "dexterity") return calc(a.dexterity, ["slow", "enraged"], ["dexUp"]);
-  if (key === "insight") return calc(a.insight, ["dazed", "enraged"], ["insUp"]);
-  if (key === "might") return calc(a.might, ["weak", "poisoned"], ["migUp"]);
-  return calc(a.willpower, ["shaken", "poisoned"], ["wlpUp"]);
+  const a = derivePlayer(player).attrs;
+  return ({ dexterity: a.DES, insight: a.AST, might: a.VIG }[key] || a.VON).current;
 }
 /** Total e desfecho do teste a partir dos dados, do bônus e do Laço evocado. */
 function judge(r) {

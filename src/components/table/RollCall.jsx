@@ -1,3 +1,4 @@
+import useDerived from "@/hooks/useDerived";
 import React, { useMemo, useState } from "react";
 import { Check, Dices, Hourglass, Send, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,7 +14,6 @@ import { useAuthState } from "@local-db/hooks-auth";
 import { shareRoll } from "@local-db/groups";
 import { closeCall, rollCall, startCall } from "@local-db/table";
 import { beats } from "../../libs/combat";
-import { derivePlayer } from "../../libs/playerDerived";
 import { fabulaPoints, spendFabula } from "../../libs/fabula";
 import { NativeSelect, Stepper } from "../npc/forms/NpcBasicsForm";
 import { BondPicker, RollResultDialog, addBondToRoll, rerollDice, rollDice } from "../player/playerSheet/AttributeRoller";
@@ -97,7 +97,7 @@ export function CallDialog({ group, open, onClose }) {
 
 /** Rolagem de um personagem meu. */
 function MyRoll({ call, char, groupId }) {
-  const d = useMemo(() => derivePlayer(char), [char]);
+  const d = useDerived(char);
   const [mod, setMod] = useState(0);
   const [bondSel, setBondSel] = useState([]);
   const [roll, setRoll] = useState(null);

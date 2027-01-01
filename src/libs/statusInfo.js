@@ -3,6 +3,7 @@
 import { BOOSTS, CONDITIONS, derivePlayer } from "./playerDerived";
 import { SELF_KIND } from "./selfEffects";
 import { damageType } from "./damageTypes";
+import { boostSummary } from "./effectBoosts";
 
 const ATTR_NAME = { DES: "Destreza", AST: "Astúcia", VIG: "Vigor", VON: "Vontade" };
 const ATTR_USES = {
@@ -79,12 +80,12 @@ export function statusInfo(raw, player) {
   }
   if (type === "self") {
     const k = SELF_KIND[data.kind] || SELF_KIND.other;
-    return { kind: `${k.label} em si mesmo`, rows: [["Duração", data.duration], ["Aplicado em", when(data.at)]], text: data.text };
+    return { kind: `${k.label} em si mesmo`, rows: [["Aumenta", data.boost], ["Duração", data.duration], ["Aplicado em", when(data.at)]], text: data.text };
   }
   if (type === "group") {
     return {
       kind: "Efeito recebido da mesa",
-      rows: [["Aplicado por", data.fromName], ["Mesa", data.groupName], ["Duração", data.duration], ["Aplicado em", when(data.createdAt)]],
+      rows: [["Aumenta", boostSummary(data, player)], ["Aplicado por", data.fromName], ["Mesa", data.groupName], ["Duração", data.duration], ["Aplicado em", when(data.createdAt)]],
       text: data.text,
     };
   }

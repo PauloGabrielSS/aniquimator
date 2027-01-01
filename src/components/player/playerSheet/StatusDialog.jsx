@@ -8,6 +8,7 @@ import { Markdown } from "../../shell/MarkdownField";
 import { toast } from "@/components/shell/toast";
 import { removeGroupEffect } from "@local-db/groups";
 import { removeSelfStatus } from "../../../libs/selfEffects";
+import BoostChoice from "./BoostChoice";
 import { statusInfo } from "../../../libs/statusInfo";
 
 const Glyph = ({ it, className }) => {
@@ -79,6 +80,7 @@ export default function StatusDialog({ items, openKey, onOpenKey, player, setPla
             ) : (
               <p className="mt-4 text-sm text-muted-foreground">Quem aplicou este efeito não escreveu uma descrição.</p>
             )}
+            {(it.raw?.type === "self" || it.raw?.type === "group") && <BoostChoice effect={it.raw.data} player={player} setPlayer={setPlayer} className="mt-3" />}
             {info.rows.some(([, v]) => v) && (
               <dl className="mt-4 divide-y rounded-xl border text-sm">
                 {info.rows.filter(([, v]) => v).map(([k, v], i) => (
