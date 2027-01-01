@@ -5,6 +5,7 @@ import { useA11y } from "@/lib/a11y";
 import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
 const CALM = { bolt: 2, physical: 2 }; // desenho que fica quando nada se mexe (o primeiro pode estar vazio)
+const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && kind !== "portrait" ? kind : "arcane");
 const mix = (color, pct, base) => `color-mix(in oklab, ${color} ${pct}%, ${base})`;
 /** Tons cheios a partir da cor do elemento no site. O fogo tem os próprios, que precisam de três. */
 const tonesOf = (name, color) => {
@@ -70,30 +71,43 @@ function useFrames(ref, name, fx) {
   return fx.hold ? (moves ? 0 : fx.exp.length - 1) : CALM[name] ?? 2;
 }
 
-/** As duas pontas do pé, descendo até a borda. */
-const cap = (h, w) => `M0.5 42V${42 - h}Q${-h} ${43 - h} ${-h * 2} 42ZM${w - 0.5} 42V${42 - h}Q${w + h} ${43 - h} ${w + h * 2} 42Z`;
+const R = 24; // canto da ilha (rounded-3xl)
+const STEP = TILE - 0.6; // os ladrilhos se cobrem um pouco, para não abrir um fio na emenda
+/** As duas pontas do pé na ilha: acompanham a curva do canto e afinam até sumir. */
+function hug(h, w) {
+  const cy = 40 + R, out = [], back = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = (i / 10) * 1.26, r = R + (h - 2) * (1 - i / 10) ** 1.15;
+    out.push([-r * Math.sin(a), cy - r * Math.cos(a)]);
+    back.unshift([(2 - R) * Math.sin(a), cy - (R - 2) * Math.cos(a)]);
+  }
+  const side = (flip) => `M${[[0.5, out[0][1]], ...out, ...back, [0.5, 42]].map(([x, y]) => `${(flip ? w - x : x).toFixed(1)} ${y.toFixed(1)}`).join("L")}Z`;
+  return side(false) + side(true);
+}
+/** A ponta do pé numa borda reta: desce até ela. */
+const slope = (h) => `M0.5 42V${42 - h}Q${-h} ${43 - h} ${-h * 2} 42Z`;
 
 /**
- * Efeito chapado que nasce de uma borda reta e sobe (`libs/celFx.js`). `kind` é o tipo de dano, "heal" ou "arcane";
- * `width`, a largura da borda em px. O pé fica na base do desenho, 2 px dentro de onde ele for posto.
+ * Efeito chapado que nasce da borda de cima da ilha e sobe (`libs/celFx.js`). `kind` é o tipo de dano, "heal" ou "arcane";
+ * `width`, a parte reta da borda em px; o pé desce pelos dois cantos.
  */
 export function CelEdge({ kind, color, width, className }) {
   const ref = useRef(null);
-  const name = kind === "wind" ? "air" : FX_TONES[kind] && kind !== "portrait" ? kind : "arcane";
+  const name = nameOf(kind);
   const fx = celFx(name);
   const first = useFrames(ref, name, fx);
   const tones = tonesOf(name, color);
   const n = Math.max(1, Math.round(width / TILE));
   return (
     <svg ref={ref} aria-hidden="true" data-fx={name} width={width} height={42} className={cn("pointer-events-none block overflow-visible", className)}>
-      <g transform={`scale(${(width / (n * TILE)).toFixed(4)} 1)`}>
-        {fx.layers.map((l, j) => (
-          <g key={j} style={{ fill: tones[j] }}>
-            {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} d={l[first]} transform={i ? `translate(${i * TILE})` : undefined} />)}
-            {fx.caps?.[j] && <path d={cap(fx.caps[j], n * TILE)} />}
+      {fx.layers.map((l, j) => (
+        <g key={j} style={{ fill: tones[j] }}>
+          <g transform={`scale(${(width / (n * STEP)).toFixed(4)} 1)`}>
+            {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} d={l[first]} transform={i ? `translate(${i * STEP})` : undefined} />)}
           </g>
-        ))}
-      </g>
+          {fx.caps?.[j] && <path d={hug(fx.caps[j], width)} />}
+        </g>
+      ))}
     </svg>
   );
 }
@@ -108,5 +122,52 @@ export function CelPortrait({ className }) {
     <svg ref={ref} aria-hidden="true" data-fx="portrait" width={w} height={h} className={cn("pointer-events-none absolute max-w-none overflow-visible", className)} style={{ left: -fx.pad, top: -fx.pad }}>
       {fx.layers.map((l, j) => <path key={j} data-l={j} d={l[first]} style={{ fill: FX_TONES.portrait[j] }} />)}
     </svg>
+  );
+}
+
+/**
+ * Fundo fraco de um card: o elemento no canto de baixo à direita, parado. Mexe uma vez quando `beat` muda (ao rolar).
+ * O card precisa de `relative isolate`.
+ */
+export function CelCorner({ kind, color, beat, className }) {
+  const ref = useRef(null);
+  const calm = useReducedMotion();
+  const still = useA11y("still");
+  const noflash = useA11y("noflash");
+  const name = nameOf(kind);
+  const fx = celFx(name);
+  const rest = fx.hold ? fx.exp.length - 1 : name === "bolt" ? 0 : 2;
+  const plain = name === "physical" || name === "bolt"; // os outros ficam melhores espelhados, com o maior perto do meio
+  const blocked = calm || still || (noflash && name in CALM);
+  useEffect(() => {
+    if (!beat || blocked) return undefined;
+    const layers = fx.layers.map((_, j) => ref.current.querySelector(`[data-l="${j}"]`));
+    const put = (i) => fx.layers.forEach((l, j) => layers[j].setAttribute("d", l[i]));
+    // Começa e termina no desenho de descanso, para não saltar.
+    const from = fx.hold ? 0 : rest;
+    let c = 0;
+    let timer;
+    const draw = () => {
+      if (c >= fx.exp.length) return put(rest);
+      const i = (from + c++) % fx.exp.length;
+      put(i);
+      timer = setTimeout(draw, (fx.exp[i] * 1000) / 24);
+    };
+    draw();
+    return () => (clearTimeout(timer), put(rest));
+  }, [beat, blocked, fx, rest]);
+  return (
+    <span aria-hidden="true" data-fx={name} className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]", className)}>
+      <svg ref={ref} width={TILE} height={42} className="absolute -bottom-1 max-w-none origin-bottom-left overflow-visible" style={{ left: "max(50%, 100% - 185px)", transform: "scale(1.55)" }}>
+        <g transform={plain ? undefined : `translate(${TILE}) scale(-1 1)`}>
+          {fx.layers.map((l, j) => (
+            <g key={j} style={{ fill: mix(tonesOf(name, color)[j], name === "physical" ? 24 : 20, "var(--card)") }}>
+              <path data-l={j} d={l[rest]} />
+              {fx.caps?.[j] && <path d={slope(fx.caps[j])} transform={`translate(${TILE}) scale(-1 1)`} />}
+            </g>
+          ))}
+        </g>
+      </svg>
+    </span>
   );
 }

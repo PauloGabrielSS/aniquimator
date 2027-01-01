@@ -37,6 +37,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/lib/utils";
 import { Markdown } from "../../shell/MarkdownField";
 import { useTranslate } from "../../../translation/translate";
+import { CelCorner } from "@/components/shell/CelFx";
+import { damageType } from "../../../libs/damageTypes";
 import DamageAura from "../equipment/DamageAura";
 import { TypeIcon, TypeName } from "../stats/types";
 import { attrShort, getEquipment, normalizeCustom, rollAttack } from "../../../libs/playerEquipment";
@@ -326,6 +328,7 @@ function WeaponSpellRow({ spell, player, setPlayer, isEditMode }) {
 
 /** Carta de uma arma em uso: números, trocar de forma, evoluir, rolar, qualidade e feitiços presos a ela. */
 function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapForm, evolve, className }) {
+  const [rolls, setRolls] = useState(0); // cada rolagem mexe o fundo uma vez
   const precBonus = w.melee ? mods.precMelee : mods.precRanged;
   const dmgBonus = w.melee ? mods.dmgMelee : mods.dmgRanged;
   const totalPrec = w.prec + precBonus;
@@ -336,7 +339,8 @@ function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapFor
       layout
       className={cn("relative isolate rounded-xl border p-3 transition-colors hover:bg-muted/40", className)}
     >
-      <DamageAura type={w.type || "physical"} />
+      <DamageAura type={w.type || "physical"} className="lg:hidden" />
+      <CelCorner kind={w.type || "physical"} color={damageType(w.type || "physical")?.color} beat={rolls} className="hidden lg:block" />
       <div className="flex flex-wrap items-start gap-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted text-muted-foreground">
           <Icon className="size-4" />
@@ -420,7 +424,7 @@ function WeaponCard({ w, mods, t, player, setPlayer, isEditMode, doRoll, swapFor
                 <TooltipContent>Voltar para {w.original.evolvedFrom.name}</TooltipContent>
               </Tooltip>
             )}
-            <Button data-ripple onClick={() => doRoll(w)} aria-label={`Rolar ataque com ${t(w.name)}`}>
+            <Button data-ripple onClick={() => (setRolls((n) => n + 1), doRoll(w))} aria-label={`Rolar ataque com ${t(w.name)}`}>
               <Dices /> Rolar
             </Button>
           </div>

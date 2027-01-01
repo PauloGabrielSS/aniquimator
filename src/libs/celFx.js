@@ -28,46 +28,46 @@ function smooth(p, sharp = new Set()) {
 }
 const poly = (p) => `M${p.map((a) => a.map(f).join(" ")).join("L")}Z`;
 
-/**
- * Língua de fogo: espinha que sai de `o` na direção `dir` e ondula; `a` e `b` são o trecho dela que existe (0 a 1).
- * Presa à base quando `a` é 0; solta, afina nas duas pontas.
- */
-function lick({ x, y, dir, len, w, amp, wave, phase, t, a = 0, b = 1, blunt = 0, scale = 1 }) {
-  const N = 7;
-  const ux = Math.cos(dir), uy = -Math.sin(dir);
-  const L = [], Rr = [];
-  const pts = [];
-  for (let i = 0; i <= N; i++) {
-    const v = a + ((b - a) * i) / N;
-    const s = v * len;
-    const off = amp * len * v ** 1.25 * Math.sin(TAU * (v * wave - t) + phase);
-    pts.push([x + ux * s - uy * off, y + uy * s + ux * off, i / N]);
-  }
-  pts.forEach(([px, py, k], i) => {
+const step = (x) => clamp(x) ** 2 * (3 - 2 * clamp(x)); // começa e termina devagar
+
+/** Forma que segue a espinha `at(v)` de `a` até `b`, com meia largura `half(k)` (k de 0 a 1). `foot`: presa à base. */
+function along(at, a, b, half, foot) {
+  const N = 8, L = [], Rr = [];
+  const pts = Array.from({ length: N + 1 }, (_, i) => at(a + ((b - a) * i) / N));
+  pts.forEach(([px, py], i) => {
     const p = pts[Math.max(0, i - 1)], q = pts[Math.min(N, i + 1)];
-    const tx = q[0] - p[0], ty = q[1] - p[1], m = Math.hypot(tx, ty) || 1;
-    const attached = a === 0;
-    let half = attached ? (1 - k) ** (blunt ? 0.75 : 1.35) : Math.sin(Math.PI * k ** 0.8) * 0.5 * (1 - k * 0.3);
-    if (attached) half += 0.55 * (1 - k) ** 6; // o pé se abre e junta com o vizinho
-    half *= w * scale;
-    L.push([px - (ty / m) * half, py + (tx / m) * half]);
-    Rr.push([px + (ty / m) * half, py - (tx / m) * half]);
+    const tx = q[0] - p[0], ty = q[1] - p[1], m = Math.hypot(tx, ty) || 1, h = half(i / N);
+    L.push([px - (ty / m) * h, py + (tx / m) * h]);
+    Rr.push([px + (ty / m) * h, py - (tx / m) * h]);
   });
   const ring = [...L, ...Rr.slice(0, -1).reverse()];
-  return smooth(ring, new Set(a === 0 ? [0, N, ring.length - 1] : [N]));
+  return smooth(ring, new Set(foot ? [0, N, ring.length - 1] : [N]));
 }
 
-/** Uma língua no tempo: cresce, estreita, solta a ponta e volta. `u` é a vida dela (0 a 1). */
+/**
+ * Uma língua no tempo. A espinha sai de (x, y) na direção `dir` e ondula; a onda corre para cima. `u` é a vida dela:
+ * cresce, a ponta engorda e o meio estreita, a ponta se solta e a raiz recolhe devagar. O pedaço solto tem a mesma
+ * espinha e a mesma velocidade da onda (por isso não salta), e é comido de baixo para cima até virar um fio.
+ * `k` é o tom: os de dentro usam a mesma espinha, mais baixos e estreitos, e somem antes.
+ */
 function living(o, t, k) {
-  const u = (t + o.life) % 1;
-  const base = { ...o, t: t * o.turns, w: o.w * k.w, len: o.len * k.h };
-  const grow = 0.42 + 0.58 * ease(clamp(u / 0.5));
-  if (u < 0.56) return lick({ ...base, b: grow });
-  const r = (u - 0.56) / 0.44;
-  const root = lick({ ...base, b: 0.62 - 0.2 * ease(r) });
-  if (k.loose === 0 || r > 0.8) return root;
-  const q = r / 0.8; // o pedaço solto sobe e encolhe
-  return root + lick({ ...base, a: 0.66 + q * 0.55, b: 1.06 + q * 0.42 - q * q * 0.12, scale: k.loose * (1 - q * 0.75) });
+  const { x, y, dir, len, w, amp, wave, phase } = o;
+  const time = t * o.turns, u = (time + o.life) % 1;
+  const ux = Math.cos(dir), uy = -Math.sin(dir);
+  const at = (v) => {
+    const s = v * len, off = amp * len * Math.min(v, 1.15) ** 1.25 * Math.sin(TAU * (v * wave - time) + phase);
+    return [x + ux * s - uy * off, y + uy * s + ux * off];
+  };
+  const low = 0.46, neck = 0.58;
+  const top = u < 0.44 ? low + (1 - low) * step(u / 0.44) : u < 0.58 ? 1 - (1 - neck) * step((u - 0.44) / 0.14) : neck - (neck - low) * step((u - 0.58) / 0.42);
+  const root = along(at, 0, top * k.h, (q) => w * k.w * ((1 - q) ** (o.blunt ? 0.75 : 1.3) + 0.5 * (1 - q) ** 6), true);
+  const e = (u - 0.38) / 0.56; // vida da ponta que se solta
+  const g = k.loose ? clamp(e) / k.loose : 0;
+  if (!k.loose || e <= 0 || g >= 1) return root;
+  const head = 0.98 + 0.56 * Math.max(0, u - 0.44) / wave, tail = neck - 0.1 + (head - neck) * g ** 1.7;
+  const inset = (head - tail) * (1 - k.w) * 0.5;
+  const fat = Math.min(w * (o.blunt ? 0.44 : 0.3), len * 0.13) * k.w * step(e / 0.3) * (1 - g ** 2.2);
+  return fat < 0.35 ? root : root + along(at, tail + inset, head - inset * 1.4, (q) => fat * Math.sin(Math.PI * q ** 0.7) + 0.05, false);
 }
 
 const loop = (n, draw) => Array.from({ length: n }, (_, i) => draw(i / n, i));
@@ -77,15 +77,15 @@ function flames({ seed, count, len, w, amp, wave = 1, turns = 1, blunt = 0, y = 
   const size = [1, 0.55, 0.8, 0.42, 0.9, 0.6]; // grande, pequeno, médio… nunca em fila igual
   const big = (i) => (i === 0 || i === count - 1 ? 0.42 : size[i % 6]); // nas pontas, pequenas: o efeito acaba baixo
   const L = Array.from({ length: count }, (_, i) => ({
-    x: ((i + 0.5 + (r() - 0.5) * 0.55) * TILE) / count, y, dir: Math.PI / 2 + (r() - 0.5) * 0.3, len: len * big(i) * (0.9 + r() * 0.25),
-    w: w * (0.75 + 0.35 * big(i)), amp, wave, turns, phase: r() * TAU, life: (i * 0.381 + r() * 0.1) % 1, blunt,
+    x: Math.min(TILE - 22, Math.max(22, ((i + 0.5 + (r() - 0.5) * 0.55) * TILE) / count)), y, dir: Math.PI / 2 + (r() - 0.5) * 0.3, len: len * big(i) * (0.9 + r() * 0.25),
+    w: w * (0.75 + 0.35 * big(i)), amp, wave, turns: turns * (big(i) < 0.58 ? 2 : 1), phase: r() * TAU, life: (i * 0.381 + r() * 0.1) % 1, blunt,
   }));
   return tones.map((k, j) => loop(n, (t) => L.map((o) => living(o, t, k)).join("") + `M0 ${y - floor[j]}V${y + 2}H${TILE}V${y - floor[j]}Z`));
 }
 
 const make = {};
-make.fire = () => ({ exp: [2, 2, 3, 2, 2, 2, 3, 2, 2, 2, 3, 2, 2, 2, 3, 2], tile: TILE, layers: flames({ seed: 5, count: 9, len: 46, w: 18, amp: 0.27, wave: 1, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.7, h: 0.72, loose: 0.7 }, { w: 0.46, h: 0.46, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5] });
-make.dark = () => ({ exp: Array(20).fill(2), tile: TILE, layers: flames({ seed: 41, count: 7, len: 54, w: 15, amp: 0.34, wave: 1.25, blunt: 1, n: 20, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.6, h: 0.62, loose: 0 }], floor: [7, 3] }), caps: [9, 5] });
+make.fire = () => ({ exp: Array(24).fill(2), tile: TILE, layers: flames({ seed: 5, count: 9, len: 56, w: 17, amp: 0.22, wave: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.68, h: 0.74, loose: 0.62 }, { w: 0.44, h: 0.48, loose: 0 }], floor: [8, 5, 2.5] }), caps: [10, 7, 4.5] });
+make.dark = () => ({ exp: Array(24).fill(3), tile: TILE, layers: flames({ seed: 41, count: 7, len: 58, w: 15, amp: 0.3, wave: 1.25, blunt: 1, n: 24, tones: [{ w: 1, h: 1, loose: 1 }, { w: 0.6, h: 0.66, loose: 0 }], floor: [7, 3] }), caps: [9, 5] });
 
 // Gelo: cristais facetados que brotam em sequência e ficam.
 make.ice = () => {
@@ -115,7 +115,7 @@ make.earth = () => {
 // Veneno: gosma grossa na borda; a bolha incha, estoura em gotas e recomeça.
 make.poison = () => {
   const r = rng(13), size = [1, 0.5, 0.75, 0.4, 0.62];
-  const B = Array.from({ length: 7 }, (_, i) => ({ x: ((i + 0.5 + (r() - 0.5) * 0.6) * TILE) / 7, s: 12 * size[i % 5] + 2, life: (i * 0.43) % 1 }));
+  const B = Array.from({ length: 7 }, (_, i) => ({ x: Math.min(TILE - 24, Math.max(24, ((i + 0.5 + (r() - 0.5) * 0.6) * TILE) / 7)), s: 12 * size[i % 5] + 2, life: (i * 0.43) % 1 }));
   const body = (t) => { const p = []; for (let i = 0; i <= 24; i++) { const x = (i / 24) * TILE, a = (i / 24) * TAU; p.push([x, 33 + 2.2 * Math.sin(3 * a + TAU * t) + 1.6 * Math.sin(5 * a - TAU * t)]); } return `M${p.map((q) => q.map(f).join(" ")).join("L")}V42H0Z`; };
   const circle = (x, y, s) => `M${f(x - s)} ${f(y)}a${f(s)} ${f(s)} 0 1 1 ${f(2 * s)} 0a${f(s)} ${f(s)} 0 1 1 ${f(-2 * s)} 0Z`;
   const bub = (b, x, t) => {
@@ -183,7 +183,7 @@ make.portrait = () => {
     const q = size[i % 6];
     return { x: x + pad, y: y + pad, dir: Math.PI / 2 - s * (0.36 + r() * 0.14), len: (s ? 92 : 34) * (0.45 + 0.55 * q), w: 17 * (0.7 + 0.35 * q), amp: s ? 0.12 : 0.26, wave: 1, turns: 1, phase: r() * TAU, life: (i * 0.381) % 1 };
   });
-  return { exp: [2, 2, 3, 2, 2, 2, 3, 2, 2, 2, 3, 2, 2, 2, 3, 2], size: [PW + pad * 2, PH + pad * 2], pad, layers: [{ w: 1, h: 1, loose: 1 }, { w: 0.66, h: 0.66, loose: 0 }].map((k) => loop(16, (t) => L.map((o) => living(o, t, k)).join(""))) };
+  return { exp: Array(24).fill(2), size: [PW + pad * 2, PH + pad * 2], pad, layers: [{ w: 1, h: 1, loose: 1 }, { w: 0.62, h: 0.68, loose: 0.55 }].map((k) => loop(24, (t) => L.map((o) => living(o, t, k)).join(""))) };
 };
 
 const made = new Map();

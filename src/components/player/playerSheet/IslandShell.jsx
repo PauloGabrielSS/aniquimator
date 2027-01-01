@@ -95,7 +95,7 @@ export default function IslandShell({ floor, face, wide, crown, className, child
     <div ref={box} className="relative flex w-full min-w-0 items-end justify-center">
       {crown && size && (
         <motion.div key={face} initial={{ opacity: 0, bottom: size.height - 2 }} animate={{ opacity: 1, bottom: size.height - 2 }} transition={{ opacity: { duration: 0.18, delay: 0.2 }, bottom: grow }} className="pointer-events-none absolute left-1/2 hidden -translate-x-1/2 lg:block">
-          {crown(size.width - 52)}
+          {crown(size.width - 48)}
         </motion.div>
       )}
       <motion.section

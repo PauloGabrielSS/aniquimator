@@ -1,7 +1,7 @@
 import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
-import { CelEdge, CelPortrait } from "../../src/components/shell/CelFx";
+import { CelCorner, CelEdge, CelPortrait } from "../../src/components/shell/CelFx";
 import { FX_TONES, celFx } from "../../src/libs/celFx";
 import { DAMAGE_TYPES } from "../../src/libs/damageTypes";
 
@@ -25,8 +25,17 @@ describe("efeitos 2D chapados", () => {
     expect(DAMAGE_TYPES.map((d) => of(d.key))).not.toContain("arcane");
     expect([of("heal"), of("arcane")]).toEqual(["arcane", "arcane"]);
   });
+  it("fogo corre sem salto: um desenho fica perto do seguinte, inclusive na volta do laço", () => {
+    const top = (d) => Math.min(...d.match(/-?\d+(\.\d+)? -?\d+(\.\d+)?/g).map((m) => +m.split(" ")[1]));
+    const tops = celFx("fire").layers[2].map(top); // miolo: sem pedaços soltos
+    tops.forEach((y, i) => expect(Math.abs(y - tops[(i + 1) % tops.length]), `desenho ${i}`).toBeLessThan(7));
+  });
+  it("as bolhas do veneno ficam inteiras dentro do pé", () => {
+    for (const d of celFx("poison").layers[0]) for (const m of d.split("M").slice(1)) expect(parseFloat(m)).toBeGreaterThanOrEqual(0);
+  });
   it("parado, o desenho não fica vazio", () => {
     for (const d of DAMAGE_TYPES.filter((x) => !celFx(x.key === "wind" ? "air" : x.key).hold)) expect(renderToStaticMarkup(<CelEdge kind={d.key} width={524} />), d.key).toMatch(/d="M/);
     expect(renderToStaticMarkup(<CelPortrait />)).toMatch(/d="M/);
+    expect(renderToStaticMarkup(<CelCorner kind="wind" />)).toMatch(/data-fx="air".*d="M/);
   });
 });
