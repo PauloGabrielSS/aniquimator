@@ -60,6 +60,19 @@ function Chip({ it, note, icon, onOpen, onRemove }) {
   );
 }
 
+/** Um efeito só com o ícone: o nome e a duração ficam na dica e na janela que abre ao clicar. */
+function EffectIcon({ it, note, onOpen }) {
+  const Icon = it.icon || STATUS_ICON.effect;
+  const name = typeof it.name === "string" ? it.name : it.label;
+  return (
+    <Hint title={it.label} lines={[it.hint?.includes?.(note) ? null : note, it.hint].filter(Boolean)}>
+      <button type="button" aria-haspopup="dialog" aria-label={[name, note].filter((x) => typeof x === "string" && x).join(", ")} onClick={onOpen} style={it.style} className={cn("grid size-10 shrink-0 place-items-center rounded-full border transition-transform active:scale-95", it.cls)}>
+        <Icon className="size-5" />
+      </button>
+    </Hint>
+  );
+}
+
 const Line = ({ label, children }) => (
   <div className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-center gap-2 border-t py-3">
     <h3 className="m-0 text-xs font-semibold text-muted-foreground">{label}</h3>
@@ -108,7 +121,7 @@ function State({ player, setPlayer, can, effects, uid, d }) {
           {immune.length > 0 && <span className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</span>}
         </Line>
       )}
-      {working.length > 0 && <Line label="Efeitos">{working.map((x) => <Chip key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} />)}</Line>}
+      {working.length > 0 && <Line label="Efeitos">{working.map((x) => <EffectIcon key={x.key} it={x} note={x.note} onOpen={() => setOpenKey(x.key)} />)}</Line>}
       {affinities.length > 0 && <Line label="Afinidades">{affinities.map((x) => <Chip key={x.key} it={{ ...x, name: <TypeName type={x.raw.data.damage} /> }} icon={<TypeIcon type={x.raw.data.damage} />} note={AFFINITY[x.aff].name} onOpen={() => setOpenKey(x.key)} />)}</Line>}
       {none && <p className="m-0 border-t py-3 text-sm text-muted-foreground">Nenhuma condição, efeito ou afinidade agora.</p>}
       <StatusDialog items={all} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={can ? setPlayer : undefined} uid={uid} />

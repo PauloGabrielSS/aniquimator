@@ -79,7 +79,7 @@ it("o Estado mostra só o que vale, tira no × e põe pelo Adicionar", async () 
   expect(now.statuses.dazed).toBe(true);
   await click(by(add, "Aumentar VIG"));
   expect(now.statuses.migUp).toBe(1);
-  expect(state().textContent).toContain("VIG");
+  expect(state().querySelector(`button[aria-label*="VIG"]`)).toBeTruthy(); // efeito: só o ícone, com o nome no rótulo
   await close();
 });
 
