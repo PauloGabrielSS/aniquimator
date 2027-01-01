@@ -4,9 +4,10 @@
 // Tudo sai de poucas ideias: uma onda que corre pela forma (curva em S que vira C), base larga e firme, ponta fina,
 // um ponto em que a forma estreita e solta um pedaço, tamanhos desiguais e no máximo três tons. O ritmo varia como
 // no anime: golpe rápido (um desenho por quadro), impacto parado (o mesmo desenho por vários).
-// Efeito: { exp: [quanto cada desenho fica, em 1/24 s], hold?, tile? | size?, caps? (altura do pé, para arredondar as pontas), half? (quantos
+// Efeito: { exp: [quanto cada desenho fica, em 1/24 s], tile? | size?, caps? (altura do pé, para arredondar as pontas), half? (quantos
 // desenhos o ladrilho vizinho anda na frente, para as metades não saírem iguais), wide? (largura sem ladrilho), lit? (recebe luz), parts? (peças que
-// se movem inteiras), rest? (o desenho que fica quando nada se mexe), once? (quantos tocam ao rolar a arma), layers: [[desenho, ...] por tom] }.
+// se movem inteiras), rest? (o desenho que fica quando nada se mexe), under? (camadas atrás das peças), seq? (o que toca ao rolar a
+// arma), corner? e shift? (tamanho e recuo no fundo dela), layers: [[desenho, ...] por tom] }.
 
 const TAU = Math.PI * 2;
 export const TILE = 240; // largura do ladrilho das bordas; o desenho emenda nele mesmo
@@ -135,19 +136,6 @@ make.dark = () => {
   };
 };
 
-// Gelo: cristais facetados que brotam em sequência e ficam.
-make.ice = () => {
-  const r = rng(23), size = [1, 0.5, 0.74, 0.36, 0.86, 0.48, 0.64];
-  const S = Array.from({ length: 13 }, (_, i) => ({ x: ((i + 0.5 + (r() - 0.5) * 0.7) * TILE) / 13, h: 34 * size[i % 7] * (0.9 + r() * 0.2), w: 5 + 5 * size[i % 7], lean: (r() - 0.5) * 16, at: (i % 4) * 0.09 }));
-  const side = (s, x, g) => {
-    const h = s.h * g, l = s.lean * g;
-    const tip = [x + l, 41 - h], a = [x - s.w * 0.8 + l * 0.66, 41 - h * 0.68], b = [x + s.w * 0.62 + l * 0.7, 41 - h * 0.74];
-    return [poly([[x - s.w, 42], a, tip, b, [x + s.w, 42]]), poly([tip, b, [x + s.w, 42], [x + s.w * 0.1, 42]])];
-  };
-  const pop = (u) => (u <= 0 ? 0.05 : u < 0.45 ? 1.18 * ease(u / 0.45) : 1.18 - 0.18 * clamp((u - 0.45) / 0.3));
-  return { exp: Array(10).fill(2), hold: true, tile: TILE, layers: [0, 1].map((k) => loop(10, (_, i) => S.map((s) => side(s, s.x, pop(i / 9 * 1.15 - s.at))[k]).join(""))) };
-};
-
 // Terra: espigões rasgam o chão em sequência, um lado de cada vez, seguram e recolhem na mesma ordem, com poeira e cacos.
 // As pedras foram desenhadas à mão (unidade 100): contorno, plano de luz, plano de sombra e uma rachadura. Cada peça
 // (`parts`) guarda a pedra e onde ela está em cada desenho; a poeira vem nas camadas, por cima.
@@ -218,7 +206,63 @@ make.earth = () => {
     }
     return two;
   });
-  return { exp: Array(N).fill(2), wide: W, rest: 16, once: 37, corner: 1, parts, layers: [0, 1].map((k) => dust.map((d) => d[k])) };
+  return { exp: Array(N).fill(2), wide: W, rest: 16, seq: Array.from({ length: 37 }, (_, i) => (16 + i) % 37), corner: 1, parts, layers: [0, 1].map((k) => dust.map((d) => d[k])) };
+};
+
+// Gelo: cristais que se ramificam. Uma faísca vira o cristal do meio e os outros saem dele em ângulo; cada um nasce
+// branco e ganha as faces, brilha por um instante, trinca e estilhaça. Desenhados à mão, com o pé em y = 0 e altura 100:
+// corpo, o fundo escuro visto através, as faces claras e as arestas brancas (o contrário da pedra: a borda é que brilha).
+const CRYSTALS = {
+  prism: ["-17,0 -20,-71 -5,-100 15,-77 19,0", "-3,-64 5,-66 7,-38 1,-22 6,0 -5,0 -7,-30|10,-74 15,-77 19,0 12,0 9,-34", "-20,-71 -5,-100 -3,-68 -9,-52 -8,-16 -17,0|-5,-100 15,-77 8,-70 -1,-76", "-20,-71 -5,-100 15,-77 13.4,-76 -5,-96.5 -18,-70.5 -15.2,-6 -17,0|-4.6,-97 -3.4,-97 -1.6,-67 -5,-8 -3.4,-66|8,-71 9.6,-71 9,-44 7.6,-58"],
+  shard: ["-13,0 -18,-44 -12,-58 1,-100 9,-69 14,-52 15,0", "-2,-50 4,-60 6,-30 2,0 -5,0 -3,-28|9,-69 14,-52 15,0 9,0 7,-34", "-18,-44 -12,-58 1,-100 -2,-62 -8,-46 -9,-14 -13,0", "-18,-44 -12,-58 1,-100 1,-94 -10.4,-57 -16,-43.6 -11.6,-5 -13,0|1,-97 2.4,-95 -.4,-61 -4,-12 -2.4,-60"],
+  stub: ["-27,0 -29,-58 -12,-96 17,-100 31,-66 28,0", "-8,-52 4,-58 9,-30 3,0 -10,0|17,-100 31,-66 28,0 17,0 14,-52", "-29,-58 -12,-96 17,-100 9,-74 -8,-66 -17,-44 -19,-12 -27,0", "-29,-58 -12,-96 17,-100 16,-96 -11,-92 -26,-57 -24.4,-6 -27,0|16,-96 18,-95 11.4,-73 9,-20 8.4,-73|9,-74 -8,-66 -8,-63.6 9.4,-71.4"],
+};
+make.ice = () => {
+  const W = 528, N = 72, frames = (draw) => Array.from({ length: N }, (_, i) => draw(i / N));
+  // Grupos desiguais: x, quando nasce, e os cristais [forma, dx, altura, giro, atraso], do eixo para os braços.
+  const groups = [
+    [132, 0.02, [["stub", 0, 52, 0.06, 0], ["prism", -15, 42, -0.5, 0.02], ["shard", 17, 62, 0.3, 0.035], ["prism", -34, 25, -0.82, 0.055], ["shard", 37, 30, 0.72, 0.065], ["stub", 52, 12, 0.3, 0.085], ["stub", -52, 11, -0.3, 0.08]]],
+    [392, 0.3, [["prism", 2, 46, -0.12, 0], ["stub", -18, 27, -0.42, 0.025], ["shard", 20, 36, 0.46, 0.035], ["shard", -38, 21, -0.86, 0.055], ["stub", 38, 12, 0.5, 0.07]]],
+    [274, 0.52, [["stub", 0, 18, 0.1, 0], ["shard", -13, 22, -0.5, 0.02], ["shard", 12, 15, 0.55, 0.03]]],
+    [492, 0.6, [["shard", 0, 17, 0.2, 0], ["stub", -10, 9, -0.3, 0.02]]],
+    [34, 0.7, [["shard", 0, 20, -0.2, 0], ["stub", 11, 10, 0.3, 0.02]]],
+  ];
+  const age = (at, t) => (t - at + 1) % 1, end = (late) => 0.84 + late * 0.6;
+  const star = (x, y, s) => (s < 0.4 ? "" : poly([[0, -1.5], [0.2, -0.2], [1, 0], [0.2, 0.2], [0, 1.5], [-0.2, 0.2], [-1, 0], [-0.2, -0.2]].map(([a, b]) => [x + a * s, y + b * s])));
+  const parts = groups.flatMap(([x, at, list]) => [...list].reverse().flatMap(([kind, dx, h, a, late]) => {
+    const shape = CRYSTALS[kind].map((s) => s.split("|").map((q) => poly(points(q))).join(""));
+    const place = (t) => {
+      const u = age(at, t), v = u - late;
+      if (v < 0 || u > end(late)) return "";
+      const grow = v < 0.022 ? 1.14 * ease(v / 0.022) : v < 0.045 ? 1.14 - 0.14 * step((v - 0.022) / 0.023) : 1, shake = u > end(late) - 0.05 ? Math.sin(u * 900) * 0.9 : 0;
+      return `translate(${f(x + dx + shake)} 42) rotate(${f(a * 57.3)}) scale(${((h / 100) * (0.55 + 0.45 * grow)).toFixed(3)} ${((h / 100) * grow).toFixed(3)})`;
+    };
+    return [{ kind: "ice", shape, at: frames(place) }, { kind: "flash", shape: [shape[0]], at: frames((t) => (age(at, t) - late < 0.03 ? place(t) : "")) }];
+  }));
+  const mist = frames((t) => {
+    const r = rng(7);
+    return Array.from({ length: 13 }, (_, i) => {
+      const x = ((i + 0.5) * W) / 13 + (r() - 0.5) * 20 + 9 * Math.sin(TAU * t + r() * 6), s = 17 + r() * 17, y = 42 - 2.2 * Math.sin(TAU * (t + r())), k = s * (0.86 + 0.14 * Math.sin(TAU * (t + r())));
+      return smooth(Array.from({ length: 9 }, (_, j) => [x + k * Math.cos((j / 9) * TAU), y + k * 0.5 * Math.sin((j / 9) * TAU)]));
+    }).join("");
+  });
+  const shards = frames((t) => groups.map(([x, at, list], g) => {
+    const b = (age(at, t) - 0.845) / 0.15, r = rng(400 + g), h = list[0][2];
+    if (b <= 0 || b >= 1) return "";
+    return Array.from({ length: Math.ceil(7 + h * 0.3) }, () => {
+      const d = (r() - 0.5) * h * 2.1, z = r() * h * 0.85, s = (1.6 + r() * 4.6) * (1 - 0.5 * b), px = x + d * (0.5 + 0.75 * ease(b)), py = 40 - z - (16 + r() * 12) * ease(b) + 70 * b * b * r(), a = b * 7 * (r() - 0.5) + r() * 6, c = Math.cos(a), n = Math.sin(a);
+      return py < 42 ? poly([[px + s * 1.5 * n, py - s * 1.5 * c], [px + s * 0.6 * c, py + s * 0.6 * n], [px - s * n, py + s * c], [px - s * 0.55 * c, py - s * 0.55 * n]]) : "";
+    }).join("");
+  }).join(""));
+  const glints = frames((t) => groups.map(([x, at, list], g) => {
+    const u = age(at, t), seed = (u + 0.03) % 1;
+    return (seed < 0.03 ? star(x, 40, 9 * Math.sin((Math.PI * seed) / 0.03)) : "") + [...list].reverse().map(([, dx, h, a, late], i) => {
+      const q = ((u * 2.1 + i * 0.37 + g * 0.2) % 1) / 0.11;
+      return u > 0.14 && u < end(late) - 0.06 && h > 19 && q < 1 ? star(x + dx + Math.sin(a) * h * 0.93, 42 - Math.cos(a) * h * 0.93, (3.2 + h * 0.055) * Math.sin(Math.PI * q)) : "";
+    }).join("");
+  }).join(""));
+  // Ao rolar a arma: trinca, estilhaça e nasce de novo.
+  return { exp: Array(N).fill(2), wide: W, rest: 24, seq: Array.from({ length: 41 }, (_, i) => (56 + i) % N), corner: 1.15, shift: 62, parts, under: 1, layers: [mist, shards, glints] };
 };
 
 // Veneno: gosma grossa na borda; a bolha incha, estoura em gotas e recomeça.
@@ -272,7 +316,7 @@ make.bolt = () => {
     ];
   };
   const all = [[7, 14, 300, 36, 13], [23, 230, 512, 38, 9], [61, 90, 410, 30, 16]].flatMap(([seed, x0, x1, up, rest]) => [...one(seed, x0, x1, up), ["", "", rest]]);
-  return { exp: all.map((d) => d[2]), wide: 528, rest: 1, once: 7, layers: [0, 1].map((k) => all.map((d) => d[k])) };
+  return { exp: all.map((d) => d[2]), wide: 528, rest: 1, seq: [1, 2, 3, 4, 5, 6, 0], layers: [0, 1].map((k) => all.map((d) => d[k])) };
 };
 
 // Luz do fogo que cai no painel de baixo: uma mancha chapada que acompanha as chamas (576 de largura).
@@ -342,7 +386,7 @@ export function celFx(name) {
 export const FX_TONES = {
   fire: ["#8f2f17", "#e2601f", "#f8bf45"],
   dark: ["#ed153e"],
-  ice: ["#9adbe8", "#4f9db3"],
+  ice: ["#27414c", "#a9def3", "#f4fcff"], // névoa, estilhaços e brilhos
   earth: ["#5a4a3c", "#9a8872"], // a poeira; as pedras tiram os tons da cor do elemento
   poison: ["#5f9130", "#cdea88"],
   bolt: ["#f6da48", "#fdf6cf"],

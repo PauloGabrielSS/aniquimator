@@ -507,6 +507,7 @@ Itens do equipamento, classes e o laboratório de itens também aceitam vários 
 - **Luz:** fogo e raio são a luz, então têm miolo claro e borda escura; o fogo ainda joga uma mancha chapada dentro da ilha (`CelPool`). O raio ocupa a borda inteira, um por vez: pontas, corpo, fios, silêncio.
 - **Quem recebe luz:** as trevas são névoa pesada, com um fio de cor do lado da luz (alto, à esquerda) e a sombra do outro (`Lit`).
 - **Terra:** espigões de pedra (`parts`): cada pedra é desenhada à mão, em três planos, e se move inteira; a poeira fica por cima. Pedra nova entra em `STONES`. Espelhar troca luz e sombra, para a luz não mudar de lado.
+- **Gelo:** cristais (`parts`, em `CRYSTALS`) que nascem brancos, se ramificam do eixo e estilhaçam. Ao contrário da pedra, a aresta é clara e o miolo, escuro.
 - **Fogo:** a ponta que se solta usa a mesma espinha e a mesma velocidade da língua, leva o miolo junto e é comida de baixo para cima; línguas pequenas tremulam no dobro do ritmo das grandes.
 - **Parados** com as animações em Suaves ou Desligadas e em "Parar efeitos que se mexem"; raio e cortes também em "Sem flashes".
 - **Brilho só para avisar** (PV baixos, Crise, subir de nível, Arcano fundido). Decoração usa cor cheia: o símbolo escolhido ganha um aro solto (`.aq-seal-ring`), o recém-criado solta uma onda uma vez (`.aq-seal-wave`), e o reflexo dos acessórios só passa ao equipar.

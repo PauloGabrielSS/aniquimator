@@ -6,13 +6,13 @@ import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
 const FLASHY = ["bolt", "physical"]; // piscam: param em "Sem flashes"
 /** O desenho que fica quando nada se mexe (o primeiro pode estar vazio). */
-const restOf = (fx) => (fx.hold ? fx.exp.length - 1 : fx.rest ?? 2);
+const restOf = (fx) => fx.rest ?? 2;
 const nameOf = (kind) => (kind === "wind" ? "air" : FX_TONES[kind] && !["portrait", "pool"].includes(kind) ? kind : "arcane");
 const mix = (color, pct, base) => `color-mix(in oklab, ${color} ${pct}%, ${base})`;
 /** Tons cheios a partir da cor do elemento no site. O fogo tem os próprios, que precisam de três. */
 const tonesOf = (name, color) => {
   if (!color || name === "fire" || name === "portrait") return FX_TONES[name];
-  if (name === "ice") return [mix(color, 62, "white"), mix(color, 80, "black")];
+  if (name === "ice") return [mix(color, 24, "var(--card)"), mix(color, 42, "white"), "#f4fcff"]; // névoa, estilhaços, brilhos
   if (name === "earth") return [mix(color, 30, "var(--border)"), mix(color, 26, "color-mix(in oklab, var(--border) 45%, #cdbfae)")]; // poeira
   if (name === "bolt") return [color, mix(color, 38, "white")]; // ele é a luz: miolo claro
   if (name === "poison") return [color, mix(color, 35, "white")];
@@ -75,12 +75,18 @@ function painter(svg, fx) {
 }
 const GONE = "scale(0)";
 
-/** As pedras: três planos e uma rachadura, da que fica atrás para a da frente. */
-function Stones({ fx, color, first, tone = (c) => c }) {
-  const fills = [mix(color, 46, "#4a3527"), mix(color, 70, "#ffeecb"), mix(color, 20, "#1d1411"), "#120c0a"];
-  return fx.parts.map(({ shape, at, still }, n) => (
+const PART_COLOR = { earth: "#cc8d2e", ice: "#5bc0eb" };
+/** Tons das peças. Pedra: corpo, luz, sombra e rachadura. Cristal: corpo, fundo visto através, face clara e aresta. */
+const PART_TONES = {
+  stone: (c) => [mix(c, 46, "#4a3527"), mix(c, 70, "#ffeecb"), mix(c, 20, "#1d1411"), "#120c0a"],
+  ice: (c) => [mix(c, 78, "#22668f"), mix(c, 46, "#123f63"), mix(c, 42, "white"), "#f4fcff"],
+  flash: () => ["#f4fcff"],
+};
+/** As peças inteiras (pedras, cristais), da que fica atrás para a da frente. */
+function Parts({ fx, color, first, tone = (c) => c }) {
+  return fx.parts.map(({ kind = "stone", shape, at, still }, n) => (
     <g key={n} data-p={at ? n : undefined} transform={still || at[first] || GONE}>
-      {shape.map((d, j) => d && <path key={j} d={d} style={{ fill: tone(fills[j]) }} />)}
+      {shape.map((d, j) => d && <path key={j} d={d} style={{ fill: tone(PART_TONES[kind](color)[j]) }} />)}
     </g>
   ));
 }
@@ -106,15 +112,13 @@ function useFrames(ref, name, fx) {
     let timer;
     const draw = () => {
       paint(i);
-      const last = i === fx.exp.length - 1;
-      if (last && fx.hold) return;
       timer = setTimeout(draw, (fx.exp[i] * 1000) / 24);
-      i = last ? 0 : i + 1;
+      i = (i + 1) % fx.exp.length;
     };
     draw();
     return () => clearTimeout(timer);
   }, [ref, fx, turn]);
-  return fx.hold && moves ? 0 : restOf(fx);
+  return restOf(fx);
 }
 
 const R = 24; // canto da ilha (rounded-3xl)
@@ -146,24 +150,26 @@ export function CelEdge({ kind, color, width, className }) {
   const tones = tonesOf(name, color);
   const n = fx.wide ? 1 : Math.max(1, Math.round(width / TILE));
   const ahead = (i) => (i % 2) * (fx.half || 0);
+  const layer = (l, j) => (
+    <g key={j} style={{ fill: tones[j] }}>
+      <g transform={`scale(${(width / (fx.wide || n * STEP)).toFixed(4)} 1)`}>
+        {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} data-o={ahead(i)} d={l[(first + ahead(i)) % l.length]} transform={i ? `translate(${i * STEP})` : undefined} />)}
+      </g>
+      {fx.caps?.[j] && <path d={hug(fx.caps[j], width)} />}
+    </g>
+  );
   return (
     <svg ref={ref} aria-hidden="true" data-fx={name} width={width} height={42} className={cn("pointer-events-none block overflow-visible", className)}>
       {fx.lit && <path d={hug(fx.caps[0], width)} style={{ fill: body(tones[0]) }} />}
       {fx.lit && <Lit d={fx.layers[0][first]} color={tones[0]} transform={`scale(${(width / fx.wide).toFixed(4)} 1)`} />}
+      {!fx.lit && fx.layers.slice(0, fx.under || 0).map(layer)}
       {fx.parts && (
         <g clipPath={`url(#${id})`}>
           <clipPath id={id}><rect x={-30} y={-90} width={width + 60} height={132} /></clipPath>
-          <g transform={`scale(${(width / fx.wide).toFixed(4)} 1)`}><Stones fx={fx} color={color || "#cc8d2e"} first={first} /></g>
+          <g transform={`scale(${(width / fx.wide).toFixed(4)} 1)`}><Parts fx={fx} color={color || PART_COLOR[name]} first={first} /></g>
         </g>
       )}
-      {!fx.lit && fx.layers.map((l, j) => (
-        <g key={j} style={{ fill: tones[j] }}>
-          <g transform={`scale(${(width / (fx.wide || n * STEP)).toFixed(4)} 1)`}>
-            {Array.from({ length: n }, (_, i) => <path key={i} data-l={j} data-o={ahead(i)} d={l[(first + ahead(i)) % l.length]} transform={i ? `translate(${i * STEP})` : undefined} />)}
-          </g>
-          {fx.caps?.[j] && <path d={hug(fx.caps[j], width)} />}
-        </g>
-      ))}
+      {!fx.lit && fx.layers.slice(fx.under || 0).map((l, j) => layer(l, j + (fx.under || 0)))}
     </svg>
   );
 }
@@ -204,38 +210,40 @@ export function CelCorner({ kind, color, beat, className }) {
   const noflash = useA11y("noflash");
   const name = nameOf(kind);
   const fx = celFx(name);
-  const count = fx.once || fx.exp.length; // o raio só toca o primeiro
   const rest = restOf(fx);
   const plain = name === "physical" || fx.wide; // os outros ficam melhores espelhados, com o maior perto do meio
+  const tones = tonesOf(name, color);
+  const layer = (l, j) => (
+    <g key={j} style={{ fill: mix(tones[j], plain ? 24 : 20, "var(--card)") }}>
+      <path data-l={j} d={l[rest]} />
+      {fx.caps?.[j] && <path d={slope(fx.caps[j])} transform={`translate(${TILE}) scale(-1 1)`} />}
+    </g>
+  );
   const blocked = calm || still || (noflash && FLASHY.includes(name));
   useEffect(() => {
     if (!beat || blocked) return undefined;
     const put = painter(ref.current, fx);
     // Começa e termina no desenho de descanso, para não saltar.
-    const from = fx.hold ? 0 : rest;
+    const seq = fx.seq || fx.exp.map((_, i) => (rest + i) % fx.exp.length);
     let c = 0;
     let timer;
     const draw = () => {
-      if (c >= count) return put(rest);
-      const i = (from + c++) % count;
+      if (c >= seq.length) return put(rest);
+      const i = seq[c++];
       put(i);
       timer = setTimeout(draw, (fx.exp[i] * 1000) / 24);
     };
     draw();
     return () => (clearTimeout(timer), put(rest));
-  }, [beat, blocked, fx, count, rest]);
+  }, [beat, blocked, fx, rest]);
   return (
     <span aria-hidden="true" data-fx={name} className={cn("pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]", className)}>
-      <svg ref={ref} width={TILE} height={42} className="absolute -bottom-1 max-w-none origin-bottom-left overflow-visible" style={{ left: "max(50%, 100% - 185px)", transform: `scale(${fx.corner || 1.55})` }}>
+      <svg ref={ref} width={TILE} height={42} className="absolute -bottom-1 max-w-none origin-bottom-left overflow-visible" style={{ left: `calc(max(50%, 100% - 185px) - ${fx.shift || 0}px)`, transform: `scale(${fx.corner || 1.55})` }}>
         <g transform={plain ? undefined : `translate(${TILE}) scale(-1 1)`}>
-          {fx.parts && <Stones fx={fx} color={color || "#cc8d2e"} first={rest} tone={(c) => mix(c, 22, "var(--card)")} />}
+          {!fx.lit && fx.layers.slice(0, fx.under || 0).map(layer)}
+          {fx.parts && <Parts fx={fx} color={color || PART_COLOR[name]} first={rest} tone={(c) => mix(c, 22, "var(--card)")} />}
           {fx.lit && <Lit d={fx.layers[0][rest]} color={color || FX_TONES[name][0]} tone={(c) => mix(c, 24, "var(--card)")} />}
-          {!fx.lit && fx.layers.map((l, j) => (
-            <g key={j} style={{ fill: mix(tonesOf(name, color)[j], name === "physical" ? 24 : 20, "var(--card)") }}>
-              <path data-l={j} d={l[rest]} />
-              {fx.caps?.[j] && <path d={slope(fx.caps[j])} transform={`translate(${TILE}) scale(-1 1)`} />}
-            </g>
-          ))}
+          {!fx.lit && fx.layers.slice(fx.under || 0).map((l, j) => layer(l, j + (fx.under || 0)))}
         </g>
       </svg>
     </span>

@@ -38,8 +38,11 @@ describe("efeitos 2D chapados", () => {
     expect(new Set(ds("fire", 0)).size).toBe(2);
     expect(ds("bolt", 0)).toHaveLength(1);
   });
+  it("as peças inteiras (pedras e cristais) têm um lugar para cada tempo", () => {
+    for (const k of ["earth", "ice"]) for (const p of celFx(k).parts) expect(p.still || p.at.length === celFx(k).exp.length, k).toBeTruthy();
+  });
   it("parado, o desenho não fica vazio", () => {
-    for (const d of DAMAGE_TYPES.filter((x) => !celFx(x.key === "wind" ? "air" : x.key).hold)) expect(renderToStaticMarkup(<CelEdge kind={d.key} width={524} />), d.key).toMatch(/d="M/);
+    for (const d of DAMAGE_TYPES) expect(renderToStaticMarkup(<CelEdge kind={d.key} width={524} />), d.key).toMatch(/d="M/);
     expect(renderToStaticMarkup(<CelPortrait />)).toMatch(/d="M/);
     expect(renderToStaticMarkup(<CelCorner kind="wind" />)).toMatch(/data-fx="air".*d="M/);
   });
