@@ -23,6 +23,7 @@ import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import ShowToTable from "../../table/ShowToTable";
+import { AddSpell } from "./SpellSlots";
 import SpellBook, { SpellMenu } from "./SpellBook";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
@@ -751,6 +752,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
               {can && <>
               <SpendToggle checked={useMp} onChange={setUseMp} have={mp?.current ?? 0} />
               {groups.some((g) => g.spells.some((x) => x.isMagisphere)) && <SpendToggle kind="ip" checked={useIp} onChange={setUseIp} label="Gastar PI (magisferas)" have={player.stats?.ip?.current ?? 0} />}
+              <AddSpell player={player} setPlayer={setPlayer} />
               </>}
             </div>
           )

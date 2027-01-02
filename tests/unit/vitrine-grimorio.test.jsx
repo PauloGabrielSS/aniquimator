@@ -161,3 +161,14 @@ it("botão direito no feitiço abre o menu: configurar grava no lugar certo e re
   expect(names()).toEqual(["Clarão Maior"]);
   await close();
 });
+
+it("Adicionar cria um feitiço do zero na classe que lança feitiços, mesmo sem vaga", async () => {
+  const { box, close } = await put(PlayerSpells, { book: true });
+  const open = button(box, "Adicionar");
+  await act(async () => open.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
+  const items = [...document.querySelectorAll('[role="menuitem"]')];
+  await click(items.find((x) => x.textContent.trim() === "Criar do zero"));
+  await click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim().startsWith("Salvar")));
+  expect(now.classes[0].spells.map((s) => s.name)).toEqual(["Aceleração", "Clarão", "Novo feitiço"]);
+  await close();
+});
