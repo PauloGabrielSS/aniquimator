@@ -154,7 +154,7 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
     <TitledFrame title="Status" className="mt-3">
       {/* Efeitos ao lado do título, quebrando em linhas quando são muitos; condições sempre no mesmo lugar, à direita. No celular, os efeitos descem. */}
       <div className="flex min-h-10 flex-wrap items-start gap-x-1.5 gap-y-2 sm:flex-nowrap sm:gap-x-3">
-        <div className="relative flex min-w-0 flex-wrap items-center gap-2 sm:min-h-10 max-sm:order-last max-sm:w-full max-sm:empty:hidden sm:flex-1 sm:pl-1">
+        <div className={cn("relative flex min-w-0 flex-wrap items-center gap-2 sm:min-h-10 max-sm:order-last max-sm:w-full sm:flex-1 sm:pl-1", can && "max-sm:border-t max-sm:pt-2", can && none && "max-sm:hidden")}>
           <AnimatePresence initial={false} mode="popLayout">
             {/* Quem só vê a ficha não tem os botões de condição: as ativas aparecem escritas. */}
             {!can && conditions.map((x) => <Slot key={x.key} {...STAMPED} layoutDependency={row}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} /></Slot>)}
@@ -165,9 +165,12 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
           </AnimatePresence>
           {none && <span className="text-sm leading-9 text-muted-foreground max-sm:hidden">{can ? "Nenhum efeito" : "Nada ativo"}</span>}
         </div>
+        {/* Linhas finas entre efeitos, condições e o ajuste de atributos; no celular, os efeitos ganham a deles em cima. */}
+        {can && <span aria-hidden="true" className="my-1 w-px shrink-0 self-stretch bg-border max-sm:hidden" />}
         {can && (
           <div className="flex shrink-0 items-center gap-0.5 max-sm:w-full max-sm:justify-between sm:gap-1">
             <ConditionIcons player={player} setPlayer={setPlayer} d={d} />
+            <span aria-hidden="true" className="mx-0.5 h-7 w-px shrink-0 bg-border" />
             {/* Discreto: liga o − e o + nos quatro atributos, lá em cima. */}
             <Hint title="Aumentar ou diminuir atributos" lines={[adjust ? "Clique para esconder os botões − e +." : "Mostra − e + em cada atributo (até 3 passos)."]}>
               <button type="button" aria-label="Aumentar ou diminuir atributos" aria-pressed={adjust} onClick={onAdjust} className={cn("grid size-8 shrink-0 place-items-center rounded-full outline-none transition-[color,background-color,scale] focus-visible:ring-2 focus-visible:ring-ring active:scale-95 sm:size-9", adjust ? "bg-foreground/15 text-foreground" : "text-muted-foreground/60 hover:bg-muted hover:text-foreground")}><Diff className="size-4" /></button>
