@@ -692,7 +692,7 @@ export const LuxoCorners = () => [["left-1.5 top-1.5", ""], ["right-1.5 top-1.5"
         <span key={at} aria-hidden="true" data-luxo="canto" className={at} style={{ transform }} />
       ));
 
-/** As seis condições só com o símbolo, sempre à vista: acesa = ativa. Tocar põe ou tira; segurar marca imunidade. */
+/** As seis condições com símbolo e sigla (LEN, ATO…), sempre à vista: acesa = ativa. Tocar põe ou tira; segurar marca imunidade. */
 export function ConditionIcons({ player, setPlayer, d }) {
   const statuses = player.statuses || {};
   const immunities = player.immunities || {};
@@ -715,14 +715,15 @@ export function ConditionIcons({ player, setPlayer, d }) {
               aria-pressed={on}
               aria-label={`${c.name}${immune ? " (imune)" : ""}`}
               className={cn(
-                "grid size-8 shrink-0 place-items-center rounded-full border sm:size-9 transition-[color,background-color,border-color,scale] active:scale-95",
+                "flex h-10 w-8 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border sm:w-9 transition-[color,background-color,border-color,scale] active:scale-95",
                 on ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
                 immune && "border-dashed border-border opacity-60"
               )}
             >
               <motion.span animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }} transition={{ duration: 0.245 }} className="flex">
-                {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={CONDITION_ICON[c.key]} cond={c.key} on={on} className="size-5" />}
+                {immune ? <ShieldCheck className="size-4.5" /> : <CondIcon icon={CONDITION_ICON[c.key]} cond={c.key} on={on} className="size-4.5" />}
               </motion.span>
+              <span data-sigla aria-hidden="true" className="text-[0.625rem] leading-none font-semibold">{c.name.slice(0, 3).toUpperCase()}</span>
             </ConditionButton>
           </Hint>
         );
@@ -1364,16 +1365,16 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false, b
     if (onBoost) {
       // Ajuste ligado (botão ±): metade esquerda diminui, metade direita aumenta. Mesma altura de sempre, para nada pular.
       const n = boostSteps(boosts?.[a.up]);
-      const half = "absolute inset-y-0 flex w-1/2 items-center px-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-foreground/10 disabled:opacity-30 @md:px-3";
+      const half = "absolute inset-y-0 flex w-1/2 items-center px-1 pt-4 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-foreground/10 disabled:opacity-30 @md:px-3";
       return (
         <div key={a.short} role="group" aria-label={`${at.name} d${at.current}${n ? `, ${boostText(n)}` : ""}`} className="relative flex min-w-0 select-none flex-col items-center justify-center overflow-hidden border-r px-2 py-2.5 first:rounded-l-xl last:rounded-r-xl last:border-r-0">
-          <button type="button" aria-label={`Diminuir ${a.short}`} title={`Diminuir ${at.name}`} disabled={n <= -BOOST_MAX} onClick={() => onBoost(a.up, -1)} className={cn(half, "left-0")}><Minus className="size-3.5 animate-in fade-in" /></button>
-          <button type="button" aria-label={`Aumentar ${a.short}`} title={`Aumentar ${at.name}`} disabled={n >= BOOST_MAX} onClick={() => onBoost(a.up, 1)} className={cn(half, "right-0 justify-end")}><Plus className="size-3.5 animate-in fade-in" /></button>
+          <button type="button" aria-label={`Diminuir ${a.short}`} title={`Diminuir ${at.name}`} disabled={n <= -BOOST_MAX} onClick={() => onBoost(a.up, -1)} className={cn(half, "left-0")}><Minus className="size-3 animate-in fade-in @md:size-3.5" /></button>
+          <button type="button" aria-label={`Aumentar ${a.short}`} title={`Aumentar ${at.name}`} disabled={n >= BOOST_MAX} onClick={() => onBoost(a.up, 1)} className={cn(half, "right-0 justify-end")}><Plus className="size-3 animate-in fade-in @md:size-3.5" /></button>
           <span className="pointer-events-none relative text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">
             {at.name}
             {n !== 0 && <span className={cn("ml-1", n > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>{n > 0 ? `+${n}` : `−${-n}`}</span>}
           </span>
-          <span className={cn("pointer-events-none relative text-2xl font-semibold leading-tight tabular-nums", at.current < at.base ? "text-rose-700 dark:text-rose-400" : at.current > at.base && "text-emerald-700 dark:text-emerald-400")}><Roll value={at.current}>d{at.current}</Roll></span>
+          <span className={cn("pointer-events-none relative text-lg font-semibold leading-[1.875rem] tabular-nums @md:text-2xl @md:leading-[1.875rem]", at.current < at.base ? "text-rose-700 dark:text-rose-400" : at.current > at.base && "text-emerald-700 dark:text-emerald-400")}><Roll value={at.current}>d{at.current}</Roll></span>
         </div>
       );
     }

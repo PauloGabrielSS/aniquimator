@@ -149,9 +149,9 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
   return (
     <section aria-label="Status" className="mt-4 border-t pt-3">
       {/* Efeitos ao lado do título, quebrando em linhas quando são muitos; condições sempre no mesmo lugar, à direita. No celular, os efeitos descem. */}
-      <div className="flex min-h-10 flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap">
-        <h2 data-luxo="title" className="m-0 text-base font-semibold leading-9 max-sm:flex-1">Status</h2>
-        <div className="relative flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full sm:flex-1">
+      <div className="flex min-h-10 flex-wrap items-start gap-x-1.5 gap-y-2 sm:flex-nowrap sm:gap-x-3">
+        <h2 data-luxo="title" className="m-0 text-base font-semibold leading-10 max-sm:flex-1">Status</h2>
+        <div className="relative flex min-w-0 flex-wrap items-center gap-2 sm:min-h-10 max-sm:order-last max-sm:w-full sm:flex-1">
           <AnimatePresence initial={false} mode="popLayout">
             {/* Quem só vê a ficha não tem os botões de condição: as ativas aparecem escritas. */}
             {!can && conditions.map((x) => <Slot key={x.key} {...STAMPED} layoutDependency={row}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} /></Slot>)}
@@ -163,7 +163,7 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
           {none && <span className="text-sm leading-9 text-muted-foreground max-sm:hidden">{can ? "Nenhum efeito" : "Nada ativo"}</span>}
         </div>
         {can && (
-          <div className="flex shrink-0 items-center gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
             <ConditionIcons player={player} setPlayer={setPlayer} d={d} />
             {/* Discreto: liga o − e o + nos quatro atributos, lá em cima. */}
             <Hint title="Aumentar ou diminuir atributos" lines={[adjust ? "Clique para esconder os botões − e +." : "Mostra − e + em cada atributo (até 3 passos)."]}>
