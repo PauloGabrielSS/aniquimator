@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Clock, Cog, Crosshair, Dices, Droplet, Swords, Target, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { CelRow } from "@/components/shell/CelFx";
 import { SPRING } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/motionPref";
 import { useMedia } from "@/hooks/useMedia";
@@ -18,6 +19,7 @@ import TargetBadges from "../TargetBadges";
 import MpCost from "../MpCost";
 import { GambleTable } from "../spells/SpellEntropistGamble";
 import { TypeIcon } from "../stats/types";
+import { castKind, spellColor } from "../spells/CastFlash";
 
 const isGamble = (s) => s.spellType === "gamble";
 const nameOf = (s, t) => (isGamble(s) ? s.spellName || s.name || "Aposta" : s.name === "New Spell" ? "Novo feitiço" : t(s.name || s.spellName || "Feitiço"));
@@ -34,6 +36,7 @@ function Index({ groups, selected, onSelect, player, page }) {
   const reduce = useReducedMotion();
   const { t } = useTranslate();
   const have = player.stats?.mp?.current ?? 0;
+  const [fx, setFx] = useState(null); // o elemento passa atrás da linha tocada e some
   return (
     <div className={cn("min-w-0", !page && "max-h-[36rem] overflow-y-auto pr-1 [scrollbar-width:thin]")}>
       {groups.map(({ cls, spells }) => (
@@ -51,9 +54,14 @@ function Index({ groups, selected, onSelect, player, page }) {
               <button
                 type="button"
                 {...(page ? { "aria-expanded": on } : { "aria-pressed": on })}
-                onClick={() => onSelect(s._key)}
-                className={cn("relative flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", page && "min-h-12", on ? cn("bg-primary/15", !page && "translate-x-1") : "hover:bg-muted/60")}
+                onClick={(e) => {
+                  const closing = page && on;
+                  setFx(closing ? null : { key: s._key, n: (fx?.n || 0) + 1, width: e.currentTarget.offsetWidth });
+                  onSelect(s._key);
+                }}
+                className={cn("relative isolate flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", page && "min-h-12", on ? cn("bg-primary/15", !page && "translate-x-1") : "hover:bg-muted/60")}
               >
+                {fx?.key === s._key && <CelRow key={fx.n} kind={castKind(s, t)} color={spellColor(s, t)} width={fx.width} />}
                 <Art spell={s} cls={cls} className="size-7 rounded-lg" glyph="size-4" />
                 <span className={cn("min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium")}>{nameOf(s, t)}</span>
                 {/* Aberto, o custo sobe e some: ele já está na página do feitiço. */}

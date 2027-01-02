@@ -1,6 +1,7 @@
 import React, { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { useReducedMotion } from "@/lib/motionPref";
+import { AnimatePresence, motion } from "motion/react";
+import { useMotionLevel, useReducedMotion } from "@/lib/motionPref";
 import { useA11y } from "@/lib/a11y";
 import { FX_TONES, TILE, celFx } from "../../libs/celFx";
 
@@ -104,7 +105,7 @@ function Parts({ fx, color, first, tone = (c) => c }) {
 }
 
 /** Troca os desenhos no ritmo do efeito, direto no SVG (sem passar pelo React a cada quadro). */
-function useFrames(ref, name, fx) {
+function useFrames(ref, name, fx, from = 0) {
   const calm = useReducedMotion();
   const still = useA11y("still");
   const noflash = useA11y("noflash");
@@ -120,7 +121,7 @@ function useFrames(ref, name, fx) {
   useEffect(() => {
     if (!turn) return undefined;
     const paint = painter(ref.current, fx);
-    let i = 0;
+    let i = from;
     let timer;
     const draw = () => {
       paint(i);
@@ -129,7 +130,7 @@ function useFrames(ref, name, fx) {
     };
     draw();
     return () => clearTimeout(timer);
-  }, [ref, fx, turn]);
+  }, [ref, fx, turn, from]);
   return restOf(fx);
 }
 
@@ -153,12 +154,12 @@ const slope = (h) => `M0.5 42V${42 - h}Q${-h} ${43 - h} ${-h * 2} 42Z`;
  * Efeito chapado que nasce da borda de cima da ilha e sobe (`libs/celFx.js`). `kind` é o tipo de dano, "heal" ou "arcane";
  * `width`, a parte reta da borda em px; o pé desce pelos dois cantos.
  */
-export function CelEdge({ kind, color, width, className }) {
+export function CelEdge({ kind, color, width, from, className }) {
   const id = useId();
   const ref = useRef(null);
   const name = nameOf(kind);
   const fx = celFx(name);
-  const first = useFrames(ref, name, fx);
+  const first = useFrames(ref, name, fx, from);
   const tones = tonesOf(name, color);
   const n = fx.wide ? 1 : Math.max(1, Math.round(width / TILE));
   const ahead = (i) => (i % 2) * (fx.half || 0);
@@ -182,6 +183,39 @@ export function CelEdge({ kind, color, width, className }) {
       )}
       {fx.layers.map((l, j) => j >= (fx.under || 0) && !(fx.lit && !j) && layer(l, j))}
     </svg>
+  );
+}
+
+const lasts = (fx, seq) => seq.reduce((n, i) => n + fx.exp[i], 0) / 24;
+/** Quanto tempo (ms) o efeito fica numa linha: voltas inteiras dos curtos; dos longos, só o gesto principal (`seq`) ou um trecho. */
+function playTime(fx) {
+  const turn = lasts(fx, fx.exp.map((_, i) => i));
+  if (turn <= 3.2) return turn * Math.max(1, Math.round(2 / turn)) * 1000;
+  return (fx.seq ? lasts(fx, fx.seq) : 2.6) * 1000;
+}
+
+/**
+ * O elemento passa uma vez atrás de uma linha de lista e some. Mude a `key` para repetir.
+ * A linha precisa de `relative isolate`; `width` é a largura dela em px.
+ */
+export function CelRow({ kind, color, width }) {
+  const level = useMotionLevel();
+  const [on, setOn] = useState(true);
+  const fx = celFx(nameOf(kind));
+  const time = playTime(fx);
+  useEffect(() => {
+    const id = setTimeout(() => setOn(false), time);
+    return () => clearTimeout(id);
+  }, [time]);
+  if (level === "off") return null;
+  return (
+    <AnimatePresence>
+      {on && (
+        <motion.span aria-hidden="true" data-cel-row className="pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit]" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.35 } }} transition={{ duration: 0.12 }}>
+          <CelEdge kind={kind} color={color} width={width} from={fx.seq?.[0]} className="absolute -bottom-0.5 left-0 max-w-none opacity-35 dark:opacity-50" />
+        </motion.span>
+      )}
+    </AnimatePresence>
   );
 }
 
