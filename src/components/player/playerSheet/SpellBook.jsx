@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { CelRow } from "@/components/shell/CelFx";
 import { TextNumbers, usePlayerNumbers } from "@/components/shell/TextMath";
 import { spellNh } from "@/libs/textMath";
+import { CardContext } from "@/components/shell/CardMenu";
 import { InnerLine } from "@/components/shell/Frames";
 import { SPRING } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -36,8 +37,11 @@ const Art = ({ spell, cls, className, glyph }) =>
     <SpellTile spell={spell} cls={shape(spell, cls)} className={className} glyph={glyph} />
   );
 
+/** Botão direito (ou segurar, no celular) no feitiço. Sem `items`, só o conteúdo. */
+export const SpellMenu = ({ items, children }) => (items ? <CardContext items={items}>{children}</CardContext> : children);
+
 /** Índice do grimório: os feitiços de cada classe, com o custo do momento. `page`: a página aberta ali mesmo, embaixo da linha (celular). */
-function Index({ groups, selected, onSelect, player, page }) {
+function Index({ groups, selected, onSelect, player, page, menu }) {
   const reduce = useReducedMotion();
   const { t } = useTranslate();
   const have = player.stats?.mp?.current ?? 0;
@@ -56,6 +60,7 @@ function Index({ groups, selected, onSelect, player, page }) {
             const cost = isGamble(s) ? Number(s.mp) || 0 : spellMp(s, player).mp;
             return (
               <React.Fragment key={s._key}>
+              <SpellMenu items={menu?.(s, cls)}>
               <button
                 type="button"
                 {...(page ? { "aria-expanded": on } : { "aria-pressed": on })}
@@ -75,6 +80,7 @@ function Index({ groups, selected, onSelect, player, page }) {
                 <MpCost cost={cost} full={isGamble(s) ? null : Number(s.mp) || 0} have={have} per={isGamble(s) ? "por dado" : Number(s.maxTargets) !== 1 ? "por alvo" : ""} />
                 </motion.span>
               </button>
+              </SpellMenu>
               {page && on && page}
               </React.Fragment>
             );
@@ -154,9 +160,9 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
 
 /**
  * Grimório aberto: o índice à esquerda e a página do feitiço escolhido à direita. No celular, a página abre embaixo da linha.
- * `groups`: já filtrados. `attrs`: dados atuais dos atributos. `action` e `footer` recebem o feitiço e a classe (botões e painel de preparo).
+ * `groups`: já filtrados. `attrs`: dados atuais dos atributos. `action` e `footer` recebem o feitiço e a classe (botões e painel de preparo); `menu`, as ações do botão direito.
  */
-export default function SpellBook({ groups, selected, onSelect, player, attrs, action, footer }) {
+export default function SpellBook({ groups, selected, onSelect, player, attrs, action, footer, menu }) {
   const reduce = useReducedMotion();
   const narrow = useMedia("(max-width: 767px)");
   const [shut, setShut] = useState(false); // celular: tocar de novo na linha aberta fecha
@@ -167,6 +173,7 @@ export default function SpellBook({ groups, selected, onSelect, player, attrs, a
     return (
       <Index
         groups={groups}
+        menu={menu}
         selected={shut ? null : cur.s._key}
         onSelect={(k) => {
           setShut(!shut && k === cur.s._key);
@@ -178,7 +185,7 @@ export default function SpellBook({ groups, selected, onSelect, player, attrs, a
     );
   return (
     <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-4">
-      <Index groups={groups} selected={cur.s._key} onSelect={onSelect} player={player} />
+      <Index groups={groups} selected={cur.s._key} onSelect={onSelect} player={player} menu={menu} />
         <motion.div key={cur.s._key} initial={{ opacity: 0, x: reduce ? 0 : 14 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, opacity: { duration: 0.14 } }} className="min-w-0">
           <Page spell={cur.s} cls={cur.cls} player={player} attrs={attrs} action={action?.(cur.s, cur.cls)}>{footer?.(cur.s, cur.cls)}</Page>
         </motion.div>

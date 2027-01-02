@@ -140,3 +140,24 @@ it("as habilidades abrem como grimório: índice por uso e a página da escolhid
   expect(page().querySelector("[data-full]")).toBeNull();
   await close();
 });
+
+it("botão direito no feitiço abre o menu: configurar grava no lugar certo e remover tira só ele", async () => {
+  const { box, close } = await put(PlayerSpells, { book: true });
+  const menu = async (name) => {
+    await act(async () => button(box.querySelector('[aria-label="Shikai"]') || box, name).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 5, clientY: 5 })));
+    return (label) => [...document.querySelectorAll('[role="menuitem"]')].find((x) => x.textContent.trim() === label);
+  };
+  await click((await menu("Clarão"))("Configurar"));
+  const field = [...document.querySelectorAll('[role="dialog"] input')].find((x) => x.value === "Clarão");
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(field, "Clarão Maior");
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await click([...document.querySelectorAll('[role="dialog"] button')].find((b) => b.textContent.trim().startsWith("Salvar")));
+  const names = () => now.classes[0].spells.map((s) => s.name);
+  expect(names()).toEqual(["Aceleração", "Clarão Maior"]);
+  expect(now.classes[0].spells[1]).not.toHaveProperty("index");
+  await click((await menu("Aceleração"))("Remover"));
+  expect(names()).toEqual(["Clarão Maior"]);
+  await close();
+});

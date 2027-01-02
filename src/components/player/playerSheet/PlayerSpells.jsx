@@ -1,3 +1,6 @@
+import { removeAt } from "@/lib/undoRemove";
+import SpellDefaultModal from "../spells/SpellDefaultModal";
+import SpellEntropistGambleModal from "../spells/SpellEntropistGambleModal";
 import { TextNumbers, usePlayerNumbers } from "@/components/shell/TextMath";
 import { spellNh } from "@/libs/textMath";
 import { useSpend } from "@/lib/spend";
@@ -5,14 +8,14 @@ import ExpandSearch from "@/components/shell/ExpandSearch";
 import { useSheetJump } from "@/lib/sheetJump";
 import { TypeIcon } from "../stats/types";
 import React, { useEffect, useRef, useMemo, useState } from "react";
-import { spellOwnersInOrder } from "../../../libs/spellCategories";
+import { categorySetter, foldCategories, spellOwnersInOrder } from "../../../libs/spellCategories";
 import RollVerdict from "@/components/shell/RollVerdict";
 import InlineMd from "../../shell/InlineMd";
 import OpportunityButton from "./Opportunity";
 import { derivePlayer } from "../../../libs/playerDerived";
 import { Switch } from "@/components/ui/switch";
 import SpendToggle from "../../shell/SpendToggle";
-import { ChevronDown, Crosshair, Dices, Droplet, Package, Search, Sparkles, Wand2, X, Zap } from "lucide-react";
+import { ChevronDown, Crosshair, Dices, Droplet, Package, Search, Settings2, Sparkles, Trash2, Wand2, X, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { SectionCard } from "../informations/EditPlayerBasics";
@@ -20,7 +23,7 @@ import { useTranslate } from "../../../translation/translate";
 import attributes from "../../../libs/attributes";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import ShowToTable from "../../table/ShowToTable";
-import SpellBook from "./SpellBook";
+import SpellBook, { SpellMenu } from "./SpellBook";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
@@ -626,6 +629,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
   const [filter, setFilter] = useState("all");
   const [clsFilter, setClsFilter] = useState(""); // nome da classe; vazio = todas
   const [casting, setCasting] = useState(null);
+  const [editing, setEditing] = useState(null); // { cls, at }: feitiço aberto para configurar
   const [page, setPage] = useState(null); // feitiço aberto no grimório
   const [useMp, setUseMp] = useSpend(player?.id, "mp");
   const [useIp, setUseIp] = useSpend(player?.id, "ip");
@@ -642,7 +646,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
     const out = [];
     spellOwnersInOrder(player).forEach((c) => {
       const spells = (c.spells || [])
-        .map((s, i) => ({ ...s, _key: `${c.name}-${i}` }))
+        .map((s, i) => ({ ...s, _key: `${c.name}-${i}`, _at: i }))
         .filter((s) => s && (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
       // A–Z até a pessoa escolher a ordem em "Organizar".
       if (spells.length) out.push({ cls: c, spells: c.spellsOrdered ? spells : spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName))) });
@@ -702,10 +706,40 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
       </span>
     );
   };
+  // Botão direito no feitiço: configurar e remover sem abrir o cadeado. Remover tem Desfazer no aviso.
+  const setSheet = can ? categorySetter(setPlayer) : undefined; // entende também as categorias criadas pelo jogador
+  const nameOf = (s) => t(s.name || s.spellName || "") || "feitiço";
+  const removeSpell = (cls, at) => {
+    const ci = foldCategories(player).classes.findIndex((c) => c.name === cls.name);
+    if (ci < 0) return;
+    setCasting(null);
+    removeAt(setSheet, ["classes", ci, "spells"], at, nameOf(cls.spells[at]));
+  };
+  const saveSpell = (next) => {
+    const { index: _index, ...spell } = next;
+    setSheet((p) => ({ ...p, classes: p.classes.map((c) => (c.name === editing.cls.name ? { ...c, spells: c.spells.map((x, i) => (i === editing.at ? spell : x)) } : c)) }));
+    setEditing(null);
+  };
+  const menuOf = (s, cls) =>
+    can &&
+    (({ Item, Sep, Label }) => (
+      <>
+        <Label>{nameOf(s)}</Label>
+        <Item onSelect={() => (setPage(s._key), setCasting(s._key))}><Wand2 /> Preparar</Item>
+        <Item onSelect={() => setEditing({ cls, at: s._at })}><Settings2 /> Configurar</Item>
+        <Sep />
+        <Item variant="destructive" onSelect={() => removeSpell(cls, s._at)}><Trash2 /> Remover</Item>
+      </>
+    ));
+  const Editor = editing && (editing.cls.spells[editing.at]?.spellType === "gamble" ? SpellEntropistGambleModal : SpellDefaultModal);
   const footerOf = (s) => casting === s._key && <CastPanel spell={s} player={player} setPlayer={setPlayer} onClose={() => setCasting(null)} useMp={useMp} useIp={useIp} />;
 
   return (
     <div className="tw mt-3">
+      {Editor && (() => {
+        const spell = { ...editing.cls.spells[editing.at], index: editing.at };
+        return <Editor open isEditMode cls={editing.cls.name} spell={spell} gamble={spell} onClose={() => setEditing(null)} onSave={(_i, next) => saveSpell(next)} onDelete={() => (removeSpell(editing.cls, editing.at), setEditing(null))} />;
+      })()}
       <SectionCard
         icon={Sparkles}
         title="Feitiços"
@@ -779,6 +813,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
               player={player}
               attrs={currentAttributes(player)}
               action={actionOf}
+              menu={menuOf}
               footer={(s) => casting === s._key && <div className="mt-3">{footerOf(s)}</div>}
             />
           )}
@@ -799,9 +834,10 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                   const action = actionOf(s, cls);
                   const footer = footerOf(s);
                   return s.spellType === "gamble" ? (
-                    <GambleCard key={s._key} spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} />
+                    <SpellMenu key={s._key} items={menuOf(s, cls)}><GambleCard spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} /></SpellMenu>
                   ) : (
                     <TextNumbers key={s._key} numbers={numbers} nh={spellNh(s, cls, numbers.skills, t)}>
+                    <SpellMenu items={menuOf(s, cls)}>
                     <SpellDefault
                       cls={cls.name}
                       spell={s}
@@ -822,6 +858,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                       action={action}
                       footer={footer}
                     />
+                    </SpellMenu>
                     </TextNumbers>
                   );
                 })}
