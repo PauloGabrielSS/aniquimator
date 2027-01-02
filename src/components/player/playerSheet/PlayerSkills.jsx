@@ -317,11 +317,14 @@ const USE_MARKS = {
 };
 const UseMark = ({ use, className }) => <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("shrink-0", className)} style={{ fill: USE_MARKS[use][0] }}>{USE_MARKS[use][1]}</svg>;
 
-/** Emblema redondo na cor da classe, como os da vitrine. Gasta, a cor escorre; quando volta (novo turno, nova cena…), enche de novo. */
+/**
+ * Emblema redondo: cor cheia da classe e desenho branco, com a mesma força dos ícones de feitiço; o aro claro e o
+ * formato de medalha separam os dois. Gasta, a cor escorre; quando volta (novo turno, nova cena…), enche de novo.
+ */
 const Medal = ({ skill, used, className, glyph }) => (
-  <span aria-hidden="true" className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-[color-mix(in_oklab,var(--cls)_60%,var(--card))] bg-[color-mix(in_oklab,var(--foreground)_7%,var(--card))]", className)}>
-    <motion.span data-full={!used || undefined} className="absolute inset-0 origin-bottom bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]" initial={false} animate={{ scaleY: used ? 0 : 1 }} transition={SPRING} />
-    <SkillGlyph skill={skill} className={cn("relative transition-[color,opacity] duration-300", glyph, used ? "text-muted-foreground opacity-60" : INK)} />
+  <span aria-hidden="true" className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border bg-[color-mix(in_oklab,var(--foreground)_7%,var(--card))] transition-[border-color] duration-300", used ? "border-border" : "border-[color-mix(in_oklab,var(--cls)_65%,white)]", className)}>
+    <motion.span data-full={!used || undefined} className="absolute inset-0 origin-bottom bg-[color-mix(in_oklab,var(--cls)_84%,black)]" initial={false} animate={{ scaleY: used ? 0 : 1 }} transition={SPRING} />
+    <SkillGlyph skill={skill} className={cn("relative transition-[color,opacity] duration-300", glyph, used ? "text-muted-foreground opacity-60 dark:text-muted-foreground" : "text-white dark:text-white")} />
   </span>
 );
 
@@ -401,7 +404,7 @@ function SkillBook({ by, cur, onSelect, asked, page, t, player }) {
                     onClick={() => onSelect(narrow && on ? null : x.id)}
                     className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:min-h-12", on ? "bg-[color-mix(in_oklab,var(--cls)_30%,var(--card))] md:translate-x-1" : "hover:bg-muted/60")}
                   >
-                    <Medal skill={x.skill} used={used} className="size-7" glyph="size-4" />
+                    <Medal skill={x.skill} used={used} className="size-8" glyph="size-[1.125rem]" />
                     <span className={cn("min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium", used && "text-muted-foreground")}>{name}</span>
                     {used ? <span className="shrink-0 text-xs font-medium text-muted-foreground">Usada</span> : x.skill.heroic ? <Crown aria-label="Heroica" className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" /> : max > 1 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-label={`Nível ${x.skill.currentLvl} de ${max}`}>{x.skill.currentLvl}/{max}</span>}
                   </button>
