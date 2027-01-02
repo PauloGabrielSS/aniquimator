@@ -10,19 +10,13 @@ import {
   GiRoundStar,
   GiSun,
   GiDna1,
-  GiEnrage,
-  GiKnockout,
-  GiBrokenBone,
   GiMagicGate,
   GiMagicSwirl,
   GiMusicalNotes,
-  GiPoisonBottle,
   GiPowerLightning,
   GiRuneStone,
   GiShatteredHeart,
-  GiSnail,
   GiSparkles,
-  GiTerror,
   GiWeightLiftingDown,
   GiWeightLiftingUp,
 } from "react-icons/gi";
@@ -35,15 +29,8 @@ export const STATUS_ICON = {
   arcanum: GiMagicGate, // Arcano sem ícone próprio
 };
 
-/** Condições do livro. */
-export const CONDITION_GLYPH = {
-  slow: GiSnail,
-  dazed: GiKnockout,
-  weak: GiBrokenBone,
-  shaken: GiTerror,
-  enraged: GiEnrage,
-  poisoned: GiPoisonBottle,
-};
+/** Condições do livro: desenhos próprios, mais simples. */
+export { CONDITION_GLYPH } from "./conditionIcons";
 
 /** Efeitos que o personagem aplica em si (selfEffects.js). */
 export const SELF_GLYPH = {

@@ -715,15 +715,16 @@ export function ConditionIcons({ player, setPlayer, d }) {
               aria-pressed={on}
               aria-label={`${c.name}${immune ? " (imune)" : ""}`}
               className={cn(
-                "flex h-10 w-8 shrink-0 flex-col items-center justify-center gap-0.5 rounded-lg border sm:w-9 transition-[color,background-color,border-color,scale] active:scale-95",
+                "group/cond relative grid h-10 w-8 shrink-0 place-items-center rounded-lg border sm:w-9 transition-[color,background-color,border-color,scale] active:scale-95",
                 on ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
                 immune && "border-dashed border-border opacity-60"
               )}
             >
-              <motion.span animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }} transition={{ duration: 0.245 }} className="flex">
+              <motion.span animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }} transition={{ duration: 0.245 }} className={cn("flex transition-[translate] duration-200", on ? "-translate-y-1.5" : "group-hover/cond:-translate-y-1.5 group-focus-visible/cond:-translate-y-1.5")}>
                 {immune ? <ShieldCheck className="size-4.5" /> : <CondIcon icon={CONDITION_ICON[c.key]} cond={c.key} on={on} className="size-4.5" />}
               </motion.span>
-              <span data-sigla aria-hidden="true" className="text-[0.625rem] leading-none font-semibold">{c.name.slice(0, 3).toUpperCase()}</span>
+              {/* Sigla só na ativa ou com o mouse em cima; o botão não muda de tamanho. */}
+              <span data-sigla aria-hidden="true" className={cn("absolute inset-x-0 bottom-1 text-center text-[0.625rem] leading-none font-semibold transition-opacity duration-200", on ? "opacity-100" : "opacity-0 group-hover/cond:opacity-100 group-focus-visible/cond:opacity-100")}>{c.name.slice(0, 3).toUpperCase()}</span>
             </ConditionButton>
           </Hint>
         );
