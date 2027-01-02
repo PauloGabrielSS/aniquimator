@@ -13,6 +13,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
 import { cascade } from "@/lib/moves";
+import { InnerLine } from "@/components/shell/Frames";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import { readableOn } from "@/theme/build";
 import DetailPanel from "../../shell/DetailPanel";
@@ -332,7 +333,8 @@ function SkillPage({ x, use, t, player, setPlayer, onPrepare, onMove, noTag }) {
   const max = Math.min(10, skill.maxLvl || skill.currentLvl || 1);
   const when = USE_GROUPS.find((g) => g.id === use);
   return (
-    <article aria-label={name} style={paint(skill, group)} className="flex min-w-0 flex-col rounded-xl border border-[color-mix(in_oklab,var(--cls)_30%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_15%,var(--card))] p-4 sm:p-5">
+    <article aria-label={name} style={paint(skill, group)} className="relative flex min-w-0 flex-col rounded-xl border border-[color-mix(in_oklab,var(--cls)_60%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_15%,var(--card))] p-4 sm:p-5">
+      <InnerLine color="color-mix(in oklab, var(--cls) 30%, var(--border))" />
       <div className="flex items-start gap-4">
         <Medal skill={skill} used={isUsed(player, skill)} className="size-14 max-md:hidden" glyph="size-8" />
         <div className="min-w-0 flex-1">

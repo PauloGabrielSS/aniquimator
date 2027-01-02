@@ -1359,6 +1359,8 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
 }
 
 /** `band`: os quatro numa faixa só, com o nome inteiro; o dado de origem fica na dica. */
+/** Atributo na Principal: tecla com base em relevo, porque se clica. */
+const KEY = "rounded-xl border bg-[color-mix(in_oklab,var(--foreground)_4%,var(--card))] shadow-[0_4px_0_color-mix(in_oklab,var(--primary)_45%,var(--card))]";
 export function AttrTiles({ d, selection = [], onToggle, onStep, band = false, boosts, onBoost }) {
   return ATTRS.map((a) => {
     const at = d.attrs[a.short];
@@ -1367,7 +1369,7 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false, b
       const n = boostSteps(boosts?.[a.up]);
       const half = "absolute inset-y-0 flex w-1/2 items-center px-1 pt-4 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-foreground/10 disabled:opacity-30 @md:px-3";
       return (
-        <div key={a.short} role="group" aria-label={`${at.name} d${at.current}${n ? `, ${boostText(n)}` : ""}`} className="relative flex min-w-0 select-none flex-col items-center justify-center overflow-hidden border-r px-2 py-2.5 first:rounded-l-xl last:rounded-r-xl last:border-r-0">
+        <div key={a.short} role="group" aria-label={`${at.name} d${at.current}${n ? `, ${boostText(n)}` : ""}`} className={cn("relative flex min-w-0 select-none flex-col items-center justify-center overflow-hidden px-2 py-2.5", KEY)}>
           <button type="button" aria-label={`Diminuir ${a.short}`} title={`Diminuir ${at.name}`} disabled={n <= -BOOST_MAX} onClick={() => onBoost(a.up, -1)} className={cn(half, "left-0")}><Minus className="size-3 animate-in fade-in @md:size-3.5" /></button>
           <button type="button" aria-label={`Aumentar ${a.short}`} title={`Aumentar ${at.name}`} disabled={n >= BOOST_MAX} onClick={() => onBoost(a.up, 1)} className={cn(half, "right-0 justify-end")}><Plus className="size-3 animate-in fade-in @md:size-3.5" /></button>
           <span className="pointer-events-none relative text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">
@@ -1424,8 +1426,9 @@ export function AttrTiles({ d, selection = [], onToggle, onStep, band = false, b
             }
           }}
           className={cn(
-            "relative cursor-pointer select-none active:scale-[0.97]",
-            band && "rounded-none border-0 border-r bg-transparent py-2.5 first:rounded-l-xl last:rounded-r-xl last:border-r-0 [&>span:nth-last-child(1)]:text-2xl",
+            "relative cursor-pointer select-none",
+            !band && "active:scale-[0.97]",
+            band && cn(KEY, "py-2.5 [&>span:nth-last-child(1)]:text-2xl active:translate-y-[3px] active:shadow-[0_1px_0_color-mix(in_oklab,var(--primary)_45%,var(--card))]"),
             count > 0 && (band ? "bg-accent ring-2 ring-inset ring-primary/60 hover:bg-accent" : "border-primary bg-accent ring-2 ring-primary/30 hover:bg-accent")
           )}
           badgeClass={band ? "right-1.5 top-1.5 min-w-4 leading-4" : undefined}

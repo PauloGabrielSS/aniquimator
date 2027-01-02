@@ -3,6 +3,7 @@ import { Clock, Cog, Crosshair, Dices, Droplet, Swords, Target, Zap } from "luci
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { CelRow } from "@/components/shell/CelFx";
+import { InnerLine } from "@/components/shell/Frames";
 import { SPRING } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/motionPref";
 import { useMedia } from "@/hooks/useMedia";
@@ -105,7 +106,8 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
   const size = attrs?.[s.attr];
   const many = gamble || Number(s.maxTargets) !== 1;
   return (
-    <article className="flex min-h-full flex-col rounded-xl border p-4 sm:p-5" style={{ background: `color-mix(in oklab, ${color} 15%, var(--card))`, borderColor: `color-mix(in oklab, ${color} 30%, var(--border))` }}>
+    <article className="relative flex min-h-full flex-col rounded-xl border p-4 sm:p-5" style={{ background: `color-mix(in oklab, ${color} 15%, var(--card))`, borderColor: `color-mix(in oklab, ${color} 60%, var(--border))` }}>
+      <InnerLine color={`color-mix(in oklab, ${color} 30%, var(--border))`} />
       <div className="flex items-start gap-4">
         <Art spell={s} cls={cls} className="size-14 rounded-2xl max-md:hidden" glyph="size-8" />
         <div className="min-w-0 flex-1">

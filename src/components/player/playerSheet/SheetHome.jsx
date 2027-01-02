@@ -11,6 +11,7 @@ import { SPRING } from "@/lib/motion";
 import { useLuxo } from "@/lib/look";
 import { cn } from "@/lib/utils";
 import { CelPortrait } from "@/components/shell/CelFx";
+import { CONCAVE, ConcaveFrame, TitledFrame } from "@/components/shell/Frames";
 import avatar_image from "../../avatar.jpg";
 import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS } from "../../../libs/playerDerived";
@@ -126,6 +127,9 @@ const STAMPED = slot(true);
 const PLAIN = slot(false);
 const Slot = motion.span;
 
+/** Moldura do retrato de quem não escolheu uma na personalização: linha dupla na cor do tema. */
+const DOUBLE = "0 0 0 2px var(--primary), 0 0 0 4px var(--card), 0 0 0 5px color-mix(in oklab, var(--primary) 50%, var(--card))";
+
 function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
   const { t } = useTranslate();
   const [openKey, setOpenKey] = useState(null);
@@ -147,11 +151,10 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
   const none = !working.length && (can || (!conditions.length && !immune.length));
   const row = [...conditions, ...working].map((x) => x.key).join(); // só a entrada ou saída de alguém move os vizinhos
   return (
-    <section aria-label="Status" className="mt-4 border-t pt-3">
+    <TitledFrame title="Status" className="mt-3">
       {/* Efeitos ao lado do título, quebrando em linhas quando são muitos; condições sempre no mesmo lugar, à direita. No celular, os efeitos descem. */}
       <div className="flex min-h-10 flex-wrap items-start gap-x-1.5 gap-y-2 sm:flex-nowrap sm:gap-x-3">
-        <h2 data-luxo="title" className="m-0 text-base font-semibold leading-10 max-sm:flex-1">Status</h2>
-        <div className="relative flex min-w-0 flex-wrap items-center gap-2 sm:min-h-10 max-sm:order-last max-sm:w-full sm:flex-1">
+        <div className="relative flex min-w-0 flex-wrap items-center gap-2 sm:min-h-10 max-sm:order-last max-sm:w-full max-sm:empty:hidden sm:flex-1 sm:pl-1">
           <AnimatePresence initial={false} mode="popLayout">
             {/* Quem só vê a ficha não tem os botões de condição: as ativas aparecem escritas. */}
             {!can && conditions.map((x) => <Slot key={x.key} {...STAMPED} layoutDependency={row}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} /></Slot>)}
@@ -163,7 +166,7 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
           {none && <span className="text-sm leading-9 text-muted-foreground max-sm:hidden">{can ? "Nenhum efeito" : "Nada ativo"}</span>}
         </div>
         {can && (
-          <div className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+          <div className="flex shrink-0 items-center gap-0.5 max-sm:w-full max-sm:justify-between sm:gap-1">
             <ConditionIcons player={player} setPlayer={setPlayer} d={d} />
             {/* Discreto: liga o − e o + nos quatro atributos, lá em cima. */}
             <Hint title="Aumentar ou diminuir atributos" lines={[adjust ? "Clique para esconder os botões − e +." : "Mostra − e + em cada atributo (até 3 passos)."]}>
@@ -173,7 +176,7 @@ function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
         )}
       </div>
       <StatusDialog items={all} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={can ? setPlayer : undefined} uid={uid} />
-    </section>
+    </TitledFrame>
   );
 }
 
@@ -200,8 +203,8 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
   };
   const field = "text-xs font-medium text-muted-foreground";
   return (
-    <section data-slot="character-overview" className={cn("tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground", luxo && "dark")}>
-      {luxo && <LuxoCorners />}
+    <section data-slot="character-overview" className={cn("tw relative overflow-hidden bg-card text-card-foreground", luxo && "dark rounded-2xl border")} style={luxo ? undefined : CONCAVE}>
+      {luxo ? <LuxoCorners /> : <ConcaveFrame />}
       {info.banner && (
         <div aria-hidden="true" className="relative h-28 overflow-hidden">
           <img src={info.banner} alt="" className="size-full object-cover" />
@@ -215,7 +218,7 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
             <AnimatePresence>
               {d.crisis && <motion.div key="fogo" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}><CelPortrait /></motion.div>}
             </AnimatePresence>
-            <div data-hero={player.id} className="relative overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) }}>
+            <div data-hero={player.id} className="relative mb-1.5 overflow-hidden rounded-xl bg-muted" style={{ aspectRatio: "1000 / 1220", boxShadow: frameShadow(player.portraitFrame) || DOUBLE }}>
               <img src={info.imgurl || avatar_image} alt={info.imgurl ? `Retrato de ${player.name}` : ""} className="absolute inset-0 size-full object-cover" style={{ objectPosition: "50% 20%" }} onError={(e) => { e.currentTarget.src = avatar_image; }} />
               {can && (
                 <button type="button" onClick={() => setPhoto(true)} aria-label="Trocar imagem do personagem" className="group absolute inset-0 flex items-end justify-center rounded-xl bg-gradient-to-t from-black/0 to-transparent outline-none hover:from-black/55 focus-visible:from-black/55 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
@@ -267,12 +270,14 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
             )}
           </div>
           <div className="@container col-span-2 min-w-0 @xl:col-span-1 @xl:col-start-2">
-            <div className={cn("mt-4 grid grid-cols-4", base ? "gap-2" : "rounded-xl border")}>
+            <div className="mt-4 grid grid-cols-4 gap-2">
               <AttrTiles band d={d} selection={test.selection} onToggle={test.toggleAttr} onStep={base ? stepAttr : undefined} boosts={player.statuses} onBoost={adjust ? (key, dir) => stepBoost(setPlayer, key, dir) : undefined} />
             </div>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              <DefenseTiles band d={d} sizes={test.sizes} player={player} />
-            </div>
+            <TitledFrame title="Defesas" label="Defesas e iniciativa" className="mt-2.5 px-1 pb-1">
+              <div className="grid grid-cols-3 gap-1 [&>*]:rounded-lg [&>*]:border-transparent [&>*]:bg-transparent [&>*]:py-1.5">
+                <DefenseTiles band d={d} sizes={test.sizes} player={player} />
+              </div>
+            </TitledFrame>
           </div>
         </div>
         <State player={player} setPlayer={setPlayer} can={can} effects={effects} uid={uid} d={d} adjust={adjust} onAdjust={() => setAdjust((v) => !v)} />
