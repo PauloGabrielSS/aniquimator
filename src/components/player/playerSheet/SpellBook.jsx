@@ -29,7 +29,7 @@ const colorOf = (s) => (isGamble(s) ? "#7c3aed" : spellTileColor(s) || "var(--pr
 const shape = (s, cls) => (s.isMagisphere ? "Tinkerer" : cls.name);
 const Art = ({ spell, cls, className, glyph }) =>
   isGamble(spell) ? (
-    <span className={cn("grid shrink-0 place-items-center bg-purple-600 text-white", className)}><Dices className={glyph} /></span>
+    <span className={cn("grid shrink-0 place-items-center bg-purple-600 text-[color-mix(in_oklab,#7c3aed_20%,white)]", className)}><Dices className={glyph} /></span>
   ) : (
     <SpellTile spell={spell} cls={shape(spell, cls)} className={className} glyph={glyph} />
   );

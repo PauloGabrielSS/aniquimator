@@ -13,9 +13,9 @@ describe("quadradinho do feitiço", () => {
   it("dá o formato da classe: flor de lótus no Espiritualista, engrenagem nas Magisferas, eclipse no Entropista", () => {
     const html = (cls) => renderToStaticMarkup(<SpellTile cls={cls} spell={{ name: "Cura" }} targets={3} />);
     expect(html("Spiritist")).toContain(SPELL_SHAPE.Spiritist.d);
-    expect(html("Categoria própria")).toContain("bg-primary");
+    expect(html("Categoria própria")).toContain("bg-[var(--tile)]");
     expect(html("Entropist")).toContain(SPELL_SHAPE.Entropist.d);
-    expect(html("Entropist")).toContain("text-white");
+    expect(html("Entropist")).toContain("var(--spell)_20%");
     expect(html("Chimerist")).toContain(SPELL_SHAPE.Chimerist.d);
     // O fundo é maior que a caixa: sem isto, o reset dos SVGs o tira do centro.
     expect(html("Tinkerer")).toContain("max-w-none");

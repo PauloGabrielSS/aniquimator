@@ -112,13 +112,12 @@ const GEAR = {
   inner: { fill: "none", stroke: "currentColor", strokeWidth: 1.2, strokeDasharray: "2 2.6", opacity: 0.7 },
 };
 const ECLIPSE = {
-  // Coroa de doze raios e o disco escuro na frente; sobre ele, o desenho é sempre branco.
+  // Coroa de doze raios e o disco escuro na frente.
   d: `M32 8A24 24 0 0 1 32 56A24 24 0 0 1 32 8Z${Array.from({ length: 12 }, (_, i) => {
     const at = (deg, r) => `${(32 + r * Math.sin((deg * Math.PI) / 180)).toFixed(2)} ${(32 - r * Math.cos((deg * Math.PI) / 180)).toFixed(2)}`;
     return `M${at(i * 30, i % 2 ? 28 : 32)}L${at(i * 30 + 9, 22)}L${at(i * 30 - 9, 22)}Z`;
   }).join("")}`,
   inner: { r: 20, fill: "#000", opacity: 0.62 },
-  white: true,
 };
 const EGG = {
   d: "M32 1c14 0 25 20 25 37S46 63 32 63 7 55 7 38 18 1 32 1Z",
@@ -154,6 +153,9 @@ export const ELEMENT_SHAPE = {
 const elementShape = (spell) => ELEMENT_SHAPE[spellDamageTypes(spell).find((k) => ELEMENT_SHAPE[k]) || "none"];
 export const SPELL_SHAPE = { Elementalist: elementShape, Elementalista: elementShape, Chimerist: EGG, Quimerista: EGG, Entropist: ECLIPSE, Entropista: ECLIPSE, Spiritist: LOTUS, Espiritualista: LOTUS, Tinkerer: GEAR, Inventor: GEAR };
 
+/** Desenho quase branco, tingido da cor do feitiço: a mesma receita das habilidades e das classes. */
+const TINT = "text-[color-mix(in_oklab,var(--spell)_20%,white)]";
+
 /**
  * Ícone do feitiço sobre um fundo liso: o formato diz a classe (`cls`), a cor diz o tipo de dano e,
  * com mais de um alvo, há um ponto para cada embaixo (acima de 5, "×N").
@@ -165,12 +167,12 @@ export function SpellTile({ spell, cls, targets, className = "size-10 rounded-xl
   const n = Math.floor(Number(targets) || 0);
   return (
     <span className="flex shrink-0 flex-col items-center gap-1">
-      <span className={cn("relative grid place-items-center", color || shape?.white ? "text-white" : "text-primary-foreground", !shape && !color && "bg-primary", className, shape && "mb-0.5")} style={color && !shape ? { background: color } : undefined}>
+      <span className={cn("relative grid place-items-center", TINT, !shape && "bg-[var(--tile)]", className, shape && "mb-0.5")} style={{ "--spell": color || "var(--primary)", "--tile": `color-mix(in oklab, var(--spell) ${color ? 86 : 64}%, black)` }}>
         {shape && (
           // Passa 4 px da caixa de cada lado, para o desenho não encolher demais. Sem `max-w-none`, o reset dos
           // SVGs (max-width: 100%) corta a largura e o fundo sai do centro.
           <svg viewBox="0 0 64 64" aria-hidden="true" className="absolute -left-1 -top-1 size-[calc(100%+0.5rem)] max-w-none">
-            <path d={shape.d} style={{ fill: color || "var(--primary)" }} />
+            <path d={shape.d} style={{ fill: "var(--tile)" }} />
             {shape.inner && <circle cx="32" cy="32" r="19.5" {...shape.inner} />}
             {shape.details}
           </svg>
