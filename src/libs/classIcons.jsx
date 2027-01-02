@@ -175,7 +175,7 @@ export function ClassBadge({ name: key, look, size = "md", mastered = false, lev
         "relative grid shrink-0 place-items-center rounded-full",
         mastered
           ? "bg-[#f1c45b] text-[#2a1c05]"
-          : "bg-[color-mix(in_oklab,var(--cc)_20%,white)] text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_54%,black)] dark:text-[color-mix(in_oklab,var(--cc)_50%,white)]",
+          : "bg-[color-mix(in_oklab,var(--cc)_20%,white)] text-[color-mix(in_oklab,var(--cc)_88%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_66%,black)] dark:text-[color-mix(in_oklab,var(--cc)_26%,white)]",
         dims,
         className
       )}
@@ -207,12 +207,12 @@ export function ClassCard({ name: key, look, level = 0, className }) {
         "relative grid h-8 w-[1.375rem] shrink-0 place-items-center overflow-hidden rounded-[5px] border",
         mastered
           ? "border-[#b98a22] bg-[#f1c45b] text-[#2a1c05]"
-          : "border-[color-mix(in_oklab,var(--cc)_65%,var(--card))] bg-[color-mix(in_oklab,var(--cc)_12%,white)] text-[color-mix(in_oklab,var(--cc)_75%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_26%,black)] dark:text-[color-mix(in_oklab,var(--cc)_32%,white)]",
+          : "border-[color-mix(in_oklab,var(--cc)_65%,var(--card))] bg-[color-mix(in_oklab,var(--cc)_12%,white)] text-[color-mix(in_oklab,var(--cc)_75%,black)] dark:bg-[color-mix(in_oklab,var(--cc)_26%,black)] dark:text-[color-mix(in_oklab,var(--cc)_20%,white)]",
         className
       )}
       style={mastered ? undefined : { "--cc": look?.color || classColor(name) || "var(--primary)" }}
     >
-      {!mastered && <span data-fill={level} aria-hidden="true" className="absolute inset-0 origin-bottom bg-[color-mix(in_oklab,var(--cc)_38%,white)] transition-transform duration-300 dark:bg-[color-mix(in_oklab,var(--cc)_68%,black)]" style={{ transform: `scaleY(${Math.max(0, level) / 10})` }} />}
+      {!mastered && <span data-fill={level} aria-hidden="true" className="absolute inset-0 origin-bottom bg-[color-mix(in_oklab,var(--cc)_38%,white)] transition-transform duration-300 dark:bg-[color-mix(in_oklab,var(--cc)_74%,black)]" style={{ transform: `scaleY(${Math.max(0, level) / 10})` }} />}
       <ClassIcon name={name} iconClassName="relative size-3.5" />
     </span>
   );
