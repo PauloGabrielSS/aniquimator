@@ -24,7 +24,7 @@ import attributes from "../../../libs/attributes";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import ShowToTable from "../../table/ShowToTable";
 import { AddSpell } from "./SpellSlots";
-import SpellBook, { isOffense, KindLabel, SpellMenu } from "./SpellBook";
+import SpellBook, { SpellKinds, SpellMenu } from "./SpellBook";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
@@ -621,6 +621,8 @@ const FILTERS = [
   { id: "sup", label: "Suporte" },
 ];
 
+const byName = (a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName));
+
 /** `book`: o grimório de duas páginas (`SpellBook`), no PC; senão, a lista de cartões. */
 export default function PlayerSpells({ player, setPlayer, isEditMode, book = false }) {
   const { t } = useTranslate();
@@ -650,9 +652,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
         .map((s, i) => ({ ...s, _key: `${c.name}-${i}`, _at: i }))
         .filter((s) => s && (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
       // A–Z até a pessoa escolher a ordem em "Organizar".
-      // Ofensivos primeiro, depois os de suporte, sem mexer na ordem dentro de cada grupo.
-      const kinds = (list) => [...list.filter(isOffense), ...list.filter((s) => !isOffense(s))];
-      if (spells.length) out.push({ cls: c, spells: kinds(c.spellsOrdered ? spells : spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName)))) });
+      if (spells.length) out.push({ cls: c, spells: c.spellsOrdered ? spells : spells.sort(byName) });
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -670,6 +670,9 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
     if (filter === "sup") return !s.isOffensive && s.spellType !== "gamble";
     return true;
   };
+  // Uma lista só, sem separar por classe (há o filtro para isso). Com ordem própria em alguma classe, vale a de "Organizar".
+  const items = groups.filter((g) => !clsFilter || g.cls.name === clsFilter).flatMap((g) => g.spells.filter(match).map((s) => ({ s, cls: g.cls })));
+  if (!groups.some((g) => g.cls.spellsOrdered)) items.sort((a, b) => byName(a.s, b.s));
   const mp = player.stats?.mp;
   const bonus = magicBonus(player);
   const can = isEditMode && !!setPlayer;
@@ -808,7 +811,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
 
           {book && (
             <SpellBook
-              groups={groups.filter((g) => !clsFilter || g.cls.name === clsFilter).map((g) => ({ ...g, spells: g.spells.filter(match) })).filter((g) => g.spells.length)}
+              items={items}
               selected={page}
               onSelect={(k) => {
                 setPage(k);
@@ -821,23 +824,13 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
               footer={(s) => casting === s._key && <div className="mt-3">{footerOf(s)}</div>}
             />
           )}
-          {!book && groups.map(({ cls, spells }) => {
-            if (clsFilter && cls.name !== clsFilter) return null;
-            const list = spells.filter(match);
-            if (!list.length) return null;
-            return (
-              <div key={cls.name} className="flex flex-col gap-1">
-                {groups.length > 1 && (
-                  <p className="mb-1 flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                    <ClassBadge name={cls.name} look={cls.look} size="sm" level={parseInt(cls.lvl, 10) || 0} mastered={(parseInt(cls.lvl, 10) || 0) >= 10} />
-                    {t(cls.name)}
-                    <span className="h-px flex-1 bg-border" />
-                  </p>
-                )}
-                {list.map((s, i) => {
+          {!book && (
+            <SpellKinds
+              items={items}
+              row={({ s, cls }) => {
                   const action = actionOf(s, cls);
                   const footer = footerOf(s);
-                  return <React.Fragment key={s._key}><KindLabel list={list} i={i} />{s.spellType === "gamble" ? (
+                  return s.spellType === "gamble" ? (
                     <SpellMenu key={s._key} items={menuOf(s, cls)}><GambleCard spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} /></SpellMenu>
                   ) : (
                     <TextNumbers key={s._key} numbers={numbers} nh={spellNh(s, cls, numbers.skills, t)}>
@@ -864,12 +857,11 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                     />
                     </SpellMenu>
                     </TextNumbers>
-                  )}</React.Fragment>;
-                })}
-              </div>
-            );
-          })}
-          {groups.every((g) => !g.spells.some(match)) && <p className="py-3 text-center text-sm text-muted-foreground">Nenhum feitiço encontrado.</p>}
+                  );
+              }}
+            />
+          )}
+          {items.length === 0 && <p className="py-3 text-center text-sm text-muted-foreground">Nenhum feitiço encontrado.</p>}
         </div>
       </SectionCard>
     </div>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock, Cog, Crosshair, Dices, Droplet, HeartHandshake, Swords, Target, Zap } from "lucide-react";
+import { Clock, Cog, Crosshair, Dices, Droplet, ShieldPlus, Swords, Target, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { CelRow } from "@/components/shell/CelFx";
@@ -11,7 +11,6 @@ import { SPRING } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/motionPref";
 import { useMedia } from "@/hooks/useMedia";
 import attributes from "../../../libs/attributes";
-import { ClassBadge } from "../../../libs/classIcons";
 import { SpellTile, spellTileColor } from "../../../libs/spellIcons";
 import { damageType, spellDamageTypes } from "../../../libs/damageTypes";
 import { limitFromText } from "../../../libs/skillLimits";
@@ -40,43 +39,44 @@ const Art = ({ spell, cls, className, glyph }) =>
 /** A Aposta do Entropista é sempre ofensiva. */
 export const isOffense = (s) => !!s.isOffensive || isGamble(s);
 
-/** Título de "Ofensivos" ou "Suporte" quando `s` é o primeiro do tipo na lista (já ordenada assim). */
-export function KindLabel({ list, i }) {
-  const off = isOffense(list[i]);
-  if (i && isOffense(list[i - 1]) === off) return null;
-  const Icon = off ? Swords : HeartHandshake;
-  return (
-    <p className={cn("m-0 mb-1 flex items-center gap-1.5 px-2 text-xs font-semibold", i && "mt-2.5", off ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400")}>
-      <Icon aria-hidden="true" className="size-3.5" /> {off ? "Ofensivos" : "Suporte"}
-      <span className="font-normal tabular-nums text-muted-foreground">{list.filter((x) => isOffense(x) === off).length}</span>
-    </p>
-  );
-}
+const KINDS = [
+  { id: "off", label: "Ofensivos", icon: Zap, tone: "text-red-700 dark:text-red-400", glyph: "fill-current", test: isOffense },
+  { id: "sup", label: "Suporte", icon: ShieldPlus, tone: "text-emerald-700 dark:text-emerald-400", test: (s) => !isOffense(s) },
+];
+
+/** Os feitiços de todas as classes em dois grupos. `items`: [{ s, cls }], já na ordem; `row` desenha cada um. */
+export const SpellKinds = ({ items, row }) =>
+  KINDS.map(({ id, label, icon: Icon, tone, glyph, test }) => {
+    const list = items.filter((x) => test(x.s));
+    return list.length > 0 && (
+      <section key={id} aria-label={label} className="mb-3 last:mb-0">
+        <p className={cn("m-0 mb-1 flex items-center gap-1.5 px-2 text-xs font-semibold", tone)}>
+          <Icon aria-hidden="true" className={cn("size-3.5", glyph)} /> {label}
+          <span className="font-normal tabular-nums text-muted-foreground">{list.length}</span>
+        </p>
+        {list.map((x) => <React.Fragment key={x.s._key}>{row(x)}</React.Fragment>)}
+      </section>
+    );
+  });
 
 /** Botão direito (ou segurar, no celular) no feitiço. Sem `items`, só o conteúdo. */
 export const SpellMenu = ({ items, children }) => (items ? <CardContext items={items}>{children}</CardContext> : children);
 
-/** Índice do grimório: os feitiços de cada classe, com o custo do momento. `page`: a página aberta ali mesmo, embaixo da linha (celular). */
-function Index({ groups, selected, onSelect, player, page, menu }) {
+/** Índice do grimório: os feitiços em Ofensivos e Suporte, com o custo do momento. `page`: a página aberta ali mesmo, embaixo da linha (celular). */
+function Index({ items, selected, onSelect, player, page, menu }) {
   const reduce = useReducedMotion();
   const { t } = useTranslate();
   const have = player.stats?.mp?.current ?? 0;
   const [fx, setFx] = useState(null); // o elemento passa atrás da linha tocada e some
   return (
     <div className={cn("min-w-0", !page && "max-h-[36rem] overflow-y-auto pr-1 [scrollbar-width:thin]")}>
-      {groups.map(({ cls, spells }) => (
-        <section key={cls.name} aria-label={t(cls.name)} className="mb-3 last:mb-0">
-          {groups.length > 1 && (
-            <p className="m-0 mb-1 flex items-center gap-2 px-2 text-xs font-semibold text-muted-foreground">
-              <ClassBadge name={cls.name} look={cls.look} size="xs" /> {t(cls.name)}
-            </p>
-          )}
-          {spells.map((s, i) => {
+      <SpellKinds
+        items={items}
+        row={({ s, cls }) => {
             const on = s._key === selected;
             const cost = isGamble(s) ? Number(s.mp) || 0 : spellMp(s, player).mp;
             return (
-              <React.Fragment key={s._key}>
-              <KindLabel list={spells} i={i} />
+              <>
               <SpellMenu items={menu?.(s, cls)}>
               <button
                 type="button"
@@ -99,11 +99,10 @@ function Index({ groups, selected, onSelect, player, page, menu }) {
               </button>
               </SpellMenu>
               {page && on && page}
-              </React.Fragment>
+              </>
             );
-          })}
-        </section>
-      ))}
+        }}
+      />
     </div>
   );
 }
@@ -177,19 +176,18 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
 
 /**
  * Grimório aberto: o índice à esquerda e a página do feitiço escolhido à direita. No celular, a página abre embaixo da linha.
- * `groups`: já filtrados. `attrs`: dados atuais dos atributos. `action` e `footer` recebem o feitiço e a classe (botões e painel de preparo); `menu`, as ações do botão direito.
+ * `items`: [{ s, cls }], já filtrados e na ordem. `attrs`: dados atuais dos atributos. `action` e `footer` recebem o feitiço e a classe (botões e painel de preparo); `menu`, as ações do botão direito.
  */
-export default function SpellBook({ groups, selected, onSelect, player, attrs, action, footer, menu }) {
+export default function SpellBook({ items, selected, onSelect, player, attrs, action, footer, menu }) {
   const reduce = useReducedMotion();
   const narrow = useMedia("(max-width: 767px)");
   const [shut, setShut] = useState(false); // celular: tocar de novo na linha aberta fecha
-  const all = groups.flatMap((g) => g.spells.map((s) => ({ s, cls: g.cls })));
-  const cur = all.find((x) => x.s._key === selected) || all[0];
+  const cur = items.find((x) => x.s._key === selected) || items.find((x) => isOffense(x.s)) || items[0]; // a primeira da lista
   if (!cur) return null;
   if (narrow)
     return (
       <Index
-        groups={groups}
+        items={items}
         menu={menu}
         selected={shut ? null : cur.s._key}
         onSelect={(k) => {
@@ -202,7 +200,7 @@ export default function SpellBook({ groups, selected, onSelect, player, attrs, a
     );
   return (
     <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-4">
-      <Index groups={groups} selected={cur.s._key} onSelect={onSelect} player={player} menu={menu} />
+      <Index items={items} selected={cur.s._key} onSelect={onSelect} player={player} menu={menu} />
         <motion.div key={cur.s._key} initial={{ opacity: 0, x: reduce ? 0 : 14 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, opacity: { duration: 0.14 } }} className="min-w-0">
           <Page spell={cur.s} cls={cur.cls} player={player} attrs={attrs} action={action?.(cur.s, cur.cls)}>{footer?.(cur.s, cur.cls)}</Page>
         </motion.div>
