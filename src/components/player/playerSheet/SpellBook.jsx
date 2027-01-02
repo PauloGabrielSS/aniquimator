@@ -3,6 +3,8 @@ import { Clock, Cog, Crosshair, Dices, Droplet, Swords, Target, Zap } from "luci
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { CelRow } from "@/components/shell/CelFx";
+import { TextNumbers, usePlayerNumbers } from "@/components/shell/TextMath";
+import { spellNh } from "@/libs/textMath";
 import { InnerLine } from "@/components/shell/Frames";
 import { SPRING } from "@/lib/motion";
 import { useReducedMotion } from "@/lib/motionPref";
@@ -93,6 +95,7 @@ const Fact = ({ icon: Icon, label, children }) => (
 /** Página aberta: o feitiço inteiro, com o preparo embaixo. */
 function Page({ spell: s, cls, player, attrs, action, children }) {
   const { t } = useTranslate();
+  const numbers = usePlayerNumbers(player);
   const gamble = isGamble(s);
   const color = colorOf(s);
   const a1 = attributes[s.attr1]?.shortcaps;
@@ -140,7 +143,7 @@ function Page({ spell: s, cls, player, attrs, action, children }) {
       </dl>
       {gamble ? <div className="mt-4"><GambleTable gamble={s} size={size} compact /></div> : s.description?.trim() && (
         <div className="mt-4 border-t pt-4 text-[0.9375rem] leading-relaxed text-foreground/90" style={{ borderColor: `color-mix(in oklab, ${color} 25%, var(--border))` }}>
-          <Markdown terms>{s.description}</Markdown>
+          <TextNumbers numbers={numbers} nh={spellNh(s, cls, numbers.skills, t)}><Markdown terms>{s.description}</Markdown></TextNumbers>
         </div>
       )}
       {action && <div className="mt-auto flex items-center justify-end gap-2 pt-5">{action}</div>}

@@ -13,6 +13,7 @@ import { SectionCard } from "../informations/EditPlayerBasics";
 import { Markdown } from "../../shell/MarkdownField";
 import { SkillStars } from "../classes/PlayerClassCard";
 import { cascade } from "@/lib/moves";
+import { TextNumbers, usePlayerNumbers } from "@/components/shell/TextMath";
 import { InnerLine } from "@/components/shell/Frames";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import { readableOn } from "@/theme/build";
@@ -442,7 +443,7 @@ const USE_ICONS = { action: Zap, with: Layers, reaction: Undo2, outside: Compass
  * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
  * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
  */
-function SkillsByUse({ book = false, asked, groups, t, noTag = false, onPrepare, player, setPlayer, onMove }) {
+function SkillsByUse({ book = false, asked, groups, t, numbers, noTag = false, onPrepare, player, setPlayer, onMove }) {
   const [openId, setOpenId] = useState(null);
   const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${skill.at ?? i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
   const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
@@ -460,7 +461,7 @@ function SkillsByUse({ book = false, asked, groups, t, noTag = false, onPrepare,
         asked={asked}
         t={t}
         player={player}
-        page={(x, use) => <SkillPage x={x} use={use} t={t} noTag={noTag} player={player} setPlayer={setPlayer} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onMove={onMove && ((v) => (setOpenId(x.id), onMove(x, v)))} />}
+        page={(x, use) => <TextNumbers numbers={numbers} nh={x.skill.heroic ? null : Number(x.skill.currentLvl)}><SkillPage x={x} use={use} t={t} noTag={noTag} player={player} setPlayer={setPlayer} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onMove={onMove && ((v) => (setOpenId(x.id), onMove(x, v)))} /></TextNumbers>}
       />
     );
   return (
@@ -486,6 +487,7 @@ function SkillsByUse({ book = false, asked, groups, t, noTag = false, onPrepare,
         </section>
       ))}
       {cur && (
+        <TextNumbers numbers={numbers} nh={cur.skill.heroic ? null : Number(cur.skill.currentLvl)}>
         <SkillPanel
           open
           onOpenChange={(v) => !v && setOpenId(null)}
@@ -498,6 +500,7 @@ function SkillsByUse({ book = false, asked, groups, t, noTag = false, onPrepare,
           setPlayer={setPlayer}
           onMove={onMove && ((use) => onMove(cur, use))}
         />
+        </TextNumbers>
       )}
     </div>
   );
@@ -568,6 +571,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
   const [only, setOnly] = useState([]);
   const [asked, setAsked] = useState(null); // habilidade que a busca da ficha mandou abrir
   const [picked, setPicked] = useState(""); // classe escolhida na vitrine
+  const numbers = usePlayerNumbers(player);
   const list = useRef(null);
   const shownFor = useRef(picked);
   // Trocar de classe na vitrine: as habilidades entram em cascata (só aqui; nas abas, cansaria).
@@ -688,7 +692,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
             <Button size="sm" variant="ghost" onClick={() => setPicked("")}>Ver todas</Button>
           </div>
         )}
-        <div ref={list}><SkillsByUse book={showcase} asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} /></div>
+        <div ref={list}><SkillsByUse numbers={numbers} book={showcase} asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} /></div>
         {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{q || only.length ? "Nada encontrado." : "Nenhuma habilidade aprendida nesta classe."}</p>}
       </div>
     </SectionCard>

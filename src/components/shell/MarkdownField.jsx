@@ -1,5 +1,7 @@
-import React, { useLayoutEffect, useRef, useState } from "react";
-import { termComponents } from "./Term";
+import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { withTerms } from "./Term";
+import { useTextNumbers, withMath } from "./TextMath";
+import { joinMath } from "@/libs/textMath";
 import ReactMarkdown from "react-markdown";
 import { Bold, Brackets, Eye, Heading1, Heading2, Heading3, Italic, Link2, List, ListOrdered, Minus, PenLine, Quote } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -19,8 +21,22 @@ const TOOLS = [
 ];
 const BRACKET_TOOL = { id: "bracket", icon: Brackets, label: "Fórmula 【】 (ex.: 【AST + VON】)", wrap: ["【", "】"], placeholder: "AST + VON" };
 
-/** `terms`: marca termos de regra (Crise, Defesa, Lento…) com a explicação do glossário. */
+/**
+ * `terms`: marca termos de regra (Crise, Defesa, Lento…) com a explicação do glossário. Dentro de um `TextNumbers`
+ * (habilidades e feitiços da ficha), as contas com NH, nível e afins viram botões que mostram o valor.
+ */
 export function Markdown({ children, className, components, terms = false }) {
+  const numbers = useTextNumbers();
+  const [solved, setSolved] = useState(false);
+  const blocks = useMemo(() => {
+    if (!terms && !numbers) return undefined;
+    const wrap = (Tag) =>
+      function Block({ node: _n, ordered: _o, checked: _c, index: _i, children: kids, ...rest }) {
+        const done = numbers ? withMath(kids, numbers, solved, () => setSolved((v) => !v)) : kids;
+        return <Tag {...rest}>{terms ? withTerms(done) : done}</Tag>;
+      };
+    return { p: wrap("p"), li: wrap("li") };
+  }, [terms, numbers, solved]);
   return (
     <div
       className={cn(
@@ -28,7 +44,7 @@ export function Markdown({ children, className, components, terms = false }) {
         className
       )}
     >
-      <ReactMarkdown components={terms ? { ...termComponents(), ...components } : components}>{children}</ReactMarkdown>
+      <ReactMarkdown components={blocks ? { ...blocks, ...components } : components}>{numbers ? joinMath(children) : children}</ReactMarkdown>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { TextNumbers, usePlayerNumbers } from "@/components/shell/TextMath";
+import { spellNh } from "@/libs/textMath";
 import { useSpend } from "@/lib/spend";
 import ExpandSearch from "@/components/shell/ExpandSearch";
 import { useSheetJump } from "@/lib/sheetJump";
@@ -618,6 +620,7 @@ const FILTERS = [
 /** `book`: o grimório de duas páginas (`SpellBook`), no PC; senão, a lista de cartões. */
 export default function PlayerSpells({ player, setPlayer, isEditMode, book = false }) {
   const { t } = useTranslate();
+  const numbers = usePlayerNumbers(player);
   const [q, setQ] = useState("");
   const [finding, setFinding] = useState(false); // lupa do topo aberta (PC)
   const [filter, setFilter] = useState("all");
@@ -798,9 +801,9 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                   return s.spellType === "gamble" ? (
                     <GambleCard key={s._key} spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} />
                   ) : (
+                    <TextNumbers key={s._key} numbers={numbers} nh={spellNh(s, cls, numbers.skills, t)}>
                     <SpellDefault
                       cls={cls.name}
-                      key={s._key}
                       spell={s}
                       spellName={s.name}
                       mp={s.mp}
@@ -819,6 +822,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                       action={action}
                       footer={footer}
                     />
+                    </TextNumbers>
                   );
                 })}
               </div>
