@@ -251,15 +251,18 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
                 <label className="min-w-0"><span className={field}>Origem</span><Input value={info.origin || ""} maxLength={50} onChange={(e) => setInfo("origin", e.target.value)} className="h-9" /></label>
               </div>
             ) : (
-              <>
-                {info.identity && <p className="m-0 mt-2 text-sm break-words">{info.identity}</p>}
-                {(info.theme || info.origin) && (
-                  <dl className="m-0 mt-1 flex flex-wrap gap-x-5 gap-y-0.5 text-sm [&_dd]:m-0 [&_dd]:break-words [&_dt]:text-muted-foreground [&>div]:flex [&>div]:min-w-0 [&>div]:gap-1.5">
-                    {info.theme && <div><dt>Tema</dt><dd>{t(info.theme)}</dd></div>}
-                    {info.origin && <div><dt>Origem</dt><dd>{info.origin}</dd></div>}
-                  </dl>
-                )}
-              </>
+              (info.identity || info.theme || info.origin) && (
+                // Traços: caixa neutra do tamanho do texto, na mesma ordem.
+                <div data-traits className="mt-2 w-fit max-w-full rounded-[10px] bg-foreground/[0.06] px-3 py-2">
+                  {info.identity && <p className="m-0 text-sm font-medium break-words">{info.identity}</p>}
+                  {(info.theme || info.origin) && (
+                    <dl className={cn("m-0 flex flex-wrap gap-x-5 gap-y-0.5 text-sm [&_dd]:m-0 [&_dd]:break-words [&_dt]:text-muted-foreground [&>div]:flex [&>div]:min-w-0 [&>div]:gap-1.5", info.identity && "mt-1")}>
+                      {info.theme && <div><dt>Tema</dt><dd>{t(info.theme)}</dd></div>}
+                      {info.origin && <div><dt>Origem</dt><dd>{info.origin}</dd></div>}
+                    </dl>
+                  )}
+                </div>
+              )
             )}
           </div>
           <div className="@container col-span-2 min-w-0 @xl:col-span-1 @xl:col-start-2">
