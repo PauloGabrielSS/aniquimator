@@ -1,9 +1,7 @@
 import useDerived from "@/hooks/useDerived";
 import React, { useState } from "react";
-import { Camera, Plus, TriangleAlert } from "lucide-react";
+import { Camera, Diff, Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
-import { Balloon } from "@/components/ui/balloon";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { frameShadow } from "@/libs/charLook";
@@ -18,7 +16,7 @@ import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS } from "../../../libs/playerDerived";
 import { selfStatusList } from "../../../libs/selfEffects";
 import { ThemeInput } from "../informations/EditPlayerTraits";
-import { AffinityGrid, AttrTiles, BoostControls, ConditionIcons, DefenseTiles, Hint, LuxoCorners, PhotoDialog, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
+import { AffinityGrid, AttrTiles, ConditionIcons, DefenseTiles, Hint, LuxoCorners, PhotoDialog, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, stepBoost, useAttributeTest } from "./CharacterOverview";
 import { ExpCard } from "./ResourceInfo";
 import StatusDialog from "./StatusDialog";
 import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
@@ -128,7 +126,7 @@ const STAMPED = slot(true);
 const PLAIN = slot(false);
 const Slot = motion.span;
 
-function State({ player, setPlayer, can, effects, uid, d }) {
+function State({ player, setPlayer, can, effects, uid, d, adjust, onAdjust }) {
   const { t } = useTranslate();
   const [openKey, setOpenKey] = useState(null);
   const statuses = player.statuses || {};
@@ -167,9 +165,10 @@ function State({ player, setPlayer, can, effects, uid, d }) {
         {can && (
           <div className="flex shrink-0 items-center gap-1">
             <ConditionIcons player={player} setPlayer={setPlayer} d={d} />
-            <Balloon align="end" label="Aumentar ou diminuir atributos" trigger={<Button variant="outline" size="icon" aria-label="Aumentar ou diminuir atributos" title="Aumentar ou diminuir atributos" className="size-8 rounded-full sm:size-9"><Plus /></Button>}>
-              <BoostControls statuses={statuses} isEditMode setPlayer={setPlayer} />
-            </Balloon>
+            {/* Discreto: liga o − e o + nos quatro atributos, lá em cima. */}
+            <Hint title="Aumentar ou diminuir atributos" lines={[adjust ? "Clique para esconder os botões − e +." : "Mostra − e + em cada atributo (até 3 passos)."]}>
+              <button type="button" aria-label="Aumentar ou diminuir atributos" aria-pressed={adjust} onClick={onAdjust} className={cn("grid size-8 shrink-0 place-items-center rounded-full outline-none transition-[color,background-color,scale] focus-visible:ring-2 focus-visible:ring-ring active:scale-95 sm:size-9", adjust ? "bg-foreground/15 text-foreground" : "text-muted-foreground/60 hover:bg-muted hover:text-foreground")}><Diff className="size-4" /></button>
+            </Hint>
           </div>
         )}
       </div>
@@ -183,6 +182,9 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
   const luxo = useLuxo();
   const can = isEditMode && !!setPlayer;
   const edit = editing && can;
+  const [adjusting, setAdjust] = useState(false); // botão ± do Status: − e + nos atributos
+  const adjust = adjusting && can;
+  const base = edit && !adjust; // cadeado aberto: setas do dado base
   const d = useDerived(player);
   const test = useAttributeTest(player, setPlayer, isEditMode, d);
   const [photo, setPhoto] = useState(false);
@@ -265,15 +267,15 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
             )}
           </div>
           <div className="@container col-span-2 min-w-0 @xl:col-span-1 @xl:col-start-2">
-            <div className={cn("mt-4 grid grid-cols-4", edit ? "gap-2" : "rounded-xl border")}>
-              <AttrTiles band d={d} selection={test.selection} onToggle={test.toggleAttr} onStep={edit ? stepAttr : undefined} />
+            <div className={cn("mt-4 grid grid-cols-4", base ? "gap-2" : "rounded-xl border")}>
+              <AttrTiles band d={d} selection={test.selection} onToggle={test.toggleAttr} onStep={base ? stepAttr : undefined} boosts={player.statuses} onBoost={adjust ? (key, dir) => stepBoost(setPlayer, key, dir) : undefined} />
             </div>
             <div className="mt-2 grid grid-cols-3 gap-2">
               <DefenseTiles band d={d} sizes={test.sizes} player={player} />
             </div>
           </div>
         </div>
-        <State player={player} setPlayer={setPlayer} can={can} effects={effects} uid={uid} d={d} />
+        <State player={player} setPlayer={setPlayer} can={can} effects={effects} uid={uid} d={d} adjust={adjust} onAdjust={() => setAdjust((v) => !v)} />
         {/* No pé do card, na largura toda: em cima, os dados terminam junto com o retrato. */}
         <div role="group" aria-label="Afinidades de dano" className="pb-3 pt-3">
           <AffinityGrid slim player={player} setPlayer={setPlayer} isEditMode={can} effects={effects} className="grid-cols-9 [&>:last-child]:border-r-0" />

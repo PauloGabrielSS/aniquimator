@@ -1291,13 +1291,16 @@ export default function CharacterOverview({ player, setPlayer, isEditMode, hideS
   );
 }
 
+/** Soma passos ao aumento (ou à diminuição) de um atributo; zerado, sai dos status. */
+export const stepBoost = (setPlayer, key, dir) =>
+  setPlayer((p) => {
+    const v = boostSteps(boostSteps(p.statuses?.[key]) + dir);
+    return { ...p, statuses: { ...(p.statuses || {}), [key]: v || false } };
+  });
+
 /** Aumentos e diminuições de atributo, em passos de dado. */
 export function BoostControls({ statuses, isEditMode, setPlayer }) {
-  const setBoost = (key, n) => {
-    if (!isEditMode) return;
-    const v = Math.max(-BOOST_MAX, Math.min(BOOST_MAX, n));
-    setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: v === 0 ? false : v } }));
-  };
+  const step = (key, dir) => isEditMode && stepBoost(setPlayer, key, dir);
   return (
       <div className="mt-2 flex flex-wrap items-center gap-1.5">
         <span className="mr-1 text-[0.6875rem] font-medium text-muted-foreground">Aumentos:</span>
@@ -1324,7 +1327,7 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
                     type="button"
                     aria-label={`Diminuir ${b.attr}`}
                     disabled={n <= -BOOST_MAX}
-                    onClick={() => setBoost(b.key, n - 1)}
+                    onClick={() => step(b.key, -1)}
                     className="grid size-6 place-items-center rounded-l-full hover:bg-foreground/10 disabled:opacity-30"
                   >
                     <Minus className="size-3" />
@@ -1340,7 +1343,7 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
                     type="button"
                     aria-label={`Aumentar ${b.attr}`}
                     disabled={n >= BOOST_MAX}
-                    onClick={() => setBoost(b.key, n + 1)}
+                    onClick={() => step(b.key, 1)}
                     className="grid size-6 place-items-center rounded-r-full hover:bg-foreground/10 disabled:opacity-30"
                   >
                     <Plus className="size-3" />
@@ -1355,9 +1358,25 @@ export function BoostControls({ statuses, isEditMode, setPlayer }) {
 }
 
 /** `band`: os quatro numa faixa só, com o nome inteiro; o dado de origem fica na dica. */
-export function AttrTiles({ d, selection = [], onToggle, onStep, band = false }) {
+export function AttrTiles({ d, selection = [], onToggle, onStep, band = false, boosts, onBoost }) {
   return ATTRS.map((a) => {
     const at = d.attrs[a.short];
+    if (onBoost) {
+      // Ajuste ligado (botão ±): metade esquerda diminui, metade direita aumenta. Mesma altura de sempre, para nada pular.
+      const n = boostSteps(boosts?.[a.up]);
+      const half = "absolute inset-y-0 flex w-1/2 items-center px-1.5 text-muted-foreground outline-none transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring active:bg-foreground/10 disabled:opacity-30 @md:px-3";
+      return (
+        <div key={a.short} role="group" aria-label={`${at.name} d${at.current}${n ? `, ${boostText(n)}` : ""}`} className="relative flex min-w-0 select-none flex-col items-center justify-center overflow-hidden border-r px-2 py-2.5 first:rounded-l-xl last:rounded-r-xl last:border-r-0">
+          <button type="button" aria-label={`Diminuir ${a.short}`} title={`Diminuir ${at.name}`} disabled={n <= -BOOST_MAX} onClick={() => onBoost(a.up, -1)} className={cn(half, "left-0")}><Minus className="size-3.5 animate-in fade-in" /></button>
+          <button type="button" aria-label={`Aumentar ${a.short}`} title={`Aumentar ${at.name}`} disabled={n >= BOOST_MAX} onClick={() => onBoost(a.up, 1)} className={cn(half, "right-0 justify-end")}><Plus className="size-3.5 animate-in fade-in" /></button>
+          <span className="pointer-events-none relative text-[0.6875rem] font-semibold tracking-wide text-muted-foreground">
+            {at.name}
+            {n !== 0 && <span className={cn("ml-1", n > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-700 dark:text-rose-400")}>{n > 0 ? `+${n}` : `−${-n}`}</span>}
+          </span>
+          <span className={cn("pointer-events-none relative text-2xl font-semibold leading-tight tabular-nums", at.current < at.base ? "text-rose-700 dark:text-rose-400" : at.current > at.base && "text-emerald-700 dark:text-emerald-400")}><Roll value={at.current}>d{at.current}</Roll></span>
+        </div>
+      );
+    }
     if (onStep) {
       // Cadeado aberto: setas mudam o dado base (d6 a d12); o teste de atributo fica para depois.
       return (

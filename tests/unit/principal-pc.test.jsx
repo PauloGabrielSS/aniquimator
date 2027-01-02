@@ -64,7 +64,7 @@ it("a barra do alto é o único lugar dos números e ajusta PV, Fabula e zênite
   await close();
 });
 
-it("o Status deixa as condições à vista, põe e tira no toque, e os aumentos ficam no +", async () => {
+it("o Status deixa as condições à vista, põe e tira no toque, e o ± liga − e + nos atributos", async () => {
   const { box, close } = await put({ start: hero() });
   const state = () => by(box, "Status");
   const conds = () => by(box, "Condições");
@@ -78,10 +78,17 @@ it("o Status deixa as condições à vista, põe e tira no toque, e os aumentos 
   expect(now.statuses.slow).toBe(false);
   await click(by(box, "Atordoado"));
   expect(now.statuses.dazed).toBe(true);
+  expect(by(box, "Aumentar VIG")).toBeNull();
   await click(by(box, "Aumentar ou diminuir atributos"));
-  await click(by(document, "Aumentar VIG"));
+  await click(by(box, "Diminuir VIG"));
+  expect(now.statuses.migUp).toBe(-1);
+  await click(by(box, "Aumentar VIG"));
+  expect(now.statuses.migUp).toBe(false);
+  await click(by(box, "Aumentar VIG"));
   expect(now.statuses.migUp).toBe(1);
   expect(state().querySelector(`button[aria-label*="VIG"]`)).toBeTruthy(); // efeito: só o ícone, com o nome no rótulo
+  await click(by(box, "Aumentar ou diminuir atributos"));
+  expect(by(box, "Aumentar VIG")).toBeNull();
   await close();
 });
 
