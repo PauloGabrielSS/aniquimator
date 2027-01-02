@@ -200,7 +200,19 @@ export default function Home() {
               <a className="underline underline-offset-2 hover:text-foreground" href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">
                 CC BY 3.0
               </a>
-              .
+              . Ícones das condições:{" "}
+              <a className="underline underline-offset-2 hover:text-foreground" href="https://phosphoricons.com" target="_blank" rel="noreferrer">
+                Phosphor Icons
+              </a>{" "}
+              (MIT) e{" "}
+              <a className="underline underline-offset-2 hover:text-foreground" href="https://www.figma.com/community/file/1166831539721848736" target="_blank" rel="noreferrer">
+                Solar
+              </a>{" "}
+              (480 Design,{" "}
+              <a className="underline underline-offset-2 hover:text-foreground" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+                CC BY 4.0
+              </a>
+              ).
             </p>
             <p>
               Efeitos sonoros do Pixabay:{" "}
