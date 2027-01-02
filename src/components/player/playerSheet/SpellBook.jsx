@@ -23,6 +23,8 @@ import { castKind, spellColor } from "../spells/CastFlash";
 
 const isGamble = (s) => s.spellType === "gamble";
 const nameOf = (s, t) => (isGamble(s) ? s.spellName || s.name || "Aposta" : s.name === "New Spell" ? "Novo feitiço" : t(s.name || s.spellName || "Feitiço"));
+/** A mesma cor do fundo do ícone; pinta também a linha escolhida e a página. */
+const colorOf = (s) => (isGamble(s) ? "#7c3aed" : spellTileColor(s) || "var(--primary)");
 const shape = (s, cls) => (s.isMagisphere ? "Tinkerer" : cls.name);
 const Art = ({ spell, cls, className, glyph }) =>
   isGamble(spell) ? (
@@ -59,7 +61,8 @@ function Index({ groups, selected, onSelect, player, page }) {
                   setFx(closing ? null : { key: s._key, n: (fx?.n || 0) + 1, width: e.currentTarget.offsetWidth });
                   onSelect(s._key);
                 }}
-                className={cn("relative isolate flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", page && "min-h-12", on ? cn("bg-primary/15", !page && "translate-x-1") : "hover:bg-muted/60")}
+                className={cn("relative isolate flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring", page && "min-h-12", on ? !page && "translate-x-1" : "hover:bg-muted/60")}
+                style={on ? { background: `color-mix(in oklab, ${colorOf(s)} 30%, var(--card))` } : undefined}
               >
                 {fx?.key === s._key && <CelRow key={fx.n} kind={castKind(s, t)} color={spellColor(s, t)} width={fx.width} />}
                 <Art spell={s} cls={cls} className="size-7 rounded-lg" glyph="size-4" />
@@ -90,7 +93,7 @@ const Fact = ({ icon: Icon, label, children }) => (
 function Page({ spell: s, cls, player, attrs, action, children }) {
   const { t } = useTranslate();
   const gamble = isGamble(s);
-  const color = gamble ? "#7c3aed" : spellTileColor(s) || "var(--primary)";
+  const color = colorOf(s);
   const a1 = attributes[s.attr1]?.shortcaps;
   const a2 = attributes[s.attr2]?.shortcaps;
   const crisisMp = s.crisisMp === "" || s.crisisMp == null ? null : Number(s.crisisMp);
