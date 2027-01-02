@@ -24,7 +24,7 @@ import attributes from "../../../libs/attributes";
 import { ClassBadge, classColor } from "../../../libs/classIcons";
 import ShowToTable from "../../table/ShowToTable";
 import { AddSpell } from "./SpellSlots";
-import SpellBook, { SpellMenu } from "./SpellBook";
+import SpellBook, { isOffense, KindLabel, SpellMenu } from "./SpellBook";
 import SpellDefault from "../spells/SpellDefault";
 import { GambleTable, gambleTone } from "../spells/SpellEntropistGamble";
 import { motion } from "motion/react";
@@ -650,7 +650,9 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
         .map((s, i) => ({ ...s, _key: `${c.name}-${i}`, _at: i }))
         .filter((s) => s && (s.spellType === "default" || s.spellType === "gamble") && s.showInPlayerSheet !== false);
       // A–Z até a pessoa escolher a ordem em "Organizar".
-      if (spells.length) out.push({ cls: c, spells: c.spellsOrdered ? spells : spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName))) });
+      // Ofensivos primeiro, depois os de suporte, sem mexer na ordem dentro de cada grupo.
+      const kinds = (list) => [...list.filter(isOffense), ...list.filter((s) => !isOffense(s))];
+      if (spells.length) out.push({ cls: c, spells: kinds(c.spellsOrdered ? spells : spells.sort((a, b) => String(a.name || a.spellName).localeCompare(String(b.name || b.spellName)))) });
     });
     return out;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -832,10 +834,10 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                     <span className="h-px flex-1 bg-border" />
                   </p>
                 )}
-                {list.map((s) => {
+                {list.map((s, i) => {
                   const action = actionOf(s, cls);
                   const footer = footerOf(s);
-                  return s.spellType === "gamble" ? (
+                  return <React.Fragment key={s._key}><KindLabel list={list} i={i} />{s.spellType === "gamble" ? (
                     <SpellMenu key={s._key} items={menuOf(s, cls)}><GambleCard spell={s} action={action} footer={footer} size={currentAttributes(player)[s.attr]} /></SpellMenu>
                   ) : (
                     <TextNumbers key={s._key} numbers={numbers} nh={spellNh(s, cls, numbers.skills, t)}>
@@ -862,7 +864,7 @@ export default function PlayerSpells({ player, setPlayer, isEditMode, book = fal
                     />
                     </SpellMenu>
                     </TextNumbers>
-                  );
+                  )}</React.Fragment>;
                 })}
               </div>
             );

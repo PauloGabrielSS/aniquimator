@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Clock, Cog, Crosshair, Dices, Droplet, Swords, Target, Zap } from "lucide-react";
+import { Clock, Cog, Crosshair, Dices, Droplet, HeartHandshake, Swords, Target, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
 import { CelRow } from "@/components/shell/CelFx";
@@ -37,6 +37,22 @@ const Art = ({ spell, cls, className, glyph }) =>
     <SpellTile spell={spell} cls={shape(spell, cls)} className={className} glyph={glyph} />
   );
 
+/** A Aposta do Entropista é sempre ofensiva. */
+export const isOffense = (s) => !!s.isOffensive || isGamble(s);
+
+/** Título de "Ofensivos" ou "Suporte" quando `s` é o primeiro do tipo na lista (já ordenada assim). */
+export function KindLabel({ list, i }) {
+  const off = isOffense(list[i]);
+  if (i && isOffense(list[i - 1]) === off) return null;
+  const Icon = off ? Swords : HeartHandshake;
+  return (
+    <p className={cn("m-0 mb-1 flex items-center gap-1.5 px-2 text-xs font-semibold", i && "mt-2.5", off ? "text-red-700 dark:text-red-400" : "text-emerald-700 dark:text-emerald-400")}>
+      <Icon aria-hidden="true" className="size-3.5" /> {off ? "Ofensivos" : "Suporte"}
+      <span className="font-normal tabular-nums text-muted-foreground">{list.filter((x) => isOffense(x) === off).length}</span>
+    </p>
+  );
+}
+
 /** Botão direito (ou segurar, no celular) no feitiço. Sem `items`, só o conteúdo. */
 export const SpellMenu = ({ items, children }) => (items ? <CardContext items={items}>{children}</CardContext> : children);
 
@@ -55,11 +71,12 @@ function Index({ groups, selected, onSelect, player, page, menu }) {
               <ClassBadge name={cls.name} look={cls.look} size="xs" /> {t(cls.name)}
             </p>
           )}
-          {spells.map((s) => {
+          {spells.map((s, i) => {
             const on = s._key === selected;
             const cost = isGamble(s) ? Number(s.mp) || 0 : spellMp(s, player).mp;
             return (
               <React.Fragment key={s._key}>
+              <KindLabel list={spells} i={i} />
               <SpellMenu items={menu?.(s, cls)}>
               <button
                 type="button"

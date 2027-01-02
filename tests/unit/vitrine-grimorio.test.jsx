@@ -76,9 +76,14 @@ it("os aprendidos ficam abertos embaixo, e o + prepara aquele símbolo", async (
 
 it("o grimório abre a página do feitiço escolhido e prepara nela", async () => {
   const { box, close } = await put(PlayerSpells, { book: true });
-  expect(box.querySelector("article").textContent).toContain("Texto de Aceleração.");
-  await click(button(box, "Clarão"));
+  // Ofensivos primeiro, e a página já abre no primeiro da lista.
+  const list = box.textContent;
+  expect(list.indexOf("Ofensivos")).toBeLessThan(list.indexOf("Clarão"));
+  expect(list.indexOf("Clarão")).toBeLessThan(list.indexOf("Suporte1"));
+  expect(list.indexOf("Suporte1")).toBeLessThan(list.indexOf("Aceleração"));
   expect(box.querySelector("article").textContent).toContain("Texto de Clarão.");
+  await click(button(box, "Aceleração"));
+  expect(box.querySelector("article").textContent).toContain("Texto de Aceleração.");
   expect(box.querySelectorAll("article").length).toBe(1);
   await click(button(box.querySelector("article"), "Preparar"));
   expect(button(box.querySelector("article"), "Fechar")).toBeTruthy();
