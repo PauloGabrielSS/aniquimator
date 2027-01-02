@@ -922,7 +922,7 @@ const dados: Scene = {
           c.translate(x + m[0] * d.s, y + m[1] * d.s);
           c.transform(v[0], v[1], -u[0], -u[1], 0, 0);
           c.fillStyle = rgba(color, (0.55 + 0.35 * lit) * a * n[2]);
-          c.font = `700 ${d.s * [0.5, 0.75, 0.48, 0.42, 0.46, 0.3][d.kind]}px Antonio, Inter, sans-serif`;
+          c.font = `700 ${d.s * [0.5, 0.75, 0.48, 0.42, 0.46, 0.3][d.kind]}px Figtree, Inter, sans-serif`;
           c.textAlign = "center";
           c.textBaseline = "middle";
           c.fillText(String(i + 1), 0, 0);
