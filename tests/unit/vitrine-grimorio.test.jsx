@@ -25,10 +25,10 @@ const hero = {
   ],
 };
 let now;
-const put = async (El, props) => {
+const put = async (El, props, start = hero) => {
   const box = document.body.appendChild(document.createElement("div"));
   const root = createRoot(box);
-  const Box = () => { const [p, set] = useState(hero); now = p; return <El player={p} setPlayer={set} isEditMode {...props} />; };
+  const Box = () => { const [p, set] = useState(start); now = p; return <El player={p} setPlayer={set} isEditMode {...props} />; };
   await act(async () => root.render(<TooltipProvider><MemoryRouter><Box /></MemoryRouter></TooltipProvider>));
   return { box, close: () => act(async () => (root.unmount(), box.remove())) };
 };
@@ -122,4 +122,21 @@ it("o + de nova classe só aparece com nível livre", async () => {
   expect(button(b.box, "Nova classe")).toBeTruthy();
   await b.close();
   hero.lvl = levels;
+});
+
+it("as habilidades abrem como grimório: índice por uso e a página da escolhida, com o uso marcado nos dois", async () => {
+  const mine = { ...hero, classes: [{ name: "Minha", isHomebrew: true, lvl: 5, skills: [
+    { skillName: "Alarde", currentLvl: 1, maxLvl: 3, description: "Use uma ação para gritar.", use: "action" },
+    { skillName: "Brio", currentLvl: 1, maxLvl: 1, description: "Uma vez por cena, você ignora uma condição.", use: "reaction" },
+  ], spells: [] }] };
+  const { box, close } = await put(PlayerSkills, { showcase: true }, mine);
+  const page = () => box.querySelector("article");
+  expect(page().getAttribute("aria-label")).toBe("Alarde"); // a primeira já vem aberta no PC
+  const row = () => button(box.querySelector('[aria-label="Reações e gatilhos"]'), "Brio");
+  await click(row());
+  expect(page().textContent).toContain("ignora uma condição");
+  await click(button(page(), "Marcar como usada"));
+  expect(row().textContent).toContain("Usada");
+  expect(page().querySelector("[data-full]")).toBeNull();
+  await close();
 });

@@ -2,6 +2,8 @@ import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from "re
 import { Check, Compass, Crown, Infinity as InfinityIcon, Layers, Plus, RotateCcw, Search, Swords, Undo2, Zap } from "lucide-react";
 import { motion } from "motion/react";
 import { SPRING } from "@/lib/motion";
+import { useReducedMotion } from "@/lib/motionPref";
+import { useMedia } from "@/hooks/useMedia";
 import useHold, { HOLD_FILL } from "@/hooks/useHold";
 import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
 import SkillPrep, { canPrepare } from "./SkillPrep";
@@ -304,21 +306,153 @@ const SKILL_FILTERS = [
   { id: "limit", label: "Com limite de uso", test: (s, info) => !!info.limit?.key },
 ];
 
+// Quando se usa, por forma e cor: dá para reconhecer o grupo sem ler (e sem depender só da cor).
+const USE_MARKS = {
+  action: ["#10b981", <circle key="m" cx="6" cy="6" r="5" />],
+  with: ["#f97316", <path key="m" d="M6 1 11.5 11H.5Z" />],
+  reaction: ["#a855f7", <path key="m" d="M6 .3 11.7 6 6 11.7.3 6Z" />],
+  outside: ["#64748b", <rect key="m" x="1.5" y="1.5" width="9" height="9" rx="1.5" />],
+  passive: ["#0ea5e9", <path key="m" d="M4.3 1h3.4v3.3H11v3.4H7.7V11H4.3V7.7H1V4.3h3.3Z" />],
+};
+const UseMark = ({ use, className }) => <svg viewBox="0 0 12 12" aria-hidden="true" className={cn("shrink-0", className)} style={{ fill: USE_MARKS[use][0] }}>{USE_MARKS[use][1]}</svg>;
+
+/** Emblema redondo na cor da classe, como os da vitrine. Gasta, a cor escorre; quando volta (novo turno, nova cena…), enche de novo. */
+const Medal = ({ skill, used, className, glyph }) => (
+  <span aria-hidden="true" className={cn("relative grid shrink-0 place-items-center overflow-hidden rounded-full border border-[color-mix(in_oklab,var(--cls)_60%,var(--card))] bg-[color-mix(in_oklab,var(--foreground)_7%,var(--card))]", className)}>
+    <motion.span data-full={!used || undefined} className="absolute inset-0 origin-bottom bg-[color-mix(in_oklab,var(--cls)_22%,var(--card))] dark:bg-[color-mix(in_oklab,var(--cls)_34%,var(--card))]" initial={false} animate={{ scaleY: used ? 0 : 1 }} transition={SPRING} />
+    <SkillGlyph skill={skill} className={cn("relative transition-[color,opacity] duration-300", glyph, used ? "text-muted-foreground opacity-60" : INK)} />
+  </span>
+);
+
+/** Página da habilidade escolhida: o texto inteiro, com o preparo e o uso embaixo. Tem a altura do texto. */
+function SkillPage({ x, use, t, player, setPlayer, onPrepare, onMove, noTag }) {
+  const { skill, group, tag } = x;
+  const info = skillInfo(skill, t);
+  const { name, desc, limit, targets } = info;
+  const max = Math.min(10, skill.maxLvl || skill.currentLvl || 1);
+  const when = USE_GROUPS.find((g) => g.id === use);
+  return (
+    <article aria-label={name} style={paint(skill, group)} className="flex min-w-0 flex-col rounded-xl border border-[color-mix(in_oklab,var(--cls)_30%,var(--border))] bg-[color-mix(in_oklab,var(--cls)_15%,var(--card))] p-4 sm:p-5">
+      <div className="flex items-start gap-4">
+        <Medal skill={skill} used={isUsed(player, skill)} className="size-14 max-md:hidden" glyph="size-8" />
+        <div className="min-w-0 flex-1">
+          <h4 className="m-0 text-xl font-bold leading-tight break-words">{name}</h4>
+          <div className={cn("mt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-medium", INK)}>
+            {skill.heroic ? <span className="flex items-center gap-1"><Crown className="size-3.5" /> Heroica</span> : <SkillStars current={skill.currentLvl} max={max} size="size-4" plain />}
+            {!skill.heroic && !noTag && tag && <span>{tag}</span>}
+            <TargetBadges targets={targets} />
+            {limit?.key && <span className="text-xs font-semibold text-amber-700 dark:text-amber-300">{shortLimit(limit.key)}</span>}
+          </div>
+          <p className="m-0 mt-1.5 flex items-center gap-1.5 text-xs text-muted-foreground"><UseMark use={use} className="size-2.5" /> <span title={when.hint}>{when.label}</span></p>
+        </div>
+      </div>
+      <div className="mt-4 border-t border-[color-mix(in_oklab,var(--cls)_25%,var(--border))] pt-4 text-[0.9375rem] leading-relaxed text-foreground/90">
+        {desc?.trim() ? <Markdown terms>{desc}</Markdown> : <p className="m-0 text-sm text-muted-foreground">Sem descrição.</p>}
+        {limit?.note && <p className="m-0 mt-3 text-xs text-muted-foreground">{limit.note}</p>}
+      </div>
+      {setPlayer && (
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          {onMove && <MoveUse skill={skill} desc={desc} onMove={onMove} className="mr-auto" />}
+          <ShowSkill skill={skill} info={info} tag={tag} cls={group} player={player} />
+          <UseToggle skill={skill} limit={limit} player={player} setPlayer={setPlayer} full />
+          <PrepareButton skill={skill} desc={desc} onPrepare={onPrepare} />
+        </div>
+      )}
+    </article>
+  );
+}
+
+/**
+ * Habilidades como um grimório (ficha Moderna): o índice por uso à esquerda e a página da escolhida à direita, que
+ * acompanha a rolagem. No celular, a página abre embaixo da linha tocada.
+ */
+function SkillBook({ by, cur, onSelect, asked, page, t, player }) {
+  const reduce = useReducedMotion();
+  const narrow = useMedia("(max-width: 767px)");
+  const groups = USE_GROUPS.filter((u) => by[u.id].length);
+  const shown = cur || (narrow ? null : by[groups[0]?.id]?.[0]);
+  const open = useRef(null);
+  // A busca da ficha mandou abrir: no celular a linha pode estar lá embaixo.
+  useEffect(() => {
+    if (asked && narrow) open.current?.scrollIntoView?.({ block: "center" });
+  }, [asked, narrow, cur?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!groups.length) return null;
+  const index = (
+    <div className="min-w-0">
+      {groups.map((u) => (
+        <section key={u.id} aria-label={u.label} className="mb-4 last:mb-0">
+          <p className="m-0 mb-1 flex items-center gap-2 px-2 text-xs font-semibold text-muted-foreground" title={u.hint}>
+            <UseMark use={u.id} className="size-2.5" /> {u.label} <span className="font-normal tabular-nums">{by[u.id].length}</span>
+          </p>
+          <ul className="m-0 list-none p-0">
+            {by[u.id].map((x) => {
+              const on = x.id === shown?.id;
+              const { name } = skillInfo(x.skill, t);
+              const used = isUsed(player, x.skill);
+              const max = x.skill.maxLvl || 1;
+              return (
+                <li key={x.id} data-skill-card ref={on ? open : undefined} style={paint(x.skill, x.group)}>
+                  <button
+                    type="button"
+                    {...(narrow ? { "aria-expanded": on } : { "aria-pressed": on })}
+                    title={x.tag || "Heroica"}
+                    onClick={() => onSelect(narrow && on ? null : x.id)}
+                    className={cn("flex w-full items-center gap-3 rounded-lg px-2 py-1.5 text-left text-sm outline-none transition-[background-color,translate] focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring max-md:min-h-12", on ? "bg-[color-mix(in_oklab,var(--cls)_30%,var(--card))] md:translate-x-1" : "hover:bg-muted/60")}
+                  >
+                    <Medal skill={x.skill} used={used} className="size-7" glyph="size-4" />
+                    <span className={cn("min-w-0 flex-1 truncate", on ? "font-semibold" : "font-medium", used && "text-muted-foreground")}>{name}</span>
+                    {used ? <span className="shrink-0 text-xs font-medium text-muted-foreground">Usada</span> : x.skill.heroic ? <Crown aria-label="Heroica" className="size-3.5 shrink-0 text-amber-600 dark:text-amber-400" /> : max > 1 && <span className="shrink-0 text-xs tabular-nums text-muted-foreground" aria-label={`Nível ${x.skill.currentLvl} de ${max}`}>{x.skill.currentLvl}/{max}</span>}
+                  </button>
+                  {narrow && on && <div className="mb-2 mt-1">{page(x, u.id)}</div>}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
+  if (narrow) return index;
+  const use = groups.find((u) => by[u.id].some((x) => x.id === shown.id)).id;
+  return (
+    <div className="grid grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] gap-4">
+      {index}
+      <div className="min-w-0">
+        <motion.div key={shown.id} initial={{ opacity: 0, x: reduce ? 0 : 14 }} animate={{ opacity: 1, x: 0 }} transition={{ ...SPRING, opacity: { duration: 0.14 } }} className="top-[calc(8.75rem+var(--aniq-sheet-head,140px))] [@media(min-height:800px)]:sticky">
+          {page(shown, use)}
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
 const USE_ICONS = { action: Zap, with: Layers, reaction: Undo2, outside: Compass, passive: InfinityIcon };
 
 /**
  * Lista "Por uso": o que dá para fazer agora, em vez de por classe. A janela fica
  * aqui em cima, para não fechar quando a habilidade muda de grupo ("Mostrar em").
  */
-function SkillsByUse({ asked, groups, t, noTag = false, onPrepare, player, setPlayer, onMove }) {
+function SkillsByUse({ book = false, asked, groups, t, noTag = false, onPrepare, player, setPlayer, onMove }) {
   const [openId, setOpenId] = useState(null);
-  const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
+  const all = groups.flatMap((g) => g.skills.map((skill, i) => ({ id: `${g.key}:${skill.skillName}:${skill.at ?? i}`, skill, group: g.key, tag: skill.heroic ? null : g.name })));
   const by = Object.fromEntries(USE_GROUPS.map((u) => [u.id, []]));
   all.forEach((x) => by[useOf(x.skill, skillInfo(x.skill, t).desc)].push(x));
   const cur = all.find((x) => x.id === openId);
   useEffect(() => {
     if (asked) setOpenId(all.find((x) => x.skill.skillName === asked.name && x.group === asked.cls)?.id || null);
   }, [asked]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (book)
+    return (
+      <SkillBook
+        by={by}
+        cur={cur}
+        onSelect={setOpenId}
+        asked={asked}
+        t={t}
+        player={player}
+        page={(x, use) => <SkillPage x={x} use={use} t={t} noTag={noTag} player={player} setPlayer={setPlayer} onPrepare={onPrepare && (() => onPrepare(x.skill, x.group))} onMove={onMove && ((v) => (setOpenId(x.id), onMove(x, v)))} />}
+      />
+    );
   return (
     <div className="space-y-4">
       {USE_GROUPS.filter((u) => by[u.id].length).map((u) => (
@@ -450,7 +584,8 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
         const skills = (c.skills || [])
           .filter((s) => s.currentLvl > 0)
           .map((s) => ({ ...s, isHomebrew }))
-          .sort((a, b) => a.skillName.localeCompare(b.skillName));
+          .sort((a, b) => a.skillName.localeCompare(b.skillName))
+          .map((s, at) => ({ ...s, at })); // `at` mantém a escolhida quando a busca filtra a lista
         if (c.heroic?.name) {
           skills.push({ skillName: c.heroic.name, description: c.heroic.description, currentLvl: 1, heroic: true, use: c.heroic.use, known: HEROIC_NAMES.has(c.heroic.name), isHomebrew: true });
         }
@@ -499,6 +634,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
   return (
     <SectionCard
       icon={Swords}
+      className={showcase ? "overflow-clip" : undefined} // `hidden` impediria a página da habilidade de acompanhar a rolagem
       meter={showcase ? { value: spent, max: Number(player.lvl) || 0 } : undefined}
       title={showcase ? "Classes e habilidades" : "Habilidades"}
       subtitle={showcase ? `${spent} de ${player.lvl} ${Number(player.lvl) === 1 ? "nível distribuído" : "níveis distribuídos"} · ${total} habilidade${total === 1 ? "" : "s"}` : `${total} habilidade${total === 1 ? "" : "s"} · toque numa para ler`}
@@ -542,7 +678,7 @@ export default function PlayerSkills({ player, setPlayer, isEditMode, showcase =
             <Button size="sm" variant="ghost" onClick={() => setPicked("")}>Ver todas</Button>
           </div>
         )}
-        <div ref={list}><SkillsByUse asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} /></div>
+        <div ref={list}><SkillsByUse book={showcase} asked={asked} noTag={!!shownClass} groups={filtered} t={t} onPrepare={prepare} player={player} setPlayer={canSelf} onMove={moveUse} /></div>
         {filtered.length === 0 && <p className="py-4 text-center text-sm text-muted-foreground">{q || only.length ? "Nada encontrado." : "Nenhuma habilidade aprendida nesta classe."}</p>}
       </div>
     </SectionCard>
