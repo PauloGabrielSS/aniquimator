@@ -11,7 +11,7 @@ import { SPRING } from "@/lib/motion";
 import { useLuxo } from "@/lib/look";
 import { cn } from "@/lib/utils";
 import { CelPortrait } from "@/components/shell/CelFx";
-import { CONCAVE, ConcaveFrame, TitledFrame } from "@/components/shell/Frames";
+import { InnerLine, TitledFrame } from "@/components/shell/Frames";
 import avatar_image from "../../avatar.jpg";
 import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS } from "../../../libs/playerDerived";
@@ -206,8 +206,8 @@ export default function SheetHome({ player, setPlayer, isEditMode, effects = [],
   };
   const field = "text-xs font-medium text-muted-foreground";
   return (
-    <section data-slot="character-overview" className={cn("tw relative overflow-hidden bg-card text-card-foreground", luxo && "dark rounded-2xl border")} style={luxo ? undefined : CONCAVE}>
-      {luxo ? <LuxoCorners /> : <ConcaveFrame />}
+    <section data-slot="character-overview" className={cn("tw relative overflow-hidden rounded-2xl border bg-card text-card-foreground", luxo ? "dark" : "border-[color-mix(in_oklab,var(--primary)_75%,var(--card))]")}>
+      {luxo ? <LuxoCorners /> : <InnerLine color="var(--border)" className="z-10 rounded-xl" />}
       {info.banner && (
         <div aria-hidden="true" className="relative h-28 overflow-hidden">
           <img src={info.banner} alt="" className="size-full object-cover" />
