@@ -692,6 +692,45 @@ export const LuxoCorners = () => [["left-1.5 top-1.5", ""], ["right-1.5 top-1.5"
         <span key={at} aria-hidden="true" data-luxo="canto" className={at} style={{ transform }} />
       ));
 
+/** As seis condições só com o símbolo, sempre à vista: acesa = ativa. Tocar põe ou tira; segurar marca imunidade. */
+export function ConditionIcons({ player, setPlayer, d }) {
+  const statuses = player.statuses || {};
+  const immunities = player.immunities || {};
+  return (
+    <div role="group" aria-label="Condições" className="flex shrink-0 items-center gap-0.5 sm:gap-1">
+      {CONDITIONS.map((c) => {
+        const immune = !!immunities[c.key];
+        const on = !!statuses[c.key] && !immune;
+        return (
+          <Hint
+            key={c.key}
+            title={`${c.name}${immune ? " (imune)" : on ? " — ativa" : ""}`}
+            lines={[c.effect, ...(on ? c.attrs.map((s) => `${d.attrs[s].name}: d${d.attrs[s].base} → d${d.attrs[s].current}`) : []), immune ? "Segure (ou Shift + clique) para voltar ao normal." : `Clique para ${on ? "remover" : "aplicar"}. Segure (ou Shift + clique) para ficar imune.`]}
+          >
+            <ConditionButton
+              editable
+              immune={immune}
+              onToggle={() => !immune && setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [c.key]: !p.statuses?.[c.key] } }))}
+              onImmune={() => toggleImmunity(setPlayer, c.key)}
+              aria-pressed={on}
+              aria-label={`${c.name}${immune ? " (imune)" : ""}`}
+              className={cn(
+                "grid size-8 shrink-0 place-items-center rounded-full border sm:size-9 transition-[color,background-color,border-color,scale] active:scale-95",
+                on ? "border-rose-500/50 bg-rose-500/15 text-rose-700 dark:text-rose-300" : "border-transparent text-muted-foreground hover:bg-muted hover:text-foreground",
+                immune && "border-dashed border-border opacity-60"
+              )}
+            >
+              <motion.span animate={on ? { rotate: [0, -12, 12, 0], scale: [1, 1.15, 1] } : { rotate: 0, scale: 1 }} transition={{ duration: 0.245 }} className="flex">
+                {immune ? <ShieldCheck className="size-4" /> : <CondIcon icon={CONDITION_ICON[c.key]} cond={c.key} on={on} className="size-5" />}
+              </motion.span>
+            </ConditionButton>
+          </Hint>
+        );
+      })}
+    </div>
+  );
+}
+
 /** As seis condições, para marcar e desmarcar. */
 export function ConditionGrid({ player, setPlayer, isEditMode, d, className }) {
   const statuses = player.statuses || {};

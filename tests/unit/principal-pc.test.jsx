@@ -64,23 +64,22 @@ it("a barra do alto é o único lugar dos números e ajusta PV, Fabula e zênite
   await close();
 });
 
-it("o Estado mostra só o que vale, tira no × e põe pelo Adicionar", async () => {
+it("o Status deixa as condições à vista, põe e tira no toque, e os aumentos ficam no +", async () => {
   const { box, close } = await put({ start: hero() });
-  const state = () => by(box, "Estado");
-  expect(state().textContent).toContain("Lento");
-  // As afinidades ficam numa linha própria do card, não no Estado.
-  expect(state().textContent).not.toMatch(/Imun/);
+  const state = () => by(box, "Status");
+  const conds = () => by(box, "Condições");
+  expect(conds().querySelectorAll("button")).toHaveLength(6);
+  expect(by(box, "Lento").getAttribute("aria-pressed")).toBe("true");
+  expect(by(box, "Atordoado").getAttribute("aria-pressed")).toBe("false");
+  // As afinidades ficam numa linha própria do card, não no Status.
   expect(by(box, "Afinidades de dano").querySelectorAll("button")).toHaveLength(9);
   expect(by(box, "Afinidades de dano").textContent).toContain("IM");
-  expect(state().textContent).not.toContain("Atordoado");
-  await click(by(box, "Tirar Lento"));
+  await click(by(box, "Lento"));
   expect(now.statuses.slow).toBe(false);
-  expect(state().textContent).not.toContain("Condições");
-  await click(text(box, "Adicionar"));
-  const add = by(document, "Mudar o estado");
-  await click([...add.querySelectorAll("button")].find((b) => b.textContent.includes("Atordoado")));
+  await click(by(box, "Atordoado"));
   expect(now.statuses.dazed).toBe(true);
-  await click(by(add, "Aumentar VIG"));
+  await click(by(box, "Aumentar ou diminuir atributos"));
+  await click(by(document, "Aumentar VIG"));
   expect(now.statuses.migUp).toBe(1);
   expect(state().querySelector(`button[aria-label*="VIG"]`)).toBeTruthy(); // efeito: só o ícone, com o nome no rótulo
   await close();
@@ -92,8 +91,8 @@ it("as poções ficam nas Ações rápidas, e quem só vê a ficha não tem bot�
   await a.close();
   const b = await put({ start: hero(), can: false });
   expect(by(b.box, "Estado do personagem").querySelector("button")).toBeNull();
-  expect(text(b.box, "Adicionar")).toBeUndefined();
-  expect(by(b.box, "Tirar Lento")).toBeNull();
+  expect(by(b.box, "Condições")).toBeNull();
+  expect(by(b.box, "Status").textContent).toContain("Lento");
   await b.close();
 });
 

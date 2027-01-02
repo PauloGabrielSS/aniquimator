@@ -1,6 +1,6 @@
 import useDerived from "@/hooks/useDerived";
 import React, { useState } from "react";
-import { Camera, Plus, TriangleAlert, X } from "lucide-react";
+import { Camera, Plus, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { Balloon } from "@/components/ui/balloon";
 import { Button } from "@/components/ui/button";
@@ -18,13 +18,13 @@ import { useTranslate } from "../../../translation/translate";
 import { CONDITIONS } from "../../../libs/playerDerived";
 import { selfStatusList } from "../../../libs/selfEffects";
 import { ThemeInput } from "../informations/EditPlayerTraits";
-import { AffinityGrid, AttrTiles, BoostControls, ConditionGrid, DefenseTiles, Hint, LuxoCorners, PhotoDialog, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
+import { AffinityGrid, AttrTiles, BoostControls, ConditionIcons, DefenseTiles, Hint, LuxoCorners, PhotoDialog, arcanumStatusItem, boostStatusItems, conditionStatusItems, crisisStatusItem, groupStatusItems, selfStatusItems, useAttributeTest } from "./CharacterOverview";
 import { ExpCard } from "./ResourceInfo";
 import StatusDialog from "./StatusDialog";
 import QuickAddClass, { canAddClass } from "../classes/QuickAddClass";
 
 // Aba Principal do visual em abas, no PC. PV, PM, PI, Fabula e zênites ficam só na barra do alto
-// (SheetVitals); aqui ficam quem o personagem é, os dados dele e o que está valendo agora (Estado).
+// (SheetVitals); aqui ficam quem o personagem é, os dados dele e o que está valendo agora (Status).
 
 function Level({ player, setPlayer, can }) {
   const level = Number(player.lvl) || 0;
@@ -84,19 +84,18 @@ function Classes({ player, setPlayer, onOpen, onAdded }) {
 
 const ROSE = "bg-rose-500/12 text-rose-800 dark:text-rose-300 border-rose-500/40";
 
-/** Um status escrito por extenso: clicar explica; o × tira (só condições, que se marcam e desmarcam à vontade). */
-function Chip({ it, note, icon, onOpen, onRemove }) {
+/** Um status escrito por extenso: clicar explica. */
+function Chip({ it, note, icon, onOpen }) {
   const Icon = it.icon || STATUS_ICON.effect;
   return (
     <span className={cn("inline-flex max-w-full items-center rounded-full border text-sm", it.cls)} style={it.style}>
       <Hint title={it.label} lines={it.hint ? [it.hint] : []}>
-        <button type="button" aria-haspopup="dialog" onClick={onOpen} className={cn("inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full py-1 pl-2.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring", onRemove ? "pr-1" : "pr-3")}>
+        <button type="button" aria-haspopup="dialog" onClick={onOpen} className="inline-flex min-h-8 min-w-0 items-center gap-1.5 rounded-full py-1 pl-2.5 pr-3 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring">
           <span className="grid size-4 shrink-0 place-items-center [&_svg]:size-4!">{icon || <Icon className="size-4" />}</span>
           <span className="truncate font-semibold">{it.name || it.label}</span>
           {note && <span className="shrink-0 text-xs opacity-85">{note}</span>}
         </button>
       </Hint>
-      {onRemove && <button type="button" aria-label={`Tirar ${it.label}`} title={`Tirar ${it.label}`} onClick={onRemove} className="mr-1 grid size-6 shrink-0 place-items-center rounded-full outline-none hover:bg-foreground/10 focus-visible:ring-2 focus-visible:ring-ring"><X className="size-3.5" /></button>}
     </span>
   );
 }
@@ -147,31 +146,31 @@ function State({ player, setPlayer, can, effects, uid, d }) {
   // O que aumenta atributo ou Defesa aparece escrito; o resto, só com o ícone.
   const raised = working.filter((x) => x.boost);
   const others = working.filter((x) => !x.boost);
-  const none = !conditions.length && !immune.length && !working.length;
+  const none = !working.length && (can || (!conditions.length && !immune.length));
   const row = [...conditions, ...working].map((x) => x.key).join(); // só a entrada ou saída de alguém move os vizinhos
-  const off = (key) => setPlayer((p) => ({ ...p, statuses: { ...(p.statuses || {}), [key]: false } }));
   return (
-    <section aria-label="Estado" className="mt-5">
-      {/* Tudo na linha do título; no celular, os chips descem para a linha de baixo. */}
-      <div className="flex min-h-10 flex-wrap items-center gap-x-3 gap-y-2">
-        <h2 data-luxo="title" className="m-0 text-base font-semibold max-sm:flex-1">Estado</h2>
+    <section aria-label="Status" className="mt-4 border-t pt-3">
+      {/* Efeitos ao lado do título, quebrando em linhas quando são muitos; condições sempre no mesmo lugar, à direita. No celular, os efeitos descem. */}
+      <div className="flex min-h-10 flex-wrap items-start gap-x-3 gap-y-2 sm:flex-nowrap">
+        <h2 data-luxo="title" className="m-0 text-base font-semibold leading-9 max-sm:flex-1">Status</h2>
         <div className="relative flex min-w-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full sm:flex-1">
           <AnimatePresence initial={false} mode="popLayout">
-            {/* Condições primeiro: são o que mais muda a jogada. */}
-            {conditions.map((x) => <Slot key={x.key} {...STAMPED} layoutDependency={row}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} onRemove={can ? () => off(x.key) : undefined} /></Slot>)}
+            {/* Quem só vê a ficha não tem os botões de condição: as ativas aparecem escritas. */}
+            {!can && conditions.map((x) => <Slot key={x.key} {...STAMPED} layoutDependency={row}><Chip it={x} note={x.raw.data.attrs.join(" e ")} onOpen={() => setOpenKey(x.key)} /></Slot>)}
             {raised.map((x) => <Slot key={x.key} {...PLAIN} layoutDependency={row}><Chip it={{ ...x, name: x.boost }} note={x.label} onOpen={() => setOpenKey(x.key)} /></Slot>)}
             {/* Efeitos: só o símbolo; nome e duração na dica e na janela. */}
             {others.map((x) => <Slot key={x.key} {...PLAIN} layoutDependency={row}><EffectIcon it={x} note={x.note} onOpen={() => setOpenKey(x.key)} /></Slot>)}
-            {immune.length > 0 && <Slot key="immune" {...PLAIN} layoutDependency={row} className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</Slot>}
+            {!can && immune.length > 0 && <Slot key="immune" {...PLAIN} layoutDependency={row} className="inline-flex min-h-8 items-center rounded-full border border-dashed px-3 text-xs text-muted-foreground">Imune a {immune.map((c) => c.name.toLowerCase()).join(", ")}</Slot>}
           </AnimatePresence>
-          {none && <span className="text-sm text-muted-foreground">Nada ativo</span>}
+          {none && <span className="text-sm leading-9 text-muted-foreground max-sm:hidden">{can ? "Nenhum efeito" : "Nada ativo"}</span>}
         </div>
         {can && (
-          <Balloon align="end" label="Mudar o estado" className="w-[33rem] overflow-y-auto" trigger={<Button variant="outline" size="sm"><Plus /> Adicionar</Button>}>
-            <h3 className="m-0 mb-2 text-xs font-semibold text-muted-foreground">Condições</h3>
-            <ConditionGrid player={player} setPlayer={setPlayer} isEditMode d={d} className="grid-cols-2 sm:grid-cols-3" />
-            <BoostControls statuses={statuses} isEditMode setPlayer={setPlayer} />
-          </Balloon>
+          <div className="flex shrink-0 items-center gap-1">
+            <ConditionIcons player={player} setPlayer={setPlayer} d={d} />
+            <Balloon align="end" label="Aumentar ou diminuir atributos" trigger={<Button variant="outline" size="icon" aria-label="Aumentar ou diminuir atributos" title="Aumentar ou diminuir atributos" className="size-8 rounded-full sm:size-9"><Plus /></Button>}>
+              <BoostControls statuses={statuses} isEditMode setPlayer={setPlayer} />
+            </Balloon>
+          </div>
         )}
       </div>
       <StatusDialog items={all} openKey={openKey} onOpenKey={setOpenKey} player={player} setPlayer={can ? setPlayer : undefined} uid={uid} />
