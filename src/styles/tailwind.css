@@ -91,6 +91,15 @@
     font-family: var(--aq-font-title, var(--aq-font-body, "Figtree", "Inter", ui-sans-serif, system-ui, sans-serif));
   }
 
+  /* O navegador não passa a fonte da página para os campos: sem isto, eles ficam em Arial. */
+  input,
+  select,
+  textarea,
+  optgroup,
+  option {
+    font-family: inherit;
+  }
+
   button[data-slot],
   [data-slot] button,
   .tw button {
