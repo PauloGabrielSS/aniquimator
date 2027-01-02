@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { Input } from "@/components/ui/input";
 import { MoodPicker } from "@/components/shell/ThoughtBubble";
 import { frameShadow } from "@/libs/charLook";
-import { ClassBadge } from "@/libs/classIcons";
+import { ClassCard } from "@/libs/classIcons";
 import { STATUS_ICON } from "@/libs/statusIcons";
 import { SPRING } from "@/lib/motion";
 import { useLuxo } from "@/lib/look";
@@ -46,7 +46,7 @@ function Level({ player, setPlayer, can }) {
 // Emblema pequeno, igual para qualquer quantidade: as sete classes do nível 50 (quatro dominadas e três em
 // andamento) cabem numa linha só, na largura do retrato (11rem).
 /**
- * Classes embaixo do retrato, numa linha só de emblemas, da de maior nível para a de menor; o nome e o nível
+ * Classes embaixo do retrato, numa linha só de cartinhas, da de maior nível para a de menor; o nome e o nível
  * ficam na dica, e clicar abre a classe. O "+" aparece quando a ficha pode começar outra (`canAddClass`).
  */
 function Classes({ player, setPlayer, onOpen, onAdded }) {
@@ -61,8 +61,8 @@ function Classes({ player, setPlayer, onOpen, onAdded }) {
       {list.map(({ c, i, name, lvl }) => (
         <li key={`${c.name}-${i}`} className="flex">
           <Hint title={name} lines={[lvl >= 10 ? "Dominada (nível 10)" : `Nível ${lvl} de 10`]} side="bottom">
-            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className="rounded-full outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring enabled:hover:scale-110 enabled:active:scale-95">
-              <ClassBadge name={c.name} look={c.look} size="md" level={lvl} mastered={lvl >= 10} className="size-[1.375rem]" />
+            <button type="button" disabled={!onOpen} onClick={() => onOpen?.(i)} aria-label={`${name}, nível ${lvl}: abrir detalhes`} className="rounded-[5px] outline-none transition-transform focus-visible:ring-2 focus-visible:ring-ring enabled:hover:-translate-y-1 enabled:active:scale-95">
+              <ClassCard name={c.name} look={c.look} level={lvl} />
             </button>
           </Hint>
         </li>
@@ -70,7 +70,7 @@ function Classes({ player, setPlayer, onOpen, onAdded }) {
       {canAdd && (
         <li className="flex">
           <Hint title="Adicionar classe" lines={["Há nível para distribuir."]} side="bottom">
-            <button type="button" aria-haspopup="dialog" aria-label="Adicionar classe" onClick={() => setAdding(true)} className="grid size-[1.375rem] place-items-center rounded-full border border-dashed border-primary/70 text-primary outline-none transition-[background-color,scale] hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring active:scale-95">
+            <button type="button" aria-haspopup="dialog" aria-label="Adicionar classe" onClick={() => setAdding(true)} className="grid h-8 w-[1.375rem] place-items-center rounded-[5px] border border-dashed border-primary/70 text-primary outline-none transition-[background-color,scale] hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring active:scale-95">
               <Plus className="size-3" />
             </button>
           </Hint>
